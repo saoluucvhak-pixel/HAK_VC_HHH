@@ -16,9 +16,11 @@ function licenseDir(app, policy) {
 }
 
 function osProtector() {
-  return {
+  // Windows: DPAPI CurrentUser trực tiếp (không phụ thuộc khóa Local State của Electron, xem src/licensing/dpapi.js).
+  if (process.platform === 'win32') return require('../src/licensing/dpapi').dpapi();
+  return {   // chỉ để chạy dev/CI ngoài Windows; app phát hành là Windows
     encrypt: (buf) => {
-      if (!safeStorage.isEncryptionAvailable()) throw new Error('Hệ điều hành chưa sẵn sàng vùng lưu trữ bảo vệ (DPAPI).');
+      if (!safeStorage.isEncryptionAvailable()) throw new Error('Hệ điều hành chưa sẵn sàng vùng lưu trữ bảo vệ.');
       return safeStorage.encryptString(buf.toString('utf8'));
     },
     decrypt: (buf) => Buffer.from(safeStorage.decryptString(buf), 'utf8'),

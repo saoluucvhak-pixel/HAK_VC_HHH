@@ -196,3 +196,26 @@ test('Base64URL nghiêm ngặt: từ chối đệm "=", ký tự lạ, độ dà
   assert.throws(() => L.decode('AAAA', 16), /không hợp lệ/);
   assert.equal(L.decode(Buffer.alloc(16, 7).toString('base64url'), 16).length, 16);
 });
+
+test('DPAPI (chỉ Windows): mã hóa/giải mã qua PowerShell, bị từ chối khi dữ liệu bị sửa', { skip: process.platform !== 'win32' }, () => {
+  const { dpapi } = require('../src/licensing/dpapi');
+  const p = dpapi();
+  const secret = Buffer.from(JSON.stringify({ wire: 'HAK4.x', ghi_chu: 'tiếng Việt có dấu' }), 'utf8');
+  const sealed = p.encrypt(secret);
+  assert.ok(!sealed.includes(Buffer.from('HAK4')), 'dữ liệu đã mã hóa');
+  assert.deepEqual(p.decrypt(sealed), secret);
+  const bad = Buffer.from(sealed); bad[bad.length - 3] ^= 1;
+  assert.throws(() => p.decrypt(bad));
+});
+
+test('DPAPI: dựng đúng lệnh PowerShell và truyền dữ liệu qua stdin Base64 (kiểm bằng bộ chạy giả, mọi nền tảng)', () => {
+  const { dpapi, SCRIPT } = require('../src/licensing/dpapi');
+  const calls = [];
+  const p = dpapi((file, args, opts) => { calls.push({ file, args, opts }); return Buffer.from('KET-QUA').toString('base64'); });
+  assert.equal(p.encrypt(Buffer.from('abc')).toString(), 'KET-QUA');
+  assert.equal(calls[0].file, 'powershell.exe');
+  assert.equal(calls[0].opts.input, Buffer.from('abc').toString('base64'));
+  assert.match(calls[0].args.at(-1), /ProtectedData\]::Protect\(/);
+  assert.match(SCRIPT('Unprotect'), /Unprotect\(\$b,\$e,/);
+  assert.match(SCRIPT('Protect'), /com\.hakgroup\.vccost/);
+});

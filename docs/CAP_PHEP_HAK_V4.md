@@ -34,7 +34,7 @@ Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HA
 - File `.haksetup`: `{format:"haksetup-ed25519-v4", body, signature}`; chữ ký trên UTF-8 `"hak-setup-v4\n" + body` (body Base64URL gốc). Giới hạn 32 KB.
 - Kiểm tra: chữ ký → `request` trùng đúng mã yêu cầu đang chờ → mã app → mã máy → `issuedAt ≤ now < expiresAt` → X25519 + HKDF-SHA256 (salt = mã `HAK4.` đầy đủ, info `hak-company-v4`) + AES-256-GCM (AAD = mã `HAK4.` đầy đủ). Tải trọng phải là đối tượng JSON (`{}`).
 - Mã máy: `SHA-256("hak-device-v1\n" + MachineGuid + "\n" + serial)[0..16]` (serial: bo mạch → UUID hệ thống → ổ đĩa 0; bỏ giá trị giả của nhà sản xuất) — cùng công thức với Báo cáo ngày.
-- Lưu: `%LOCALAPPDATA%\HAK\VCCost\license.haklic`, mã hóa bằng `safeStorage` của Electron (DPAPI theo người dùng Windows). **Mỗi lần chạy** kiểm tra lại chữ ký, mã yêu cầu đã lưu, mã app, mã máy hiện tại và hạn dùng; trong lúc chạy, kênh IPC của app dừng nếu giấy phép hết hạn. Gỡ cài đặt không xóa giấy phép (cài lại vẫn phải xin phê duyệt mới).
+- Lưu: `%LOCALAPPDATA%\HAK\VCCost\license.haklic`, mã hóa bằng DPAPI phạm vi người dùng Windows (`src/licensing/dpapi.js`, entropy = mã app; không dùng `safeStorage` vì khóa của nó không bền khi tiến trình thoát bằng `app.exit`). **Mỗi lần chạy** kiểm tra lại chữ ký, mã yêu cầu đã lưu, mã app, mã máy hiện tại và hạn dùng; trong lúc chạy, kênh IPC của app dừng nếu giấy phép hết hạn. Gỡ cài đặt không xóa giấy phép (cài lại vẫn phải xin phê duyệt mới).
 
 ## Các file
 | Việc | File |
@@ -42,6 +42,7 @@ Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HA
 | Giao thức (HAK4/HAKA4/haksetup, X25519, HKDF, AES-GCM, Ed25519) | `src/licensing/protocol.js` |
 | Khóa công khai + đối chiếu SHA-256; khóa thử chỉ khi có `policy.qa.json` | `src/licensing/policy.js` |
 | Mã máy | `src/licensing/machine.js` |
+| Lưu bảo vệ DPAPI (Windows) | `src/licensing/dpapi.js` |
 | Lưu bảo vệ + kiểm tra mỗi lần chạy | `src/licensing/guard.js`, `src/licensing/index.js` |
 | Cổng khởi động, cửa sổ kích hoạt, chế độ Setup, lệnh kiểm thử | `electron/license-gate.js`, `electron/license-preload.js`, `electron/main.js` |
 | Màn kích hoạt | `renderer/activation.html`, `.css`, `.js` |
