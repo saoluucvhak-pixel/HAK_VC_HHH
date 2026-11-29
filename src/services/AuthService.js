@@ -87,6 +87,8 @@ class AuthService {
       this.audit.log('AUTH_DISABLE', 'nguoi_dung', a.id, null, null, 'Chuyển sang chế độ một người sử dụng');
     });
   }
+  /** Khôi phục khi mất mật khẩu quản trị (cần quyền truy cập máy: biến môi trường VCCOST_RESET_AUTH=1 lúc khởi động). */
+  forceDisable() { if (this.enabled()) { this._setEnabled(false); this.audit.log('AUTH_RESET', 'nguoi_dung', null, null, null, 'Tắt phân quyền bằng VCCOST_RESET_AUTH'); } }
 
   login(ten, mat_khau) {
     need(this.enabled(), 'Ứng dụng đang ở chế độ một người sử dụng');
