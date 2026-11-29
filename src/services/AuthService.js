@@ -11,6 +11,7 @@ const { ROLE_PERMS } = require('../utils/permissions');
 
 const ROLES = Object.keys(ROLE_PERMS);
 const NAME_RE = /^[a-zA-Z0-9._-]{3,32}$/;
+const RECOVERY_PROOF = Symbol('hak-license-recovery');   // chỉ RecoveryFlow có; không đi qua được IPC/JSON
 const need = (c, m) => { if (!c) throw new ValidationError(m); };
 
 function hashPassword(pw) {
@@ -142,6 +143,28 @@ class AuthService {
     this.audit.log('USER_RESET_PASSWORD', 'nguoi_dung', id, null, null);
   }
 
+  /** Quản trị đang hoạt động (cho màn phục hồi bằng giấy phép). */
+  activeAdminNames() { return this.db.all(`SELECT ten_dang_nhap FROM nguoi_dung WHERE vai_tro='ADMIN' AND trang_thai='ACTIVE' ORDER BY id`).map((r) => r.ten_dang_nhap); }
+
+  /**
+   * Đặt lại mật khẩu quản trị khi quên, SAU KHI RecoveryFlow đã xác minh giấy phép HAK (proof không thể giả qua IPC).
+   * Giữ nguyên tài khoản/dữ liệu khác, mở khóa đếm sai của tài khoản đó, ghi nhật ký không chứa bí mật.
+   */
+  resetAdminByRecovery(proof, { ten_dang_nhap, mat_khau, issuedAt, expiresAt, yeuCau } = {}) {
+    need(proof === RECOVERY_PROOF, 'Không có xác nhận giấy phép HAK để đặt lại mật khẩu');
+    need(this.enabled(), 'Phân quyền đang tắt, không có mật khẩu để phục hồi');
+    checkPassword(mat_khau);
+    const name = String(ten_dang_nhap || '').trim().toLowerCase();
+    const u = this.db.all(`SELECT * FROM nguoi_dung WHERE vai_tro='ADMIN' AND trang_thai='ACTIVE'`).find((r) => r.ten_dang_nhap.toLowerCase() === name);
+    need(u, 'Chọn một tài khoản quản trị đang hoạt động');
+    return this.db.tx(() => {
+      this.db.run(`UPDATE nguoi_dung SET mat_khau_hash=?, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [hashPassword(mat_khau), u.id]);
+      this.fails.delete(u.ten_dang_nhap.toLowerCase());
+      this.audit.log('AUTH_RESET_BY_LICENSE', 'nguoi_dung', u.id, null, { ten_dang_nhap: u.ten_dang_nhap, issuedAt, expiresAt, yeu_cau: yeuCau }, 'Đặt lại mật khẩu quản trị bằng giấy phép HAK');
+      return pub(this.user(u.id));
+    });
+  }
+
   changeOwnPassword(id, cu, moi) {
     const u = this.user(id); need(u && verifyPassword(String(cu || ''), u.mat_khau_hash), 'Mật khẩu hiện tại không đúng'); checkPassword(moi);
     this.db.run(`UPDATE nguoi_dung SET mat_khau_hash=?, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [hashPassword(moi), id]);
@@ -149,4 +172,4 @@ class AuthService {
   }
 }
 
-module.exports = { AuthService, hashPassword, verifyPassword };
+module.exports = { AuthService, hashPassword, verifyPassword, RECOVERY_PROOF };

@@ -50,6 +50,17 @@ Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HA
 | Test tự động (khóa thử) | `tests/licensing.test.js`, `tests/license-gate.test.js`, `tests/activation-ui.mjs`, `tests/helpers/test-issuer.js` |
 | Công cụ/nghiệm thu trên bản đóng gói (khóa thử) | `tools/qa-license.js`, `scripts/qa-licensing.js`, `scripts/qa-enroll.js`, `.github/workflows/windows.yml` |
 
+## Quên mật khẩu quản trị — phục hồi bằng giấy phép
+Khi phân quyền bật và quên mật khẩu quản trị, màn đăng nhập có nút **Quên mật khẩu quản trị**:
+1. App tạo yêu cầu `HAK4.…` mới (nonce + X25519 mới) và hiện mã để gửi HAK. **Giữ cửa sổ mở**; đóng cửa sổ là yêu cầu mất hiệu lực.
+2. HAK cấp `HAKA4…` và `.haksetup` trên HTML quản trị như kích hoạt (không cần sửa HTML; vẫn là mã app `com.hakgroup.vccost`). Người dùng dán mã, bấm *Kiểm tra mã*, rồi *Nạp file HAK…*.
+3. App kiểm bằng đúng bộ xác minh của kích hoạt (chữ ký HAK trên cả hai phần, yêu cầu đang chờ, mã app, mã máy, hạn, giải mã). Hợp lệ thì cho chọn tài khoản quản trị và đặt mật khẩu mới (≥ 8 ký tự, nhập hai lần). Mật khẩu của tài khoản khác, dữ liệu nghiệp vụ và giấy phép đang dùng **không đổi**; bộ đếm khóa do nhập sai của tài khoản đó được xóa; phiên đăng nhập bị hủy; nhật ký ghi `AUTH_RESET_BY_LICENSE` (tên tài khoản, hạn của phản hồi, 8 ký tự đầu của băm mã yêu cầu — không có mật khẩu hay mã yêu cầu đầy đủ).
+
+An toàn: quyền đặt lại chỉ nằm trong bộ nhớ tiến trình chính, **dùng một lần**, hết hạn sau 10 phút, mất khi bắt đầu phiên mới, tối đa 5 lần nhập mật khẩu sai trước khi hủy. Các kênh `recover.*` là kênh IPC riêng chỉ nhận từ cửa sổ chính, **không** đi qua kênh `api`/`dispatch`; `AuthService.resetAdminByRecovery` đòi bằng chứng (`Symbol`) chỉ `RecoveryFlow` có. Chỉ hoạt động khi phân quyền đang bật. `VCCOST_RESET_AUTH=1` vẫn là đường dự phòng (cần quyền trên máy).
+Lưu ý cho HAK: yêu cầu phục hồi giống yêu cầu kích hoạt trong HTML quản trị, nên cần xác minh người xin qua kênh khác trước khi cấp.
+
+File: `src/licensing/recovery.js`, `src/services/AuthService.js` (`resetAdminByRecovery`), `electron/recovery-ipc.js`, `electron/preload.js`, `renderer/views/recovery.js`, nút ở `renderer/app.js`; test: `tests/recovery.test.js`, `tests/recovery-ipc.test.js`, `tests/recovery-ui.mjs`.
+
 ## Chạy kiểm thử
 ```bash
 npm ci --ignore-scripts
@@ -62,4 +73,5 @@ Bản phát hành chỉ tin khóa chính thức; không có biến môi trườn
 ## Chưa được kiểm chứng ở đây — cần HAK xác nhận trên máy thật
 - Chưa chạy được Electron/NSIS/Windows trong môi trường phát triển Linux: phần Windows (mã máy từ `MachineGuid`/WMI, `safeStorage` DPAPI, màn kích hoạt Electron, NSIS gọi `--enroll-install`) chỉ được kiểm bằng CI Windows của PR này; cần HAK thử tay một vòng đầy đủ.
 - Cấp phép bằng **HAK-CapPhep.html thật** với khóa thật của HAK: giao thức đã đối chiếu bằng cách chạy chính hàm `createSetup` của HTML (bản installer-v2.6.0-16.1) vào bộ xác minh, nhưng chưa dùng `.hakkey` thật.
+- Phục hồi mật khẩu bằng giấy phép: logic và giao diện đã có test tự động (khóa thử, mật mã thật), nhưng **chưa có ca nghiệm thu trên `VC Cost.exe` thật trong CI Windows**; cần HAK thử tay một vòng với HTML quản trị thật.
 - Sau khi HAK thêm `com.hakgroup.vccost → VC Cost` vào `productNames`, kiểm tra HTML hiện đúng tên app khi dán mã yêu cầu.

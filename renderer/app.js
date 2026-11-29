@@ -413,7 +413,7 @@ const App = (() => {
     pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
     const ov = h('div', { class: 'overlay login', 'data-login': '1' }, h('div', { class: 'modal' }, h('h2', {}, 'Đăng nhập VC Cost'),
       h('p', { class: 'muted' }, 'Phân quyền đang bật. Nhập tài khoản được cấp.'), err, h('label', { class: 'field' }, 'Tên đăng nhập', user), h('label', { class: 'field' }, 'Mật khẩu', pw),
-      h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-act': 'login', onclick: submit }, 'Đăng nhập'))));
+      h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', 'data-act': 'forgot-pw', onclick: () => App.openRecovery && App.openRecovery() }, 'Quên mật khẩu quản trị'), h('button', { class: 'btn', 'data-act': 'login', onclick: submit }, 'Đăng nhập'))));
     document.body.append(ov); user.focus();
   }
   async function logout() { try { await api('auth.logout'); } catch (e) { /* bỏ qua */ } await refreshAuth(); clear(document.getElementById('view')); showLogin(); renderNav(); }

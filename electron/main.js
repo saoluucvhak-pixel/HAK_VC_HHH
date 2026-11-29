@@ -260,6 +260,12 @@ app.whenReady().then(async () => {
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
   });
+  // Phục hồi mật khẩu quản trị bằng giấy phép HAK: kênh riêng, không đi qua 'api'/dispatch (xem electron/recovery-ipc.js)
+  require('./recovery-ipc').register({
+    ipcMain, dialog, getWindow: () => win, isLicenseValid: () => gate.stillValid(),
+    flow: new (require('../src/licensing/recovery').RecoveryFlow)({ guard: gate.guard, auth: () => rt.app.auth }),
+    onReset: () => rt.session.set(null),
+  });
   ipcMain.handle('api', (_e, channel, args) => (gate.stillValid() ? rt.dispatch(channel, args) : { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' }));
   ipcMain.handle('dialog.openFile', async (_e, { filters } = {}) => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: filters || [{ name: 'Excel (.xlsx) / CSV', extensions: ['xlsx', 'csv'] }] });
