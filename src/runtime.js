@@ -38,6 +38,7 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
     // ID người dùng chỉ có ý nghĩa trong DB đã xác thực, phải đăng nhập lại sau khôi phục.
     rt.session.set(null);
     rt.app = createApp({ dbFile: dirs.db, driver, backupFn: preMigrationBackup, user: () => { const u = rt.session.get(); return u ? u.ten_dang_nhap : null; } });
+    if (process.env.VCCOST_RESET_AUTH === '1') { rt.app.auth.forceDisable(); log('VCCOST_RESET_AUTH=1: đã tắt phân quyền'); }
     if (firstRunSetup && rt.app.db.migration.from === 0) rt.app.auth.prepareSetup();
     rt.handlers = createHandlers(rt.app, { exportsDir: dirs.exports, importsDir: dirs.imports, seedDir: SEED_DIR, backup: rt.backup, session: rt.session, log, version, dataDir, renderPdf: (...a) => { const f = rt.renderPdf || renderPdf; if (!f) throw new Error('Xuất PDF chưa khả dụng trong môi trường này'); return f(...a); } });
     log(`Mở DB (${rt.app.db.driver}), migration: ${JSON.stringify(rt.app.db.migration)}`);

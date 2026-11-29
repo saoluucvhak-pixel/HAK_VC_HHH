@@ -143,7 +143,7 @@ test('quản trị cuối cùng được bảo vệ; khóa tài khoản và đ�
   } finally { rt.close(); }
 });
 
-test('tắt đăng nhập cần cả tên và mật khẩu của quản trị đang đăng nhập', async () => {
+test('tắt đăng nhập cần tên và mật khẩu quản trị; VCCOST_RESET_AUTH=1 khôi phục khi mất mật khẩu', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vcauth-'));
   let rt = createRuntime({ dataDir: dir, driver: 'node:sqlite' });
   try {
@@ -157,12 +157,15 @@ test('tắt đăng nhập cần cả tên và mật khẩu của quản trị đ
     process.env.VCCOST_RESET_AUTH = '1';
     rt = createRuntime({ dataDir: dir, driver: 'node:sqlite', firstRunSetup: true });
     delete process.env.VCCOST_RESET_AUTH;
-    assert.equal((await call(rt, 'app.info')).type, 'AuthRequired');
-    assert.equal((await call(rt, 'auth.skipSetup')).ok, false);
-    await login(rt, 'admin');
-    assert.equal((await call(rt, 'auth.disable', { ten_dang_nhap: 'admin', mat_khau: PW })).ok, true);
+    // VCCOST_RESET_AUTH=1 tắt phân quyền khi mất mật khẩu quản trị, tài khoản vẫn được giữ
     assert.equal((await call(rt, 'auth.status')).data.enabled, false);
     assert.equal((await call(rt, 'app.info')).ok, true);
+    assert.equal(rt.app.db.get(`SELECT COUNT(*) n FROM audit_log WHERE action='AUTH_RESET'`).n, 1);
+    rt.close();
+    rt = createRuntime({ dataDir: dir, driver: 'node:sqlite', firstRunSetup: true });
+    await withAdmin(rt);                                  // bật lại bằng quản trị cũ (đúng mật khẩu)
+    assert.equal((await call(rt, 'auth.disable', { ten_dang_nhap: 'admin', mat_khau: PW })).ok, true);
+    assert.equal((await call(rt, 'auth.status')).data.enabled, false);
     rt.close();
     rt = createRuntime({ dataDir: dir, driver: 'node:sqlite', firstRunSetup: true });
     assert.equal((await call(rt, 'auth.status')).data.setupRequired, false);
