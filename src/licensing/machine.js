@@ -17,7 +17,7 @@ function normalize(value) {
   return PLACEHOLDER.test(v) ? null : v;
 }
 
-const run = (file, args) => execFileSync(file, args, { encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+const run = (file, args) => execFileSync(file, args, { encoding: 'utf8', timeout: 20000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
 const readText = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return null; } };
 
 function windowsIds() {
@@ -25,10 +25,12 @@ function windowsIds() {
   const m = /MachineGuid\s+REG_SZ\s+(\S+)/i.exec(out);
   const machine = normalize(m && m[1]);
   let serials = [];
+  for (let attempt = 0; attempt < 2 && !serials.some(normalize); attempt++) {   // powershell lần đầu có thể chậm/hết giờ: thử lại một lần để mã máy ổn định
   try {
     const script = "$ErrorActionPreference='SilentlyContinue';(Get-CimInstance Win32_BaseBoard).SerialNumber;'---';(Get-CimInstance Win32_ComputerSystemProduct).UUID;'---';(Get-CimInstance Win32_DiskDrive|Where-Object{$_.Index -eq 0}|Select-Object -First 1).SerialNumber";
     serials = run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script]).split('---').map((s) => s.trim());
   } catch { /* không đọc được số serial: dùng chuỗi rỗng như bản tham chiếu */ }
+  }
   return { machine, serial: serials.map(normalize).find(Boolean) || '' };
 }
 

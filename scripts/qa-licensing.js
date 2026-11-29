@@ -23,7 +23,11 @@ const app = (c, args, extra = {}) => spawnSync(exe, args, { env: { ...c.env, ...
 const smoke = (c) => { const out = path.join(c.dir, 'smoke.json'); const r = app(c, [], { VCCOST_SMOKE: '1', VCCOST_SMOKE_OUT: out }); let j = null; try { j = JSON.parse(fs.readFileSync(out, 'utf8')); } catch { /* không có */ } return { code: r.status, json: j }; };
 const prepare = (c, name = 'device.json') => { const f = path.join(c.dir, name); const r = app(c, ['--qa-prepare', f]); if (r.status !== 0) throw new Error('--qa-prepare lỗi ' + r.status); return f; };
 const issue = (c, req, out, more = []) => { const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'qa-license.js'), 'issue', '--key', keyFile, '--request', '@' + req, '--out', out, ...more], { encoding: 'utf8' }); if (r.status !== 0) throw new Error('issue lỗi: ' + r.stderr); return { setup: path.join(out, 'HAK-CaiDat.haksetup'), response: path.join(out, 'phan-hoi.txt') }; };
-const accept = (c, g) => app(c, ['--qa-accept', g.setup, g.response]).status;
+const accept = (c, g) => {
+  const r = app(c, ['--qa-accept', g.setup, g.response]);
+  if (r.status !== 0) { let d = '(không có qa.json)'; try { d = fs.readFileSync(c.env.VCCOST_QA_OUT, 'utf8'); } catch { /* không có */ } console.log(`   [chẩn đoán] --qa-accept exit ${r.status}: ${d} ${r.stderr ? String(r.stderr).slice(0, 300) : ''}`); }
+  return r.status;
+};
 const flip = (file, at = 40) => { const b = fs.readFileSync(file); b[at] ^= 1; fs.writeFileSync(file, b); };
 
 function ok(name, cond, detail = '') { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '  → ' + detail}`); }

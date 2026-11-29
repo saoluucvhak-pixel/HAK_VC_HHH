@@ -122,7 +122,7 @@ function create(app, { policyFile } = {}) {
           const other = new lic.LicenseGuard({ file: guard.file, protector: guard.protector, publicKey: policy.publicKey, machine: () => lic.fingerprint(() => ({ machine: 'MAY-KHAC-QA', serial: 'QA' })) });
           const r = other.check(); qaWrite(r); return r.code === 'DEVICE' ? 31 : 1;
         }
-      } catch (e) { qaWrite({ ok: false, error: e.message, code: e.code }); return 1; }
+      } catch (e) { qaWrite({ ok: false, error: e.message, code: e.code, stack: String(e.stack || '').split('\n').slice(0, 4) }); return 1; }
       return 2;
     },
   };
