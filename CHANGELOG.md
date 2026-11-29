@@ -3,7 +3,7 @@
 ## Chưa phát hành — Cấp phép offline HAK v4
 - Cài đặt → Thông tin công ty tách 2 mục: **Thông tin pháp lý** (tên, MST, địa chỉ, điện thoại — lấy từ giấy phép HAK, đánh dấu *, không có ô sửa, nút “Đề nghị cập nhật từ giấy phép”) và **Thông tin khác** (sửa tay, lưu tay).
 - Setup có lựa chọn **Cài mới / Cập nhật thay đổi**; cập nhật, cấp lại giấy phép và phục hồi mật khẩu quản trị phải cùng mã số thuế với dữ liệu (MST là trường bắt buộc của giấy phép). Cài mới khác MST: dữ liệu cũ được đổi tên và giữ riêng.
-- Thông tin công ty (tên, MST, địa chỉ, điện thoại) lấy từ giấy phép HAK và bị khóa trong app; đổi công ty = HAK cấp lại mã + file, cập nhật bằng nút “Đề nghị cập nhật từ giấy phép”. Cần HAK cập nhật HTML quản trị (`docs/hak-capphep-vccost.patch`). Cảnh báo khi giấy phép còn ≤ 14 ngày.
+- Thông tin công ty (tên, MST, địa chỉ, điện thoại) lấy từ giấy phép HAK và bị khóa trong app; đổi công ty = HAK cấp lại mã + file, cập nhật bằng nút “Đề nghị cập nhật từ giấy phép”. Công cụ cấp phép chuẩn: `HAK-CapPhep-MoiApp.html` (SHA-256 trong `docs/CAP_PHEP_HAK_V4.md`). Cảnh báo khi giấy phép còn ≤ 14 ngày.
 - Quên mật khẩu quản trị: phục hồi bằng giấy phép HAK (mã yêu cầu mới + `HAKA4` + `.haksetup`), quyền đặt lại dùng một lần, ghi nhật ký `AUTH_RESET_BY_LICENSE`. `VCCOST_RESET_AUTH=1` vẫn là đường dự phòng.
 - Thêm khóa cấp phép offline HAK v4 (mã app `com.hakgroup.vccost`): Setup và app chính yêu cầu mã trả lời HAKA4 và file `.haksetup` do HAK cấp; kiểm tra lại mỗi lần mở app; giấy phép lưu trong vùng bảo vệ DPAPI. Chi tiết, danh sách file và phần cần HAK xác nhận: `docs/CAP_PHEP_HAK_V4.md`.
 
