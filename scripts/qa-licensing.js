@@ -20,7 +20,9 @@ function fresh() {
   return { dir, env: { ...process.env, VCCOST_LICENSE_DIR: path.join(dir, 'lic'), VCCOST_DATA_DIR: path.join(dir, 'data'), VCCOST_QA_OUT: path.join(dir, 'qa.json') } };
 }
 const app = (c, args, extra = {}) => spawnSync(exe, args, { env: { ...c.env, ...extra }, timeout: 180000, windowsHide: true });
-const smoke = (c) => { const out = path.join(c.dir, 'smoke.json'); const r = app(c, [], { VCCOST_SMOKE: '1', VCCOST_SMOKE_OUT: out }); let j = null; try { j = JSON.parse(fs.readFileSync(out, 'utf8')); } catch { /* không có */ } return { code: r.status, json: j }; };
+// Mỗi lần smoke dùng thư mục dữ liệu riêng: smoke tự chốt/khôi phục phiếu nên không chạy lại được trên dữ liệu đã dùng; giấy phép (khác thư mục) vẫn giữ nguyên.
+let smokeRuns = 0;
+const smoke = (c) => { const out = path.join(c.dir, 'smoke.json'); const r = app(c, [], { VCCOST_SMOKE: '1', VCCOST_SMOKE_OUT: out, VCCOST_DATA_DIR: path.join(c.dir, 'data-' + (++smokeRuns)) }); let j = null; try { j = JSON.parse(fs.readFileSync(out, 'utf8')); } catch { /* không có */ } return { code: r.status, json: j }; };
 const prepare = (c, name = 'device.json') => { const f = path.join(c.dir, name); const r = app(c, ['--qa-prepare', f]); if (r.status !== 0) throw new Error('--qa-prepare lỗi ' + r.status); return f; };
 const issue = (c, req, out, more = []) => { const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'qa-license.js'), 'issue', '--key', keyFile, '--request', '@' + req, '--out', out, ...more], { encoding: 'utf8' }); if (r.status !== 0) throw new Error('issue lỗi: ' + r.stderr); return { setup: path.join(out, 'HAK-CaiDat.haksetup'), response: path.join(out, 'phan-hoi.txt') }; };
 const accept = (c, g) => {
