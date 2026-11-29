@@ -135,6 +135,7 @@ function createHandlers(app, env = {}) {
     },
     'settings.all': () => app.settings.all(),
     'settings.set': ({ key, value, xac_nhan }) => {
+      if (key === 'company_binding') throw new ValidationError('Ràng buộc công ty do giấy phép HAK quyết định, không sửa được');
       // Bật duyệt phiếu (hoặc tắt "cho tự duyệt") khi đã bật phân quyền mà còn < 2 người có quyền duyệt → phiếu có thể kẹt ở Nháp: hỏi xác nhận
       if (key === 'duyet_phieu' && value && value.bat === true && !xac_nhan && (!duyetBat(app.settings) || duyetTuDuyet(app.settings))) {
         const m = canhBaoNguoiDuyet({ duyetBat: true, phanQuyen: app.auth.enabled(), tuDuyet: !!value.cho_tu_duyet, soSau: soNguoiDuyet(app.db), ngu_canh: 'khi bật duyệt phiếu' });

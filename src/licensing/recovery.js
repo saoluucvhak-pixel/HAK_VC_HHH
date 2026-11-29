@@ -7,6 +7,8 @@
  */
 const crypto = require('node:crypto');
 const { LicenseError } = require('./protocol');
+const { parseCompany } = require('./company');
+const { checkBinding } = require('./binding');
 const { RECOVERY_PROOF } = require('../services/AuthService');
 
 const TTL_MS = 10 * 60 * 1000;
@@ -14,7 +16,7 @@ const MAX_RESET_ATTEMPTS = 5;
 
 class RecoveryFlow {
   /** guard: LicenseGuard; auth: () => AuthService (hàm, vì app có thể mở lại DB sau khôi phục); now: () => ms */
-  constructor({ guard, auth, now = () => Date.now(), ttlMs = TTL_MS }) { Object.assign(this, { guard, getAuth: auth, now, ttlMs }); this._clear(); }
+  constructor({ guard, auth, getBinding = () => null, now = () => Date.now(), ttlMs = TTL_MS }) { Object.assign(this, { guard, getAuth: auth, getBinding, now, ttlMs }); this._clear(); }
 
   _clear() { this.state = 'idle'; this.enrollment = null; this.proof = null; this.attempts = 0; }
   _auth() { return this.getAuth(); }
@@ -44,6 +46,10 @@ class RecoveryFlow {
   importFile(bytes) {
     this._need(['responseOk'], 'Kiểm tra mã trả lời HAKA4 trước khi nạp file.');
     const opened = this.enrollment.verifyFile(bytes);   // ném LicenseError nếu sai chữ ký/yêu cầu/máy/hạn/giải mã
+    // Công ty trong giấy phép phải CÙNG mã số thuế với dữ liệu của app, nếu không giấy phép của công ty khác sẽ đặt lại được mật khẩu dữ liệu này.
+    const company = parseCompany(opened.config);
+    const chk = checkBinding(this.getBinding(), company);
+    if (!chk.ok) throw new LicenseError(chk.message, chk.code);
     this.proof = { expires: this.now() + this.ttlMs, issuedAt: opened.issuedAt, expiresAt: opened.expiresAt,
       yeuCau: crypto.createHash('sha256').update(this.enrollment.wire).digest('hex').slice(0, 8) };
     this.state = 'verified';

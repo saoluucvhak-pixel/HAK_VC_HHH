@@ -30,15 +30,15 @@ function env() {
   return { dir, issuer, guard, clock, activate, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-test('parseCompany: đọc đúng 4 trường, bỏ trường lạ (Google Sheets…), cắt khoảng trắng, MST/địa chỉ/SĐT có thể trống', () => {
-  assert.deepEqual(parseCompany({ TenCty: '  Công ty A  ', MST: '0123456789', DiaChi: 'Quảng Ngãi', SDT: '0255 1', PhieuCan: 'https://docs.google.com/x', DNTT: 'y', XuatHang: 'z' }),
+test('parseCompany: đọc đúng 4 trường, bỏ trường lạ (Google Sheets…), cắt khoảng trắng, chuẩn hóa MST; địa chỉ/SĐT có thể trống', () => {
+  assert.deepEqual(parseCompany({ TenCty: '  Công ty A  ', MST: ' 0123456789 ', DiaChi: 'Quảng Ngãi', SDT: '0255 1', PhieuCan: 'https://docs.google.com/x', DNTT: 'y', XuatHang: 'z' }),
     { ten: 'Công ty A', ma_so_thue: '0123456789', dia_chi: 'Quảng Ngãi', dien_thoai: '0255 1' });
-  assert.deepEqual(parseCompany({ TenCty: 'B' }), { ten: 'B', ma_so_thue: '', dia_chi: '', dien_thoai: '' });
+  assert.deepEqual(parseCompany({ TenCty: 'B', MST: '0123456789-001' }), { ten: 'B', ma_so_thue: '0123456789-001', dia_chi: '', dien_thoai: '' });
 });
 
 test('parseCompany: từ chối thiếu tên, tên rỗng, sai kiểu, quá dài, ký tự điều khiển, không phải đối tượng', () => {
-  for (const bad of [{}, { TenCty: '   ' }, { TenCty: 5 }, { TenCty: 'x'.repeat(201) }, { TenCty: 'A', MST: 'x'.repeat(41) }, { TenCty: 'A', DiaChi: 'x'.repeat(301) },
-    { TenCty: 'A\nB' }, { TenCty: 'A', SDT: 'a\u0000b' }, { TenCty: 'A', MST: 12345 }, [], null, 'chuoi']) assert.equal(code(() => parseCompany(bad)), 'COMPANY', JSON.stringify(bad));
+  for (const bad of [{}, { TenCty: '   ' }, { TenCty: 5 }, { TenCty: 'x'.repeat(201) }, { TenCty: 'A', MST: 'x'.repeat(41) }, { TenCty: 'A', MST: '0123456789', DiaChi: 'x'.repeat(301) },
+    { TenCty: 'A\nB', MST: '0123456789' }, { TenCty: 'A', MST: '0123456789', SDT: 'a\u0000b' }, { TenCty: 'A', MST: 12345 }, { TenCty: 'A' }, { TenCty: 'A', MST: '' }, { TenCty: 'A', MST: '12345' }, { TenCty: 'A', MST: 'abcdefghij' }, [], null, 'chuoi']) assert.equal(code(() => parseCompany(bad)), 'COMPANY', JSON.stringify(bad));
 });
 
 test('giấy phép mang công ty: check/summary trả đúng; mở lại sau khởi động; giấy phép {} cũ bị yêu cầu cấp lại', () => {
@@ -55,7 +55,7 @@ test('giấy phép mang công ty: check/summary trả đúng; mở lại sau kh�
     const old = env();
     try {
       const en = old.guard.newEnrollment();
-      const file = issue(old.issuer, en.wire, { issuedAt: NOW - 60, expiresAt: NOW + 1000, company: { TenCty: 'tam' } }).file;
+      const file = issue(old.issuer, en.wire, { issuedAt: NOW - 60, expiresAt: NOW + 1000, company: { TenCty: 'tam', MST: '0123456789' } }).file;
       en.accept(file);
       const en2 = old.guard.newEnrollment();
       old.guard._write({ v: 1, session: en2.session, authorization: issue(old.issuer, en2.wire, { issuedAt: NOW - 60, expiresAt: NOW + 1000, company: {} }).file.toString('base64') });
@@ -71,7 +71,7 @@ test('đổi công ty = cấp lại: yêu cầu mới + file mới thay thế; f
   try {
     e.activate(DEFAULT_COMPANY);
     const en = e.guard.newEnrollment();
-    const next = issue(e.issuer, en.wire, { issuedAt: NOW - 60, expiresAt: NOW + 86400, company: { TenCty: 'Công ty B', MST: '999' } });
+    const next = issue(e.issuer, en.wire, { issuedAt: NOW - 60, expiresAt: NOW + 86400, company: { TenCty: 'Công ty B', MST: '0300000001' } });
     const oldReq = e.guard.newEnrollment();                         // yêu cầu cũ hơn, bị thay thế
     assert.equal(code(() => oldReq.accept(next.file)), 'REQUEST', 'file của yêu cầu khác không nạp được');
     assert.equal(e.guard.check().company.ten, DEFAULT_COMPANY.TenCty, 'thất bại không đổi công ty');
@@ -79,7 +79,7 @@ test('đổi công ty = cấp lại: yêu cầu mới + file mới thay thế; f
     assert.equal(e.guard.check().company.ten, 'Công ty B');
     assert.equal(e.guard.summary().daysLeft, 1);
     // mọi công ty HAK chọn đều mở được app: không có danh sách công ty trong app
-    for (const name of ['Công ty C', 'Công ty D', 'HAK GROUP']) { const x = e.guard.newEnrollment(); x.accept(issue(e.issuer, x.wire, { issuedAt: NOW - 1, expiresAt: NOW + 500, company: { TenCty: name } }).file); assert.equal(e.guard.check().company.ten, name); }
+    for (const name of ['Công ty C', 'Công ty D', 'HAK GROUP']) { const x = e.guard.newEnrollment(); x.accept(issue(e.issuer, x.wire, { issuedAt: NOW - 1, expiresAt: NOW + 500, company: { TenCty: name, MST: '0300000002' } }).file); assert.equal(e.guard.check().company.ten, name); }
   } finally { e.done(); }
 });
 

@@ -5,7 +5,7 @@
      <ol>
        <li>Người cài mở Setup, sao chép mã yêu cầu <code>HAK4.…</code>, gửi HAK và giữ cửa sổ đang mở.</li>
 -      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Nếu là Báo cáo ngày, chọn thêm công ty và kiểm tra các nguồn Google Sheets.</li>
-+      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Nếu là Báo cáo ngày, chọn thêm công ty và kiểm tra các nguồn Google Sheets. Nếu là VC Cost (com.hakgroup.vccost), chọn công ty: chỉ cần tên, địa chỉ, MST, số điện thoại; đổi công ty thì cấp lại mã và file.</li>
++      <li>Dán mã vào trang này. Đối chiếu <strong>Ứng dụng</strong> và <strong>Máy</strong> hiện dưới ô mã rồi chọn ngày hết hạn. Nếu là Báo cáo ngày, chọn thêm công ty và kiểm tra các nguồn Google Sheets. Nếu là VC Cost (com.hakgroup.vccost), chọn công ty: chỉ cần tên, địa chỉ, MST (bắt buộc, 10 hoặc 13 số), số điện thoại; đổi công ty thì cấp lại mã và file.</li>
        <li>Bấm <strong>Tạo mã và file HAK</strong>. Gửi cả mã phản hồi và file <code>.haksetup</code>. Người cài kiểm tra mã rồi nạp file vào Setup. Khi chuyển sang cấp cho app khác, dán mã yêu cầu của app đó vào cùng trang này.</li>
      </ol>
      <h3>3. Chuyển máy quản trị hoặc khôi phục sau sự cố</h3>
@@ -45,7 +45,7 @@
  
  async function createSetup(wire, request, company, issuedAt, expiresAt, key) {
    const ephemeral = await crypto.subtle.generateKey('X25519', true, ['deriveBits']);
-@@ -325,12 +335,14 @@
+@@ -325,12 +335,20 @@
    status.classList.toggle('error', error);
  }
  
@@ -57,11 +57,17 @@
    }
    if (!company.TenCty) throw new Error('Nhập tên công ty.');
 +  // VC Cost chỉ cần tên, địa chỉ, MST, SĐT: không đòi Google Sheets. 'any' (lưu/nạp danh sách) chấp nhận hồ sơ chưa có Sheets.
-+  if (level === 'basic' || (level === 'any' && !company.PhieuCan && !company.DNTT)) return;
++  if (level === 'basic') {   // VC Cost: MST bắt buộc (app đối chiếu MST với dữ liệu khi cập nhật/phục hồi mật khẩu)
++    const mst = company.MST.replace(/[\s.]/g, '');
++    if (!/^\d{10}(-\d{3})?$/.test(mst)) throw new Error('Nhập mã số thuế 10 hoặc 13 số (ví dụ 0300000001 hoặc 0300000001-001).');
++    company.MST = mst;
++    return;
++  }
++  if (level === 'any' && !company.PhieuCan && !company.DNTT) return;
    const required = ['PhieuCan', 'DNTT'];
    for (const field of [...required, 'HDNCC', 'Hosokeo', 'XuatHang']) {
      const address = company[field];
-@@ -501,8 +513,16 @@
+@@ -501,8 +519,16 @@
      const expiresAt = Math.floor(Date.parse($('expiry').value + 'T23:59:59+07:00') / 1000);
      if (!Number.isFinite(expiresAt) || expiresAt <= issuedAt)
        throw new Error('Ngày hết hạn phải ở trong tương lai.');

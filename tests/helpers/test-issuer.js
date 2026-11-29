@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const { encode, decode, readRequest, FILE_FORMAT } = require('../../src/licensing/protocol');
 
 /** Giống HTML quản trị: tải trọng phẳng { TenCty, DiaChi, MST, SDT, ... }. */
-const DEFAULT_COMPANY = { TenCty: 'Công ty Cổ phần Thử nghiệm HAK', DiaChi: '1 Đường Thử, Quảng Ngãi', MST: '4300000000', SDT: '0255 000 000' };
+const DEFAULT_COMPANY = { TenCty: 'Công ty Cổ phần Thử nghiệm HAK', DiaChi: '1 Đường Thử, Quảng Ngãi', MST: "4300000000", SDT: '0255 000 000' };
 
 function newIssuer() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');

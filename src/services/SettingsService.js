@@ -45,6 +45,8 @@ const VALIDATORS = {
     need(isObj(v), 'Thông tin công ty phải là đối tượng');
     for (const [k, x] of Object.entries(v)) need(x === null || (typeof x === 'string' && x.length <= 300), `Thông tin công ty "${k}" phải là chữ (≤ 300 ký tự)`);
   },
+  /** Ràng buộc công ty ↔ dữ liệu (MST của giấy phép lần đầu dùng trên dữ liệu này). Chỉ do máy chủ ghi. */
+  company_binding(v) { need(isObj(v) && typeof v.mst === 'string' && /^\d{10}(-\d{3})?$/.test(v.mst) && typeof v.at === 'string', 'Ràng buộc công ty không hợp lệ'); },
   rounding(v) {
     need(isObj(v), 'Cấu hình làm tròn phải là đối tượng');
     if (v.level !== undefined) need(['STATEMENT', 'TICKET', 'GROUP'].includes(v.level), 'Cấp làm tròn không hợp lệ');

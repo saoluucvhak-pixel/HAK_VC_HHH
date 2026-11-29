@@ -95,7 +95,8 @@
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "artifactName": "VC-Cost-${version}-Setup.${ext}",
-      "language": "1066"
+      "language": "1066",
+      "include": "installer/installer.nsh"
     }
   },
   "overrides": {

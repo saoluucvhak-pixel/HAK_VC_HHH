@@ -9,7 +9,9 @@
   $('request').value = info.request;
   if (info.reason) status(info.reason);
   if (info.renew) $('subtitle').textContent = 'Cập nhật giấy phép ' + info.productName + ': HAK cấp lại mã và file khi đổi công ty hoặc gia hạn. Giấy phép đang dùng giữ nguyên cho tới khi nạp xong. Giữ cửa sổ này mở trong lúc chờ HAK phản hồi.';
-  if (info.install) $('subtitle').textContent = 'Cài ' + info.productName + ': mỗi lần cài cần HAK phê duyệt lại. Giữ cửa sổ này mở trong lúc chờ HAK phản hồi.';
+  if (info.mode === 'new') $('subtitle').textContent = 'Cài mới ' + info.productName + ': thông tin công ty lấy đúng theo giấy phép HAK. Mỗi lần cài cần HAK phê duyệt lại. Giữ cửa sổ này mở trong lúc chờ HAK phản hồi.';
+  else if (info.mode === 'update') $('subtitle').textContent = 'Cập nhật ' + info.productName + ' (giữ dữ liệu): giấy phép phải cùng mã số thuế với dữ liệu hiện có. Giữ cửa sổ này mở trong lúc chờ HAK phản hồi.';
+  else if (info.install) $('subtitle').textContent = 'Cài ' + info.productName + ': mỗi lần cài cần HAK phê duyệt lại. Giữ cửa sổ này mở trong lúc chờ HAK phản hồi.';
 
   $('copy').addEventListener('click', async () => {
     const r = await api.copy();
