@@ -14,7 +14,7 @@ Lần đầu dùng giấy phép trên một bộ dữ liệu, MST của công ty
 | Tình huống | Quy tắc |
 |---|---|
 | **Cài mới** | Nhận giấy phép của công ty nào cũng được; app hiển thị đúng công ty theo giấy phép. Máy chưa có dữ liệu: dùng ngay. Nếu thư mục dữ liệu hiện có thuộc **MST khác**, lần mở đầu app hỏi; chọn “Dùng dữ liệu mới” thì thư mục dữ liệu cũ được **đổi tên và giữ nguyên (không xóa)** (`<thư mục>-MST<MST cũ>-<ngày giờ>`), app tạo dữ liệu mới cho công ty theo giấy phép. |
-| **Cập nhật thay đổi** (Setup chọn *Cập nhật*, nút *Cấp lại / cập nhật giấy phép* trong app, hoặc kích hoạt lại khi giấy phép hết hạn) | Giấy phép mới phải **cùng MST** (so 10 số đầu, bỏ mã chi nhánh `-NNN`) với dữ liệu hiện có. Khác MST bị từ chối **trước khi lưu** (giấy phép cũ giữ nguyên), thông báo nêu cả hai MST và hướng dẫn chọn *Cài mới*. |
+| **Cập nhật thay đổi** (Setup chọn *Cập nhật*, nút *Đề nghị cập nhật từ giấy phép* trong app, hoặc kích hoạt lại khi giấy phép hết hạn) | Giấy phép mới phải **cùng MST** (so 10 số đầu, bỏ mã chi nhánh `-NNN`) với dữ liệu hiện có. Khác MST bị từ chối **trước khi lưu** (giấy phép cũ giữ nguyên), thông báo nêu cả hai MST và hướng dẫn chọn *Cài mới*. |
 | **Phục hồi mật khẩu quản trị** | File `.haksetup` phải mang công ty với MST hợp lệ và **cùng MST** với dữ liệu; khác MST hoặc thiếu công ty bị từ chối, không cấp quyền đặt lại. Dữ liệu chưa ràng buộc (chưa từng mở bằng bản có cấp phép) thì không có gì để đối chiếu. |
 
 MST là trường **bắt buộc** của giấy phép (10 hoặc 13 số, tự bỏ khoảng trắng/dấu chấm). Hạn chế đã biết: khôi phục bản sao lưu của công ty khác vào app đang mở chưa bị chặn tự động (lần mở kế tiếp mới bị phát hiện).
@@ -22,8 +22,8 @@ MST là trường **bắt buộc** của giấy phép (10 hoặc 13 số, tự b
 ## Thông tin công ty nằm trong giấy phép
 Thông tin công ty (Bên A trên Bảng kê/chứng từ) **do HAK chọn ở HTML quản trị và nằm trong file `.haksetup`**, không nhập tay trong app:
 - Tải trọng của giấy phép (mã hóa + ký) là đối tượng phẳng `{ TenCty, DiaChi, MST, SDT }`; trường khác (Google Sheets…) VC Cost bỏ qua. **`TenCty` và `MST` bắt buộc**: giấy phép thiếu công ty hoặc MST (ví dụ `{}` cấp bởi HTML chưa sửa) bị từ chối với thông báo "Nhờ HAK chọn công ty rồi cấp lại mã và file".
-- App tự điền 4 trường: Tên (`ten`), MST (`ma_so_thue`), Địa chỉ (`dia_chi`), Điện thoại (`dien_thoai`). Chúng **bị khóa** (🔒 trong Cài đặt → Thông tin công ty; máy chủ cũng bỏ qua mọi lần sửa). Người ký, chức danh, kế toán, email, nơi ký vẫn sửa trong app.
-- **Đổi công ty = HAK cấp lại mã `HAKA4` + file `.haksetup`** (yêu cầu mới) rồi người dùng bấm **Cài đặt → Thông tin công ty → Cấp lại / cập nhật giấy phép** (khi bật tài khoản: chỉ quản trị). Giấy phép đang dùng giữ nguyên tới khi nạp xong; thất bại thì giữ cũ.
+- App tự điền 4 trường: Tên (`ten`), MST (`ma_so_thue`), Địa chỉ (`dia_chi`), Điện thoại (`dien_thoai`). Trong **Cài đặt → Thông tin công ty** có **2 mục**: **Thông tin pháp lý (từ giấy phép HAK)** hiển thị 4 trường này kèm dấu `*`, **không có ô sửa** (máy chủ cũng bỏ qua mọi lần sửa), có nút **Đề nghị cập nhật từ giấy phép**; **Thông tin khác (sửa tay)**: người ký, chức danh, kế toán, xưng hô, email, nơi ký — nhập và lưu tay như bình thường. Bản chưa có giấy phép (dev/thử) vẫn hiện đủ mọi trường để nhập tay.
+- **Đổi công ty = HAK cấp lại mã `HAKA4` + file `.haksetup`** (yêu cầu mới) rồi người dùng bấm **Cài đặt → Thông tin công ty → Đề nghị cập nhật từ giấy phép** (khi bật tài khoản: chỉ quản trị). Giấy phép đang dùng giữ nguyên tới khi nạp xong; thất bại thì giữ cũ.
 - **Công ty nào HAK chọn cũng mở được app**: app không có danh sách công ty cho phép, chỉ yêu cầu chữ ký HAK hợp lệ + đúng máy + đúng app + còn hạn + có tên công ty.
 - Tên công ty hiện ở thanh bên; còn ≤ 14 ngày thì có cảnh báo "Giấy phép còn N ngày" (thanh bên và thẻ Giấy phép).
 
