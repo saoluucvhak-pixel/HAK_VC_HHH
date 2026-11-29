@@ -30,24 +30,33 @@ await page.click('[data-nav=settings]');
 await page.getByRole('tab', { name: 'Thông tin công ty' }).click();
 await page.waitForSelector('[data-license-card]');
 const card = await page.textContent('[data-license-card]');
-check(card.includes('Công ty Giấy Phép') && card.includes('còn 9 ngày'), 'thẻ giấy phép hiện công ty và số ngày còn lại');
-const locked = page.locator('input[data-locked="1"]');
-check(await locked.count() === 4, '4 trường công ty bị khóa');
-for (let i = 0; i < 4; i++) check(await locked.nth(i).getAttribute('readonly') !== null, 'trường khóa phải readonly');
-const values = await locked.evaluateAll((els) => els.map((e) => e.value));
-check(values.join('|') === 'Công ty Giấy Phép|4300999999|9 Phan Đình Phùng|0255 111 222', 'giá trị khóa lấy từ giấy phép: ' + values.join('|'));
-check(await page.locator('input[placeholder="Giám đốc"]').isEditable(), 'chức danh vẫn sửa được');
-check(await page.locator('input[placeholder="Giám đốc"]').getAttribute('readonly') === null, 'chức danh không bị khóa');
+check(card.includes('Công ty Giấy Phép') && card.includes('còn 9 ngày'), 'thẻ pháp lý hiện công ty và số ngày còn lại');
+// Thông tin pháp lý: hiển thị (có dấu *), KHÔNG có ô sửa; thông tin khác: form sửa tay
+const legal = page.locator('[data-license-card] [data-legal]');
+check(await legal.count() === 4, '4 trường pháp lý hiển thị trong thẻ pháp lý');
+const legalValues = await legal.evaluateAll((els) => els.map((e) => e.textContent));
+check(legalValues.join('|') === 'Công ty Giấy Phép|4300999999|9 Phan Đình Phùng|0255 111 222', 'giá trị pháp lý lấy từ giấy phép: ' + legalValues.join('|'));
+const legalLabels = await page.locator('[data-license-card] dt').allTextContents();
+check(legalLabels.length === 4 && legalLabels.every((t) => t.trim().endsWith('*')), 'mỗi trường pháp lý đánh dấu *: ' + legalLabels.join('|'));
+check(await page.locator('[data-license-card] input').count() === 0, 'thẻ pháp lý không có ô nhập');
+check((await page.textContent('[data-license-card] h3')).includes('Thông tin pháp lý'), 'tiêu đề mục pháp lý');
+check((await page.textContent('[data-other-card] h3')).includes('Thông tin khác'), 'tiêu đề mục thông tin khác');
+const otherInputs = page.locator('[data-other-card] input');
+check(await otherInputs.count() === 6, 'form sửa tay chỉ có 6 trường khác, không có trường pháp lý: ' + await otherInputs.count());
+const otherLabels = (await page.locator('[data-other-card] label').allTextContents()).join('|');
+for (const hidden of ['Tên công ty', 'Mã số thuế', 'Địa chỉ', 'Điện thoại']) check(!otherLabels.includes(hidden), 'form sửa tay phải ẩn trường pháp lý: ' + hidden);
+check(await page.locator('input[placeholder="Giám đốc"]').isEditable(), 'chức danh sửa được');
 await page.fill('input[placeholder="Giám đốc"]', 'Tổng giám đốc');
 await page.click('[data-act=save-company]');
 await page.waitForTimeout(400);
 const saved = await page.evaluate(async () => (await window.vcApi.invoke('settings.all', {})).data.company);
-check(saved.chuc_vu === 'Tổng giám đốc' && saved.ten === 'Công ty Giấy Phép', 'lưu trường người ký, công ty vẫn theo giấy phép');
+check(saved.chuc_vu === 'Tổng giám đốc' && saved.ten === 'Công ty Giấy Phép', 'lưu tay trường khác, pháp lý vẫn theo giấy phép');
 await page.screenshot({ path: process.env.COMPANY_SCREENSHOT || '/tmp/company.png' });
 
 await page.click('[data-act=renew-license]');
 await page.waitForTimeout(400);
-check(await page.evaluate(() => window.__renewed) === 1, 'nút cấp lại gọi kênh license.renew');
+check(await page.evaluate(() => window.__renewed) === 1, 'nút “Đề nghị cập nhật từ giấy phép” gọi kênh license.renew');
+check((await page.textContent('[data-act=renew-license]')) === 'Đề nghị cập nhật từ giấy phép', 'tên nút đề nghị cập nhật');
 
 // đổi công ty (HAK cấp lại) → app đọc công ty mới sau khi làm mới thông tin
 lic.company = { ten: 'Công ty Mới', ma_so_thue: '1', dia_chi: 'Mới', dien_thoai: '2' }; lic.daysLeft = 80; lic.expiresAt = NOW + 86400 * 80;

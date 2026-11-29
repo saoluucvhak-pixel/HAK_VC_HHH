@@ -14,25 +14,26 @@ Lần đầu dùng giấy phép trên một bộ dữ liệu, MST của công ty
 | Tình huống | Quy tắc |
 |---|---|
 | **Cài mới** | Nhận giấy phép của công ty nào cũng được; app hiển thị đúng công ty theo giấy phép. Máy chưa có dữ liệu: dùng ngay. Nếu thư mục dữ liệu hiện có thuộc **MST khác**, lần mở đầu app hỏi; chọn “Dùng dữ liệu mới” thì thư mục dữ liệu cũ được **đổi tên và giữ nguyên (không xóa)** (`<thư mục>-MST<MST cũ>-<ngày giờ>`), app tạo dữ liệu mới cho công ty theo giấy phép. |
-| **Cập nhật thay đổi** (Setup chọn *Cập nhật*, nút *Cấp lại / cập nhật giấy phép* trong app, hoặc kích hoạt lại khi giấy phép hết hạn) | Giấy phép mới phải **cùng MST** (so 10 số đầu, bỏ mã chi nhánh `-NNN`) với dữ liệu hiện có. Khác MST bị từ chối **trước khi lưu** (giấy phép cũ giữ nguyên), thông báo nêu cả hai MST và hướng dẫn chọn *Cài mới*. |
+| **Cập nhật thay đổi** (Setup chọn *Cập nhật*, nút *Đề nghị cập nhật từ giấy phép* trong app, hoặc kích hoạt lại khi giấy phép hết hạn) | Giấy phép mới phải **cùng MST** (so 10 số đầu, bỏ mã chi nhánh `-NNN`) với dữ liệu hiện có. Khác MST bị từ chối **trước khi lưu** (giấy phép cũ giữ nguyên), thông báo nêu cả hai MST và hướng dẫn chọn *Cài mới*. |
 | **Phục hồi mật khẩu quản trị** | File `.haksetup` phải mang công ty với MST hợp lệ và **cùng MST** với dữ liệu; khác MST hoặc thiếu công ty bị từ chối, không cấp quyền đặt lại. Dữ liệu chưa ràng buộc (chưa từng mở bằng bản có cấp phép) thì không có gì để đối chiếu. |
 
 MST là trường **bắt buộc** của giấy phép (10 hoặc 13 số, tự bỏ khoảng trắng/dấu chấm). Hạn chế đã biết: khôi phục bản sao lưu của công ty khác vào app đang mở chưa bị chặn tự động (lần mở kế tiếp mới bị phát hiện).
 
 ## Thông tin công ty nằm trong giấy phép
 Thông tin công ty (Bên A trên Bảng kê/chứng từ) **do HAK chọn ở HTML quản trị và nằm trong file `.haksetup`**, không nhập tay trong app:
-- Tải trọng của giấy phép (mã hóa + ký) là đối tượng phẳng `{ TenCty, DiaChi, MST, SDT }`; trường khác (Google Sheets…) VC Cost bỏ qua. **`TenCty` và `MST` bắt buộc**: giấy phép thiếu công ty hoặc MST (ví dụ `{}` cấp bởi HTML chưa sửa) bị từ chối với thông báo "Nhờ HAK chọn công ty rồi cấp lại mã và file".
-- App tự điền 4 trường: Tên (`ten`), MST (`ma_so_thue`), Địa chỉ (`dia_chi`), Điện thoại (`dien_thoai`). Chúng **bị khóa** (🔒 trong Cài đặt → Thông tin công ty; máy chủ cũng bỏ qua mọi lần sửa). Người ký, chức danh, kế toán, email, nơi ký vẫn sửa trong app.
-- **Đổi công ty = HAK cấp lại mã `HAKA4` + file `.haksetup`** (yêu cầu mới) rồi người dùng bấm **Cài đặt → Thông tin công ty → Cấp lại / cập nhật giấy phép** (khi bật tài khoản: chỉ quản trị). Giấy phép đang dùng giữ nguyên tới khi nạp xong; thất bại thì giữ cũ.
+- Tải trọng của giấy phép (mã hóa + ký) là đối tượng phẳng `{ TenCty, DiaChi, MST, SDT }`; trường khác (Google Sheets…) VC Cost bỏ qua. **`TenCty`, `MST`, `DiaChi`, `SDT` đều bắt buộc** (khớp HTML chuẩn): giấy phép thiếu bất kỳ mục nào (ví dụ `{}` cấp bởi HTML cũ chỉ có `Báo cáo ngày`) bị từ chối, thông báo nêu đúng mục thiếu với thông báo "Nhờ HAK chọn công ty rồi cấp lại mã và file".
+- App tự điền 4 trường: Tên (`ten`), MST (`ma_so_thue`), Địa chỉ (`dia_chi`), Điện thoại (`dien_thoai`). Trong **Cài đặt → Thông tin công ty** có **2 mục**: **Thông tin pháp lý (từ giấy phép HAK)** hiển thị 4 trường này kèm dấu `*`, **không có ô sửa** (máy chủ cũng bỏ qua mọi lần sửa), có nút **Đề nghị cập nhật từ giấy phép**; **Thông tin khác (sửa tay)**: người ký, chức danh, kế toán, xưng hô, email, nơi ký — nhập và lưu tay như bình thường. Bản chưa có giấy phép (dev/thử) vẫn hiện đủ mọi trường để nhập tay.
+- **Đổi công ty = HAK cấp lại mã `HAKA4` + file `.haksetup`** (yêu cầu mới) rồi người dùng bấm **Cài đặt → Thông tin công ty → Đề nghị cập nhật từ giấy phép** (khi bật tài khoản: chỉ quản trị). Giấy phép đang dùng giữ nguyên tới khi nạp xong; thất bại thì giữ cũ.
 - **Công ty nào HAK chọn cũng mở được app**: app không có danh sách công ty cho phép, chỉ yêu cầu chữ ký HAK hợp lệ + đúng máy + đúng app + còn hạn + có tên công ty.
 - Tên công ty hiện ở thanh bên; còn ≤ 14 ngày thì có cảnh báo "Giấy phép còn N ngày" (thanh bên và thẻ Giấy phép).
 
-## HTML quản trị dùng chung (`HAK-CapPhep.html`) — HAK PHẢI cập nhật
-Bản HTML đã đối chiếu (SHA-256 `d064dcfd6ae2b1d01cf512d22feb14e94f16923d03a8bb75a508f2f2a6f05127`) chỉ cấp thông tin công ty cho `com.hakgroup.baocaongay` (và đòi Google Sheets); với mọi app khác nó cấp `{}`. **Để VC Cost nhận được công ty cần cập nhật HTML** (repo HTML dùng chung, ví dụ `HAK_BAOCAONGAY/desktop-app/licensing/HAK-CapPhep.html`): áp `docs/hak-capphep-vccost.patch` (diff lên bản SHA-256 ở trên, ~80 dòng). Nội dung:
-- `companyLevel(product)`: `baocaongay` → `full` (như cũ, vẫn bắt Google Sheets); `com.hakgroup.vccost` → `basic`; app khác → không công ty (`{}`).
-- Với `basic`: ẩn các ô Google Sheets/Mã HS/Nhà máy…, chỉ cần Tên công ty, Địa chỉ, **MST (bắt buộc, 10 hoặc 13 số, tự chuẩn hóa)**, SĐT; tải trọng chỉ chứa 4 trường đó; thiếu tên hoặc MST sai thì HTML từ chối.
-- Hồ sơ công ty đã lưu (danh sách công ty, sao lưu/nạp) chấp nhận hồ sơ chưa có Google Sheets; Báo cáo ngày vẫn kiểm đầy đủ khi cấp.
-Đã chạy bản sửa trong Chromium thật với khóa thử (không dùng khóa thật): cấp cho VC Cost → app đọc đúng 4 trường; thiếu tên bị chặn; Báo cáo ngày thiếu Sheets vẫn bị chặn và đủ Sheets vẫn cấp bình thường; bản gốc cấp `{}` cho VC Cost → app đòi cấp lại.
+## HTML quản trị CHUẨN (`HAK-CapPhep-MoiApp.html`)
+Công cụ cấp phép chuẩn là bản **`HAK-CapPhep-MoiApp.html`, SHA-256 `c6137861d324f33d7cc4b610c54c9a33425e1809606ad4d01a90dd3649f94713`** (HAK cấp thông tin công ty trong `.haksetup` cho **mọi app**, không cần danh sách app). **Không cần bản vá** (file `docs/hak-capphep-vccost.patch` cũ đã bỏ). Đã chạy bản này trong Chromium thật với khóa thử (không dùng khóa thật):
+- Khi cấp, HTML **bắt buộc** Tên công ty, Địa chỉ công ty, Mã số thuế, Số điện thoại và Nhà máy (thiếu hoặc chỉ khoảng trắng đều bị chặn); MST phải 10 số, 10 số-3 số hoặc 13 số liền và được chuẩn hóa về dạng `0401447476-001`. App nhận đủ 4 trường pháp lý và đối chiếu MST theo 10 số đầu.
+- Với `com.hakgroup.baocaongay` vẫn bắt thêm Google Sheets, Địa chỉ thu mua, Mã HS như cũ; `com.hakgroup.xuathang` bắt Mã HS.
+- Giới hạn độ dài của HTML (tên 200, địa chỉ 300, MST/SĐT 40) bằng giới hạn của app.
+Hạn chế còn lại của HTML chuẩn (không gây lỗi, chỉ lưu ý khi cấp): (1) **Nhà máy** bị bắt buộc cho cả VC Cost dù VC Cost không dùng — **đã có bản vá** `docs/hak-capphep-bo-nha-may.patch` (29 dòng, áp lên bản chuẩn): Nhà máy chỉ bắt buộc với Báo cáo ngày và Quản lý xuất hàng, VC Cost cấp được khi để trống (bản sau vá SHA-256 `4e2c4cf4766854270df1b5816f92e91d9c73f93eef33ea27ae66143523b6d079`; đã chạy trong Chromium thật với khóa thử, các app khác vẫn bắt như cũ). VC Cost **không dùng** trường Nhà máy; (2) số điện thoại không kiểm định dạng; (3) ô nhập tự cắt ở giới hạn độ dài (tên dài hơn 200 ký tự bị cắt âm thầm khi dán).
+Khi cấp phép cho VC Cost: đối chiếu dòng “Ứng dụng com.hakgroup.vccost · Máy …” trước khi bấm cấp.
 
 ## Khóa công khai
 Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HAK-PublicKey.jwk`, nhúng trong `src/licensing/policy.js`
