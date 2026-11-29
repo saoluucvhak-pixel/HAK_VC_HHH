@@ -8,14 +8,11 @@
 | Nền tảng | Windows x64, Electron (JavaScript), bộ cài NSIS (`installer/make-setup.py`) + Portable |
 | Giao thức | `HAK4.` / `HAKA4.` / `.haksetup` định dạng `haksetup-ed25519-v4` — giống Báo cáo ngày |
 
-## Cần HAK cập nhật HTML quản trị dùng chung (`HAK-CapPhep.html`)
-Thêm đúng cặp mã app → tên vào danh sách `productNames`:
+## HTML quản trị dùng chung (`HAK-CapPhep.html`)
+Bản HTML đã đối chiếu (SHA-256 `d064dcfd6ae2b1d01cf512d22feb14e94f16923d03a8bb75a508f2f2a6f05127`) **không có danh sách `productNames`**: nó nhận mọi mã `com.hakgroup.<ma-app>` và chỉ hiện nguyên mã ở dòng "Ứng dụng …". Vì vậy **HAK không cần sửa HTML** để cấp phép cho VC Cost; chỉ cần đối chiếu dòng "Ứng dụng com.hakgroup.vccost" trước khi bấm cấp.
+Nếu HAK dùng bản HTML khác có danh sách tên, thêm cặp `com.hakgroup.vccost → VC Cost`.
 
-```
-com.hakgroup.vccost  →  VC Cost
-```
-
-VC Cost **chỉ cần kích hoạt**: HTML hiện cấp tải trọng `{}` cho mọi app khác Báo cáo ngày, VC Cost chấp nhận đúng như vậy. **Không cần** thêm trường công ty/Google Sheets (chỉ dành cho `com.hakgroup.baocaongay`). Nếu sau này VC Cost cần cấu hình riêng, báo HAK trường cần thêm trước khi đổi app.
+VC Cost **chỉ cần kích hoạt**: HTML cấp tải trọng `{}` cho mọi app khác Báo cáo ngày, VC Cost chấp nhận đúng như vậy. **Không cần** trường công ty/Google Sheets (chỉ dành cho `com.hakgroup.baocaongay`). Nếu sau này VC Cost cần cấu hình riêng, báo HAK trường cần thêm trước khi đổi app.
 
 ## Khóa công khai
 Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HAK-PublicKey.jwk`, nhúng trong `src/licensing/policy.js`
@@ -74,4 +71,4 @@ Bản phát hành chỉ tin khóa chính thức; không có biến môi trườn
 - Chưa chạy được Electron/NSIS/Windows trong môi trường phát triển Linux: phần Windows (mã máy từ `MachineGuid`/WMI, `safeStorage` DPAPI, màn kích hoạt Electron, NSIS gọi `--enroll-install`) chỉ được kiểm bằng CI Windows của PR này; cần HAK thử tay một vòng đầy đủ.
 - Cấp phép bằng **HAK-CapPhep.html thật** với khóa thật của HAK: giao thức đã đối chiếu bằng cách chạy chính hàm `createSetup` của HTML (bản installer-v2.6.0-16.1) vào bộ xác minh, nhưng chưa dùng `.hakkey` thật.
 - Phục hồi mật khẩu bằng giấy phép: logic và giao diện đã có test tự động (khóa thử, mật mã thật), nhưng **chưa có ca nghiệm thu trên `VC Cost.exe` thật trong CI Windows**; cần HAK thử tay một vòng với HTML quản trị thật.
-- Sau khi HAK thêm `com.hakgroup.vccost → VC Cost` vào `productNames`, kiểm tra HTML hiện đúng tên app khi dán mã yêu cầu.
+- Khi dán mã yêu cầu của VC Cost vào HTML quản trị, kiểm tra dòng "Ứng dụng com.hakgroup.vccost · Máy …" hiện đúng.
