@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## Chưa phát hành — Cấp phép offline HAK v4
+- Thêm khóa cấp phép offline HAK v4 (mã app `com.hakgroup.vccost`): Setup và app chính yêu cầu mã trả lời HAKA4 và file `.haksetup` do HAK cấp; kiểm tra lại mỗi lần mở app; giấy phép lưu trong vùng bảo vệ DPAPI. Chi tiết, danh sách file và phần cần HAK xác nhận: `docs/CAP_PHEP_HAK_V4.md`.
+
 ## 0.8.14 — sửa lỗi nghiệp vụ và nâng cấp mẫu Excel (schema 10)
 - Nhập phiếu chỉ gợi ý đợt khi có một đợt mở bao phủ các ngày cân hợp lệ. Xác nhận đợt sẽ xem trước lại với nơi đến mặc định; ghi đúng các lựa chọn đã xem trước.
 - Mẫu nhập hỗ trợ tối đa ba dòng tiêu đề. Ghép và lưu tên tài xế, giữ số 0 đầu của mã phiếu, và tách tổng khối lượng đọc được khỏi khối lượng các dòng hợp lệ.

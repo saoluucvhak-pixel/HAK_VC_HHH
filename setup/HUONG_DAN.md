@@ -17,6 +17,7 @@ https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases
    ```
    Giá trị SHA-256 của tệp phải trùng đúng dòng tương ứng trong `SHA256SUMS.txt`. Nếu khác, đừng chạy tệp và tải lại.
 3. Chạy tệp đã kiểm tra. Windows có thể hiện cảnh báo SmartScreen vì bộ cài chưa ký số: chọn "Thông tin thêm" → "Vẫn chạy".
+3b. **Kích hoạt (HAK cấp phép):** Setup mở màn kích hoạt. Sao chép mã yêu cầu gửi cho HAK, giữ cửa sổ mở, dán mã trả lời `HAKA4…`, bấm *Kiểm tra mã*, rồi *Nạp file HAK…* chọn file `.haksetup`. Bản Portable và việc mở trực tiếp `VC Cost.exe` cũng yêu cầu kích hoạt ở lần mở đầu. Mỗi lần cài lại cần HAK phê duyệt mới. Chi tiết: `docs/CAP_PHEP_HAK_V4.md`.
 4. Lần mở đầu trên dữ liệu cũ, phần mềm tự tạo bản sao lưu `PRE_MIGRATION` trong thư mục `backups` rồi nâng cấp CSDL.
 
 ## Nâng cấp từ bản cũ

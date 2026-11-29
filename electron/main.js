@@ -205,8 +205,18 @@ function runSmoke() {
   win.webContents.once('did-fail-load', (_e, code, desc) => finish(false, { error: `did-fail-load ${code} ${desc}` }));
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
+  // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
+  const gate = require('./license-gate').create(app);
+  const argv = process.argv.slice(1);
+  const qa = gate.qaCommand(argv);
+  if (qa !== null) return app.exit(qa);
+  if (argv.includes('--enroll-install')) return app.exit(await gate.enrollInstall());   // do bộ cài Setup gọi, không mở app
+  if (process.env.VCCOST_SMOKE) {
+    const lc = gate.check();   // smoke không có đường vòng: phải có giấy phép hợp lệ như người dùng thật
+    if (!lc.ok) return smokeFinish(false, { licenseRequired: true, error: lc.reason });
+  } else if (!(await gate.ensure())) return app.exit(0);
   const w = where();
   if (w.missing) {
     // Thư mục đã chọn không còn (rút USB…): không tạo CSDL trắng — hỏi người dùng
@@ -250,7 +260,7 @@ app.whenReady().then(() => {
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
   });
-  ipcMain.handle('api', (_e, channel, args) => rt.dispatch(channel, args));
+  ipcMain.handle('api', (_e, channel, args) => (gate.stillValid() ? rt.dispatch(channel, args) : { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' }));
   ipcMain.handle('dialog.openFile', async (_e, { filters } = {}) => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: filters || [{ name: 'Excel (.xlsx) / CSV', extensions: ['xlsx', 'csv'] }] });
     return r.canceled ? null : r.filePaths[0];

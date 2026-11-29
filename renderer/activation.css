@@ -1,0 +1,14 @@
+body { margin: 0; background: var(--bg, #F1EFE9); color: var(--ink, #1c1b19); font: 14px/1.5 "Manrope", system-ui, sans-serif; }
+.act { max-width: 640px; margin: 0 auto; padding: 24px 28px; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+.muted { color: #5b5a55; margin: 0 0 16px; }
+section { margin: 14px 0; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; padding: 8px; border: 1px solid #8d8b84; border-radius: 6px; background: #fff; color: inherit; resize: none; word-break: break-all; }
+textarea:focus-visible, .btn:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.btn { margin-top: 8px; padding: 8px 16px; border: 1px solid #1c1b19; border-radius: 6px; background: #1c1b19; color: #fff; font: inherit; cursor: pointer; }
+.btn.ghost { background: transparent; color: inherit; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.status { min-height: 44px; margin: 12px 0 0; color: #8a1c1c; font-weight: 600; }
+.status.ok { color: #176b3a; }
+.foot { text-align: right; }

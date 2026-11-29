@@ -1,0 +1,64 @@
+# Cấp phép offline HAK v4 — VC Cost
+
+| Mục | Giá trị |
+|---|---|
+| Repo | https://github.com/saoluucvhak-pixel/HAK_VC_HHH |
+| Tên hiển thị (`build.productName`) | **VC Cost** |
+| Mã app (cố định, không đổi giữa các phiên bản) | **`com.hakgroup.vccost`** |
+| Nền tảng | Windows x64, Electron (JavaScript), bộ cài NSIS (`installer/make-setup.py`) + Portable |
+| Giao thức | `HAK4.` / `HAKA4.` / `.haksetup` định dạng `haksetup-ed25519-v4` — giống Báo cáo ngày |
+
+## Cần HAK cập nhật HTML quản trị dùng chung (`HAK-CapPhep.html`)
+Thêm đúng cặp mã app → tên vào danh sách `productNames`:
+
+```
+com.hakgroup.vccost  →  VC Cost
+```
+
+VC Cost **chỉ cần kích hoạt**: HTML hiện cấp tải trọng `{}` cho mọi app khác Báo cáo ngày, VC Cost chấp nhận đúng như vậy. **Không cần** thêm trường công ty/Google Sheets (chỉ dành cho `com.hakgroup.baocaongay`). Nếu sau này VC Cost cần cấu hình riêng, báo HAK trường cần thêm trước khi đổi app.
+
+## Khóa công khai
+Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HAK-PublicKey.jwk`, nhúng trong `src/licensing/policy.js`
+(`x = aS9Vy_CfraLPjzI_TEcJWjDoccAnhxdN_E54iPQOE_E`). Mỗi lần nạp, app tính SHA-256 của 32 byte khóa và so với
+`d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a`; lệch là không chạy. Khóa riêng và file `.hakkey`/mật khẩu chỉ nằm trên máy quản trị HAK, không có trong repo.
+
+## Luồng người dùng
+1. **Setup** (NSIS): chép file xong, bộ cài chạy `VC Cost.exe --enroll-install`. Màn kích hoạt hiện tên app và mã yêu cầu `HAK4.…` kèm nút **Sao chép mã**. Người cài gửi mã cho HAK, **giữ cửa sổ mở**, dán mã trả lời `HAKA4.…`, bấm **Kiểm tra mã**, rồi **Nạp file HAK…** chọn `HAK-CaiDat.haksetup`. Chưa kích hoạt xong thì cài không hoàn tất (cài mới được dọn sạch; cài đè giữ bản cũ). Mỗi lần cài luôn tạo yêu cầu mới.
+   Cài im lặng (`/S`, dùng cho nghiệm thu CI) bỏ qua bước này; app vẫn bị khóa tới khi kích hoạt ở lần mở đầu.
+2. **App chính / Portable / mở trực tiếp `.exe`**: trước khi mở CSDL và cửa sổ làm việc, `electron/main.js` gọi cổng cấp phép (`electron/license-gate.js`). Chưa có hoặc giấy phép không hợp lệ → màn kích hoạt như trên; đóng màn kích hoạt là thoát.
+3. Mỗi yêu cầu mới tạo nonce 16 byte (`crypto.randomBytes`) và cặp X25519 mới; khóa riêng chỉ nằm trong bộ nhớ tiến trình cho tới khi nạp xong (sau đó lưu cùng giấy phép trong vùng bảo vệ). Mã yêu cầu của phiên chỉ dùng một lần: phản hồi của yêu cầu cũ bị từ chối.
+
+## Cơ chế (khớp mã tham chiếu `LicenseProtocol.cs`, installer-v2.6.0-16.1)
+- Mã yêu cầu: `HAK4.` + Base64URL(không đệm) của JSON UTF-8 `{product, machine, nonce, key}` (`machine`, `nonce` 16 byte; `key` 32 byte X25519). Cả chuỗi `HAK4.…` là đầu vào ký/đối chiếu.
+- Mã trả lời `HAKA4.` + Base64URL(chữ ký Ed25519 64 byte trên UTF-8 `"hak-unlock-v4\n" + mã HAK4.`).
+- File `.haksetup`: `{format:"haksetup-ed25519-v4", body, signature}`; chữ ký trên UTF-8 `"hak-setup-v4\n" + body` (body Base64URL gốc). Giới hạn 32 KB.
+- Kiểm tra: chữ ký → `request` trùng đúng mã yêu cầu đang chờ → mã app → mã máy → `issuedAt ≤ now < expiresAt` → X25519 + HKDF-SHA256 (salt = mã `HAK4.` đầy đủ, info `hak-company-v4`) + AES-256-GCM (AAD = mã `HAK4.` đầy đủ). Tải trọng phải là đối tượng JSON (`{}`).
+- Mã máy: `SHA-256("hak-device-v1\n" + MachineGuid + "\n" + serial)[0..16]` (serial: bo mạch → UUID hệ thống → ổ đĩa 0; bỏ giá trị giả của nhà sản xuất) — cùng công thức với Báo cáo ngày.
+- Lưu: `%LOCALAPPDATA%\HAK\VCCost\license.haklic`, mã hóa bằng `safeStorage` của Electron (DPAPI theo người dùng Windows). **Mỗi lần chạy** kiểm tra lại chữ ký, mã yêu cầu đã lưu, mã app, mã máy hiện tại và hạn dùng; trong lúc chạy, kênh IPC của app dừng nếu giấy phép hết hạn. Gỡ cài đặt không xóa giấy phép (cài lại vẫn phải xin phê duyệt mới).
+
+## Các file
+| Việc | File |
+|---|---|
+| Giao thức (HAK4/HAKA4/haksetup, X25519, HKDF, AES-GCM, Ed25519) | `src/licensing/protocol.js` |
+| Khóa công khai + đối chiếu SHA-256; khóa thử chỉ khi có `policy.qa.json` | `src/licensing/policy.js` |
+| Mã máy | `src/licensing/machine.js` |
+| Lưu bảo vệ + kiểm tra mỗi lần chạy | `src/licensing/guard.js`, `src/licensing/index.js` |
+| Cổng khởi động, cửa sổ kích hoạt, chế độ Setup, lệnh kiểm thử | `electron/license-gate.js`, `electron/license-preload.js`, `electron/main.js` |
+| Màn kích hoạt | `renderer/activation.html`, `.css`, `.js` |
+| Bộ cài NSIS gọi kích hoạt | `installer/make-setup.py` |
+| Test tự động (khóa thử) | `tests/licensing.test.js`, `tests/license-gate.test.js`, `tests/activation-ui.mjs`, `tests/helpers/test-issuer.js` |
+| Công cụ/nghiệm thu trên bản đóng gói (khóa thử) | `tools/qa-license.js`, `scripts/qa-licensing.js`, `scripts/qa-enroll.js`, `.github/workflows/windows.yml` |
+
+## Chạy kiểm thử
+```bash
+npm ci --ignore-scripts
+npm test                      # gồm licensing.test.js và license-gate.test.js
+node tests/activation-ui.mjs  # màn kích hoạt (cần Chromium; CHROMIUM_PATH nếu khác mặc định)
+```
+Trên Windows CI (`.github/workflows/windows.yml`): dựng **bản kiểm thử** (khóa thử, `src/licensing/policy.qa.json` do `tools/qa-license.js init` tạo, không commit), chạy `scripts/qa-licensing.js` trên `VC Cost.exe` thật (khóa khi chưa kích hoạt; kích hoạt rồi mở lại ở tiến trình mới; máy khác; mã app khác; yêu cầu cũ; hết hạn; sửa file/mã/giấy phép đã lưu), nghiệm thu bộ cài bằng bản kiểm thử, rồi **dựng lại bản phát hành không có khóa thử** và kiểm: không còn `policy.qa.json`/bộ cấp phép thử trong `app.asar`, từ chối lệnh `--qa-*`, và khóa app khi chỉ có giấy phép của khóa thử.
+Bản phát hành chỉ tin khóa chính thức; không có biến môi trường nào đổi khóa hay bỏ qua kiểm tra.
+
+## Chưa được kiểm chứng ở đây — cần HAK xác nhận trên máy thật
+- Chưa chạy được Electron/NSIS/Windows trong môi trường phát triển Linux: phần Windows (mã máy từ `MachineGuid`/WMI, `safeStorage` DPAPI, màn kích hoạt Electron, NSIS gọi `--enroll-install`) chỉ được kiểm bằng CI Windows của PR này; cần HAK thử tay một vòng đầy đủ.
+- Cấp phép bằng **HAK-CapPhep.html thật** với khóa thật của HAK: giao thức đã đối chiếu bằng cách chạy chính hàm `createSetup` của HTML (bản installer-v2.6.0-16.1) vào bộ xác minh, nhưng chưa dùng `.hakkey` thật.
+- Sau khi HAK thêm `com.hakgroup.vccost → VC Cost` vào `productNames`, kiểm tra HTML hiện đúng tên app khi dán mã yêu cầu.
