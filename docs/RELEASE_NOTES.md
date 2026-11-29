@@ -1,3 +1,14 @@
+# VC Cost 0.9.0 — schema SQLite 10 (không đổi)
+
+- **Cấp phép offline HAK v4**: Setup và app yêu cầu kích hoạt bằng mã trả lời `HAKA4` và file `.haksetup` do HAK cấp (mã app `com.hakgroup.vccost`). Giấy phép được kiểm tra lại mỗi lần mở app và lưu bằng DPAPI của Windows. App chạy trực tiếp hoặc bản Portable cũng phải kích hoạt.
+- **Cài mới / Cập nhật thay đổi**: Setup có trang chọn. Cài mới dùng đúng công ty theo giấy phép. Cập nhật giữ dữ liệu và phải cùng mã số thuế.
+- **Thông tin công ty lấy từ giấy phép**: Tên công ty, Mã số thuế, Địa chỉ, Điện thoại do HAK cấp (đánh dấu * trong Cài đặt → Thông tin công ty, không sửa tại app). Người ký, chức danh… vẫn sửa tay. Đổi công ty: HAK cấp lại mã và file, rồi bấm “Đề nghị cập nhật từ giấy phép”.
+- **Đối chiếu mã số thuế**: cập nhật, cấp lại giấy phép và phục hồi mật khẩu quản trị phải cùng MST với dữ liệu. Nếu MST trong giấy phép khác thông tin công ty đã nhập tay trước đây, app cảnh báo lúc khởi động.
+- **Quên mật khẩu quản trị**: phục hồi bằng giấy phép HAK (mã yêu cầu mới + `HAKA4` + `.haksetup`), không cần thao tác trên máy.
+- Cảnh báo khi giấy phép còn từ 14 ngày trở xuống.
+
+Giấy phép cấp trước 0.9.0 (không có đủ Tên, Địa chỉ, MST, Điện thoại) cần cấp lại bằng công cụ cấp phép chuẩn. Xuất bản sao lưu ra ổ khác và đóng VC Cost trước khi chạy Setup. Bộ cài chưa ký số. Kiểm tra SHA-256 trước khi chạy.
+
 # VC Cost 0.8.14 — schema SQLite 10
 
 - Nhập phiếu chỉ gợi ý đợt khi có một đợt mở bao phủ các ngày cân hợp lệ. Xác nhận đợt sẽ xem trước lại với nơi đến mặc định; ghi đúng các lựa chọn đã xem trước.

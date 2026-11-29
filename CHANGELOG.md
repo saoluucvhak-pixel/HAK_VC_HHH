@@ -1,6 +1,7 @@
 # CHANGELOG
 
-## Chưa phát hành — Cấp phép offline HAK v4
+## 0.9.0 — Cấp phép offline HAK v4 (schema 10, không đổi)
+- Khi MST trong giấy phép khác thông tin công ty đã nhập tay trong dữ liệu cũ, app **cảnh báo** lúc khởi động (Thoát / Dùng dữ liệu mới / Vẫn dùng giấy phép này) thay vì âm thầm gắn MST của giấy phép.
 - Giấy phép phải có đủ 4 thông tin pháp lý (tên, MST, địa chỉ, điện thoại), khớp HTML cấp phép chuẩn; thiếu mục nào app từ chối và nêu rõ mục đó.
 - Cài đặt → Thông tin công ty tách 2 mục: **Thông tin pháp lý** (tên, MST, địa chỉ, điện thoại — lấy từ giấy phép HAK, đánh dấu *, không có ô sửa, nút “Đề nghị cập nhật từ giấy phép”) và **Thông tin khác** (sửa tay, lưu tay).
 - Setup có lựa chọn **Cài mới / Cập nhật thay đổi**; cập nhật, cấp lại giấy phép và phục hồi mật khẩu quản trị phải cùng mã số thuế với dữ liệu (MST là trường bắt buộc của giấy phép). Cài mới khác MST: dữ liệu cũ được đổi tên và giữ riêng.
