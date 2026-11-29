@@ -225,22 +225,28 @@ app.whenReady().then(async () => {
     if (r === 0) return app.quit();
     loc.writeCustom(w.bootstrapDir, null); return relaunch();
   }
-  // ---- Dữ liệu hiện có phải cùng công ty (mã số thuế) với giấy phép. Khác (thường sau "Cài mới" bằng giấy phép công ty khác):
-  //      không trộn dữ liệu hai công ty — đổi tên thư mục dữ liệu cũ (giữ nguyên, không xóa) rồi tạo dữ liệu mới cho công ty theo giấy phép.
+  // ---- Dữ liệu hiện có phải cùng công ty (mã số thuế) với giấy phép.
+  //   * Dữ liệu đã gắn MST khác: không trộn dữ liệu hai công ty — đổi tên thư mục dữ liệu cũ (giữ nguyên, không xóa) rồi tạo dữ liệu mới.
+  //   * Dữ liệu cũ nhập tay (chưa gắn giấy phép) có MST khác giấy phép: CẢNH BÁO trước khi gắn (có thể MST nhập tay cũ bị sai).
   {
-    const { checkBinding, readBindingFile, mstCore } = require('../src/licensing/binding');
-    const bound = readBindingFile(path.join(w.dir, 'data', 'app.db'));
-    const chk = checkBinding(bound, gate.company());
-    if (!chk.ok) {
-      if (process.env.VCCOST_SMOKE) return smokeFinish(false, { companyMismatch: true, error: chk.message });
-      const r = dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost', message: 'Dữ liệu hiện có thuộc công ty khác với giấy phép', detail: chk.message + '\n\nDùng dữ liệu MỚI cho công ty trong giấy phép? Dữ liệu cũ KHÔNG bị xóa: thư mục được đổi tên và giữ nguyên.',
-        buttons: ['Thoát', 'Dùng dữ liệu mới'], defaultId: 0, cancelId: 0 });
+    const { startupDecision, readDataIdentity, mstCore } = require('../src/licensing/binding');
+    const identity = readDataIdentity(path.join(w.dir, 'data', 'app.db'));
+    const dec = startupDecision(identity, gate.company());
+    if (dec.action !== 'ok') {
+      if (process.env.VCCOST_SMOKE) return smokeFinish(false, { companyMismatch: true, error: dec.message });
+      const legacy = dec.action === 'legacy';
+      const r = dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost', message: legacy ? 'MST trong giấy phép khác thông tin công ty cũ trong dữ liệu' : 'Dữ liệu hiện có thuộc công ty khác với giấy phép',
+        detail: dec.message + '\n\n' + (legacy ? 'Chọn “Vẫn dùng giấy phép này” nếu MST nhập tay cũ bị sai. Chọn “Dùng dữ liệu mới” để giữ dữ liệu cũ riêng và bắt đầu dữ liệu mới cho công ty trong giấy phép.' : 'Dùng dữ liệu MỚI cho công ty trong giấy phép? Dữ liệu cũ KHÔNG bị xóa: thư mục được đổi tên và giữ nguyên.'),
+        buttons: legacy ? ['Thoát', 'Dùng dữ liệu mới', 'Vẫn dùng giấy phép này'] : ['Thoát', 'Dùng dữ liệu mới'], defaultId: 0, cancelId: 0 });
       if (r === 0) return app.quit();
-      try {
-        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-        fs.renameSync(w.dir, `${w.dir}-MST${mstCore(bound && bound.mst)}-${stamp}`);
-      } catch (e) { dialog.showErrorBox('VC Cost', `Không đổi tên được thư mục dữ liệu cũ:\n${e.message}\n\nĐóng mọi cửa sổ đang mở dữ liệu rồi thử lại.`); return app.exit(1); }
-      return relaunch();
+      if (!(legacy && r === 2)) {   // “Dùng dữ liệu mới”: đổi tên thư mục dữ liệu cũ, giữ nguyên
+        try {
+          const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+          fs.renameSync(w.dir, `${w.dir}-MST${mstCore((identity.binding || identity.legacy || {}).mst)}-${stamp}`);
+        } catch (e) { dialog.showErrorBox('VC Cost', `Không đổi tên được thư mục dữ liệu cũ:\n${e.message}\n\nĐóng mọi cửa sổ đang mở dữ liệu rồi thử lại.`); return app.exit(1); }
+        return relaunch();
+      }
+      // “Vẫn dùng giấy phép này”: tiếp tục; runtime sẽ gắn dữ liệu với MST của giấy phép (bindIfNeeded)
     }
   }
   const renderPdf = async (html) => {

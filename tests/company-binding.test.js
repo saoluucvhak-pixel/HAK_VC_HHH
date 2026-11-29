@@ -160,3 +160,48 @@ test('phục hồi mật khẩu: giấy phép CÙNG MST được; KHÁC MST ho�
     assert.equal((await d.rt.dispatch('auth.login', { ten_dang_nhap: 'admin', mat_khau: 'mat-khau-moi-9' })).ok, true, 'mật khẩu không đổi sau các lần bị từ chối');
   } finally { d.rt.close(); fs.rmSync(d.dir, { recursive: true, force: true }); }
 });
+
+// ---- cảnh báo khi MST giấy phép khác thông tin công ty NHẬP TAY cũ trong dữ liệu
+const { startupDecision, readDataIdentity, checkLegacy } = require('../src/licensing/binding');
+
+async function manualData(company) {   // dữ liệu cũ: công ty nhập tay, chưa từng dùng giấy phép
+  const dir = tmp(); const rt = createRuntime({ dataDir: dir, driver: 'node:sqlite' }); await rt.ready;
+  if (company) assert.equal((await rt.dispatch('settings.set', { key: 'company', value: company })).ok, true);
+  rt.close(); return { dir, db: rt.dirs.db };
+}
+const lic = (mst, ten = 'Công ty theo giấy phép') => ({ ten, ma_so_thue: mst, dia_chi: 'x', dien_thoai: '1' });
+
+test('dữ liệu cũ nhập tay: đọc được MST cũ; cùng MST (kể cả chi nhánh) qua; khác MST → cảnh báo nêu cả hai MST; không MST hợp lệ thì bỏ qua', async () => {
+  const d = await manualData({ ten: 'Công ty cũ', ma_so_thue: '0300000001', dia_chi: 'Cũ' });
+  try {
+    const id = readDataIdentity(d.db);
+    assert.equal(id.binding, null); assert.deepEqual(id.legacy, { mst: '0300000001', ten: 'Công ty cũ' });
+    assert.deepEqual(startupDecision(id, lic('0300000001')), { action: 'ok' });
+    assert.deepEqual(startupDecision(id, lic('0300000001-002')), { action: 'ok' }, 'khác chi nhánh vẫn cùng công ty');
+    const d2 = startupDecision(id, lic('0300000002'));
+    assert.equal(d2.action, 'legacy'); assert.match(d2.message, /0300000002/); assert.match(d2.message, /0300000001/); assert.match(d2.message, /Công ty cũ/);
+    assert.equal(checkLegacy(null, lic('0300000002')).ok, true);
+  } finally { fs.rmSync(d.dir, { recursive: true, force: true }); }
+  for (const co of [null, { ten: 'Chưa có MST' }, { ten: 'MST sai', ma_so_thue: '12345' }, { ten: 'Rỗng', ma_so_thue: '' }]) {
+    const x = await manualData(co);
+    try { assert.equal(readDataIdentity(x.db).legacy, null, JSON.stringify(co)); assert.equal(startupDecision(readDataIdentity(x.db), lic('0300000009')).action, 'ok'); }
+    finally { fs.rmSync(x.dir, { recursive: true, force: true }); }
+  }
+});
+
+test('đã gắn giấy phép thì chỉ xét ràng buộc (không cảnh báo nhập tay nữa); khác MST đã gắn → conflict; sau "vẫn dùng giấy phép này" dữ liệu được gắn MST mới', async () => {
+  const d = await manualData({ ten: 'Công ty cũ', ma_so_thue: '0300000001' });
+  try {
+    let id = readDataIdentity(d.db);
+    assert.equal(startupDecision(id, lic('0300000002')).action, 'legacy');
+    // người dùng chọn “Vẫn dùng giấy phép này”: runtime gắn MST của giấy phép
+    const rt = createRuntime({ dataDir: d.dir, driver: 'node:sqlite', licenseCompany: () => lic('0300000002') }); await rt.ready;
+    assert.equal(rt.app.settings.get('company_binding').mst, '0300000002');
+    assert.equal(rt.app.settings.get('company').ma_so_thue, '0300000002', 'pháp lý theo giấy phép');
+    rt.close();
+    id = readDataIdentity(d.db);
+    assert.equal(id.binding.mst, '0300000002');
+    assert.equal(startupDecision(id, lic('0300000002')).action, 'ok', 'MST cũ nhập tay không còn gây cảnh báo');
+    assert.equal(startupDecision(id, lic('0300000001')).action, 'conflict', 'giờ dữ liệu đã gắn MST 0300000002');
+  } finally { fs.rmSync(d.dir, { recursive: true, force: true }); }
+});
