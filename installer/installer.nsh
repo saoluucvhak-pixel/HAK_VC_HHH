@@ -26,9 +26,9 @@ Var VcRadioUpdate
     ${EndIf}
     ${NSD_CreateLabel} 0 0 100% 24u "Chọn cách cài VC Cost:"
     Pop $0
-    ${NSD_CreateFirstRadioButton} 0 30u 100% 34u "Cài mới: dùng đúng công ty trong giấy phép HAK mới. Nếu máy đang có dữ liệu của công ty khác, dữ liệu cũ được giữ riêng (không xóa) và VC Cost tạo dữ liệu mới."
+    ${NSD_CreateRadioButton} 0 30u 100% 34u "Cài mới: dùng đúng công ty trong giấy phép HAK mới. Nếu máy đang có dữ liệu của công ty khác, dữ liệu cũ được giữ riêng (không xóa) và VC Cost tạo dữ liệu mới."
     Pop $VcRadioNew
-    ${NSD_CreateAdditionalRadioButton} 0 70u 100% 34u "Cập nhật thay đổi: giữ dữ liệu hiện có. Giấy phép HAK phải cùng mã số thuế với dữ liệu đang dùng."
+    ${NSD_CreateRadioButton} 0 70u 100% 34u "Cập nhật thay đổi: giữ dữ liệu hiện có. Giấy phép HAK phải cùng mã số thuế với dữ liệu đang dùng."
     Pop $VcRadioUpdate
     ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
       ${NSD_Check} $VcRadioUpdate
