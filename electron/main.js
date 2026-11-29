@@ -235,7 +235,7 @@ app.whenReady().then(async () => {
     } finally { pw.destroy(); try { fs.unlinkSync(tmp); } catch { /* bỏ qua */ } }
   };
   try {
-    rt = createRuntime({ dataDir: w.dir, version: app.getVersion(), autoInit: true, firstRunSetup: true, renderPdf });
+    rt = createRuntime({ dataDir: w.dir, version: app.getVersion(), autoInit: true, firstRunSetup: true, licenseCompany: () => gate.company(), licenseInfo: () => gate.info(), renderPdf });
   } catch (e) {
     // Không mở được CSDL (thiếu module native, file hỏng…): báo rõ thay vì treo không cửa sổ
     if (process.env.VCCOST_SMOKE) return smokeFail('createRuntime: ' + (e && e.stack || e));
@@ -259,6 +259,13 @@ app.whenReady().then(async () => {
     } catch (e) { if (closed) setTimeout(relaunch, 800); /* DB đã đóng → mở lại app, vẫn dùng thư mục cũ */ return { ok: false, error: e.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') }; }
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
+  });
+  // Cấp lại/cập nhật giấy phép khi đang dùng (đổi công ty, gia hạn). Khi bật tài khoản chỉ quản trị mới được gọi.
+  ipcMain.handle('license.renew', async (e) => {
+    if (!win || e.sender !== win.webContents) return { ok: false, error: 'Không hợp lệ' };
+    const u = rt.session.get();
+    if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới cập nhật được giấy phép' };
+    return { ok: await gate.renew() };
   });
   // Phục hồi mật khẩu quản trị bằng giấy phép HAK: kênh riêng, không đi qua 'api'/dispatch (xem electron/recovery-ipc.js)
   require('./recovery-ipc').register({

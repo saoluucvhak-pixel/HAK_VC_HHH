@@ -6,13 +6,16 @@
 const crypto = require('node:crypto');
 const { encode, decode, readRequest, FILE_FORMAT } = require('../../src/licensing/protocol');
 
+/** Giống HTML quản trị: tải trọng phẳng { TenCty, DiaChi, MST, SDT, ... }. */
+const DEFAULT_COMPANY = { TenCty: 'Công ty Cổ phần Thử nghiệm HAK', DiaChi: '1 Đường Thử, Quảng Ngãi', MST: '4300000000', SDT: '0255 000 000' };
+
 function newIssuer() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
   return { privateKey, x: publicKey.export({ format: 'jwk' }).x };
 }
 const sign = (issuer, text) => encode(crypto.sign(null, Buffer.from(text, 'utf8'), issuer.privateKey));
 
-function issue(issuer, wire, { issuedAt = Math.floor(Date.now() / 1000) - 60, expiresAt = issuedAt + 86400 * 90, company = {} } = {}) {
+function issue(issuer, wire, { issuedAt = Math.floor(Date.now() / 1000) - 60, expiresAt = issuedAt + 86400 * 90, company = DEFAULT_COMPANY } = {}) {
   const request = readRequest(wire);
   const eph = crypto.generateKeyPairSync('x25519');
   const recipient = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'X25519', x: request.key }, format: 'jwk' });
@@ -28,4 +31,4 @@ function issue(issuer, wire, { issuedAt = Math.floor(Date.now() / 1000) - 60, ex
   return { file, response: 'HAKA4.' + sign(issuer, 'hak-unlock-v4\n' + wire) };
 }
 
-module.exports = { newIssuer, issue, sign, decode };
+module.exports = { newIssuer, issue, sign, decode, DEFAULT_COMPANY };

@@ -101,7 +101,8 @@ function createHandlers(app, env = {}) {
     'app.info': () => ({ version: env.version || 'dev', dataDir: env.dataDir || null, driver: app.db.driver, schema: app.db.get('SELECT MAX(version) v FROM schema_version').v,
       counts: { phieu: app.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE'`).n, xe: app.db.get('SELECT COUNT(*) n FROM xe').n },
       alertsOpen: app.alerts.countOpen(), pendingReviews: app.imports.pendingReviews().length,
-      duyetBat: duyetBat(app.settings), choDuyet: app.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_duyet='NHAP'`).n }),
+      duyetBat: duyetBat(app.settings), choDuyet: app.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_duyet='NHAP'`).n,
+      license: env.licenseInfo ? env.licenseInfo() : null }),
 
     // Tìm kiếm nhanh toàn diện (Universal Quick Search - Ctrl + K)
     'app.quickSearch': ({ q }) => {

@@ -12,7 +12,7 @@ const { loadInitialData, isFreshDb } = require('./services/InitialDataService');
 const { BackupService } = require('./services/BackupService');
 const { permissionFor, roleAllows } = require('./utils/permissions');
 
-function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = false, firstRunSetup = false, renderPdf = null, idleMs = 30 * 60 * 1000, autoBackupMs = 60 * 60 * 1000 }) {
+function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = false, firstRunSetup = false, licenseCompany = null, licenseInfo = null, renderPdf = null, idleMs = 30 * 60 * 1000, autoBackupMs = 60 * 60 * 1000 }) {
   const dirs = {
     dataDir,
     db: path.join(dataDir, 'data', 'app.db'),
@@ -40,7 +40,8 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
     rt.app = createApp({ dbFile: dirs.db, driver, backupFn: preMigrationBackup, user: () => { const u = rt.session.get(); return u ? u.ten_dang_nhap : null; } });
     if (process.env.VCCOST_RESET_AUTH === '1') { rt.app.auth.forceDisable(); log('VCCOST_RESET_AUTH=1: đã tắt phân quyền'); }
     if (firstRunSetup && rt.app.db.migration.from === 0) rt.app.auth.prepareSetup();
-    rt.handlers = createHandlers(rt.app, { exportsDir: dirs.exports, importsDir: dirs.imports, seedDir: SEED_DIR, backup: rt.backup, session: rt.session, log, version, dataDir, renderPdf: (...a) => { const f = rt.renderPdf || renderPdf; if (!f) throw new Error('Xuất PDF chưa khả dụng trong môi trường này'); return f(...a); } });
+    if (licenseCompany) rt.app.settings.setLicenseCompany(licenseCompany);   // thông tin công ty lấy từ giấy phép HAK
+    rt.handlers = createHandlers(rt.app, { exportsDir: dirs.exports, importsDir: dirs.imports, seedDir: SEED_DIR, backup: rt.backup, session: rt.session, log, version, dataDir, licenseInfo, renderPdf: (...a) => { const f = rt.renderPdf || renderPdf; if (!f) throw new Error('Xuất PDF chưa khả dụng trong môi trường này'); return f(...a); } });
     log(`Mở DB (${rt.app.db.driver}), migration: ${JSON.stringify(rt.app.db.migration)}`);
   };
   rt.backup = new BackupService({ getDb: () => rt.app.db, dbFile: dirs.db, backupsDir: dirs.backups, importsDir: dirs.imports, settings: { get: (k) => rt.app.settings.get(k), set: (k, v) => rt.app.settings.set(k, v) }, reopen: () => open() });

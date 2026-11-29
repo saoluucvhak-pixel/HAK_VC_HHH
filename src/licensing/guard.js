@@ -9,6 +9,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const protocol = require('./protocol');
 const machineId = require('./machine');
+const { parseCompany } = require('./company');
 
 const MAX_STORED_BYTES = protocol.MAX_FILE_BYTES * 2;
 
@@ -24,8 +25,9 @@ class LicenseGuard {
     try {
       const stored = this._read();
       const opened = protocol.openSetup(Buffer.from(stored.authorization, 'base64'), this.publicKey, stored.session, this.machineFn(), { product: this.product, now: this.now() });
-      this.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt };
-      return { ok: true, expiresAt: opened.expiresAt };
+      const company = parseCompany(opened.config);   // giấy phép phải mang thông tin công ty do HAK cấp
+      this.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
+      return { ok: true, expiresAt: opened.expiresAt, company };
     } catch (e) {
       this.verified = null;
       const code = e && e.code === 'ENOENT' ? 'MISSING' : (e && e.code) || 'INVALID';
@@ -35,6 +37,16 @@ class LicenseGuard {
 
   /** Kiểm tra nhẹ giữa các lần gọi trong một phiên chạy (không đọc lại đĩa): chỉ hạn dùng của giấy phép đã xác minh khi khởi động. */
   stillValid() { return !!this.verified && this.verified.expiresAt > this.now(); }
+
+  /** Thông tin công ty của giấy phép đã xác minh (null nếu chưa xác minh/đã hết hạn). */
+  company() { return this.stillValid() ? this.verified.company : null; }
+
+  /** Tóm tắt giấy phép đã xác minh cho giao diện: công ty, hạn dùng, số ngày còn lại. */
+  summary() {
+    if (!this.stillValid()) return null;
+    const { expiresAt, issuedAt, company } = this.verified;
+    return { company, expiresAt, issuedAt, daysLeft: Math.max(0, Math.ceil((expiresAt - this.now()) / 86400)) };
+  }
 
   /** Phiên yêu cầu mới (nonce + X25519 mới) gắn với mã máy tính lại ngay lúc này. */
   newEnrollment() {
@@ -56,9 +68,10 @@ class LicenseGuard {
       /** Xác minh file .haksetup theo đúng phiên này, rồi mới lưu (ghi nguyên tử). Không lưu nếu có bất kỳ lỗi nào. */
       accept(fileBytes) {
         const opened = protocol.openSetup(fileBytes, self.publicKey, session, machine, { product: self.product, now: self.now() });
+        const company = parseCompany(opened.config);   // thiếu thông tin công ty → không lưu, giấy phép đang dùng giữ nguyên
         self._write({ v: 1, session, authorization: Buffer.from(fileBytes).toString('base64') });
-        self.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt };
-        return { expiresAt: opened.expiresAt };
+        self.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
+        return { expiresAt: opened.expiresAt, company };
       },
     };
   }

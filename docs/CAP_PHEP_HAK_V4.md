@@ -8,11 +8,20 @@
 | Nền tảng | Windows x64, Electron (JavaScript), bộ cài NSIS (`installer/make-setup.py`) + Portable |
 | Giao thức | `HAK4.` / `HAKA4.` / `.haksetup` định dạng `haksetup-ed25519-v4` — giống Báo cáo ngày |
 
-## HTML quản trị dùng chung (`HAK-CapPhep.html`)
-Bản HTML đã đối chiếu (SHA-256 `d064dcfd6ae2b1d01cf512d22feb14e94f16923d03a8bb75a508f2f2a6f05127`) **không có danh sách `productNames`**: nó nhận mọi mã `com.hakgroup.<ma-app>` và chỉ hiện nguyên mã ở dòng "Ứng dụng …". Vì vậy **HAK không cần sửa HTML** để cấp phép cho VC Cost; chỉ cần đối chiếu dòng "Ứng dụng com.hakgroup.vccost" trước khi bấm cấp.
-Nếu HAK dùng bản HTML khác có danh sách tên, thêm cặp `com.hakgroup.vccost → VC Cost`.
+## Thông tin công ty nằm trong giấy phép
+Thông tin công ty (Bên A trên Bảng kê/chứng từ) **do HAK chọn ở HTML quản trị và nằm trong file `.haksetup`**, không nhập tay trong app:
+- Tải trọng của giấy phép (mã hóa + ký) là đối tượng phẳng `{ TenCty, DiaChi, MST, SDT }`; trường khác (Google Sheets…) VC Cost bỏ qua. **`TenCty` bắt buộc**: giấy phép thiếu công ty (ví dụ `{}` cấp bởi HTML chưa sửa) bị từ chối với thông báo "Nhờ HAK chọn công ty rồi cấp lại mã và file".
+- App tự điền 4 trường: Tên (`ten`), MST (`ma_so_thue`), Địa chỉ (`dia_chi`), Điện thoại (`dien_thoai`). Chúng **bị khóa** (🔒 trong Cài đặt → Thông tin công ty; máy chủ cũng bỏ qua mọi lần sửa). Người ký, chức danh, kế toán, email, nơi ký vẫn sửa trong app.
+- **Đổi công ty = HAK cấp lại mã `HAKA4` + file `.haksetup`** (yêu cầu mới) rồi người dùng bấm **Cài đặt → Thông tin công ty → Cấp lại / cập nhật giấy phép** (khi bật tài khoản: chỉ quản trị). Giấy phép đang dùng giữ nguyên tới khi nạp xong; thất bại thì giữ cũ.
+- **Công ty nào HAK chọn cũng mở được app**: app không có danh sách công ty cho phép, chỉ yêu cầu chữ ký HAK hợp lệ + đúng máy + đúng app + còn hạn + có tên công ty.
+- Tên công ty hiện ở thanh bên; còn ≤ 14 ngày thì có cảnh báo "Giấy phép còn N ngày" (thanh bên và thẻ Giấy phép).
 
-VC Cost **chỉ cần kích hoạt**: HTML cấp tải trọng `{}` cho mọi app khác Báo cáo ngày, VC Cost chấp nhận đúng như vậy. **Không cần** trường công ty/Google Sheets (chỉ dành cho `com.hakgroup.baocaongay`). Nếu sau này VC Cost cần cấu hình riêng, báo HAK trường cần thêm trước khi đổi app.
+## HTML quản trị dùng chung (`HAK-CapPhep.html`) — HAK PHẢI cập nhật
+Bản HTML đã đối chiếu (SHA-256 `d064dcfd6ae2b1d01cf512d22feb14e94f16923d03a8bb75a508f2f2a6f05127`) chỉ cấp thông tin công ty cho `com.hakgroup.baocaongay` (và đòi Google Sheets); với mọi app khác nó cấp `{}`. **Để VC Cost nhận được công ty cần cập nhật HTML** (repo HTML dùng chung, ví dụ `HAK_BAOCAONGAY/desktop-app/licensing/HAK-CapPhep.html`): áp `docs/hak-capphep-vccost.patch` (diff lên bản SHA-256 ở trên, ~80 dòng). Nội dung:
+- `companyLevel(product)`: `baocaongay` → `full` (như cũ, vẫn bắt Google Sheets); `com.hakgroup.vccost` → `basic`; app khác → không công ty (`{}`).
+- Với `basic`: ẩn các ô Google Sheets/Mã HS/Nhà máy…, chỉ cần Tên công ty, Địa chỉ, MST, SĐT; tải trọng chỉ chứa 4 trường đó; thiếu tên thì HTML từ chối.
+- Hồ sơ công ty đã lưu (danh sách công ty, sao lưu/nạp) chấp nhận hồ sơ chưa có Google Sheets; Báo cáo ngày vẫn kiểm đầy đủ khi cấp.
+Đã chạy bản sửa trong Chromium thật với khóa thử (không dùng khóa thật): cấp cho VC Cost → app đọc đúng 4 trường; thiếu tên bị chặn; Báo cáo ngày thiếu Sheets vẫn bị chặn và đủ Sheets vẫn cấp bình thường; bản gốc cấp `{}` cho VC Cost → app đòi cấp lại.
 
 ## Khóa công khai
 Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HAK-PublicKey.jwk`, nhúng trong `src/licensing/policy.js`
