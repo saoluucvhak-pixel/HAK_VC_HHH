@@ -3,3 +3,5 @@ dist/
 *.db
 *.db-journal
 docs/screenshots/
+src/licensing/policy.qa.json
+__pycache__/

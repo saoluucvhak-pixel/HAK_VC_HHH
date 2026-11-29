@@ -47,8 +47,23 @@ jobs:
         env:
           VCCOST_DRIVER: better-sqlite3
 
+      # Cấp phép HAK v4: bản dựng KIỂM THỬ dùng khóa thử (src/licensing/policy.qa.json, không commit). Bản phát hành dựng lại ở dưới KHÔNG có file này.
+      - name: Tạo khóa thử cấp phép cho bản dựng kiểm thử
+        shell: pwsh
+        run: node tools/qa-license.js init "$env:RUNNER_TEMP\qa-issuer.pem"
+
       - name: Đóng gói (win-unpacked)
         run: npx electron-builder --win dir --x64
+
+      - name: Nghiệm thu cấp phép trên bản đóng gói (kích hoạt, mở lại, từ chối)
+        shell: pwsh
+        run: |
+          node scripts/qa-licensing.js "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
+          if ($LASTEXITCODE -ne 0) { throw 'Nghiệm thu cấp phép thất bại' }
+
+      - name: Kích hoạt bản kiểm thử trên runner (để smoke và nghiệm thu bộ cài mở được app)
+        shell: pwsh
+        run: node scripts/qa-enroll.js "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
 
       - name: Kiểm thử giao diện trên Windows
         shell: pwsh
@@ -92,6 +107,31 @@ jobs:
         if: env.BUILD_INSTALLERS == 'true'
         run: npx electron-builder --win --x64 --publish never
 
+      - name: Nghiệm thu bộ cài (cài mới, nâng cấp, thư mục dữ liệu, Portable)
+        if: env.BUILD_INSTALLERS == 'true'
+        shell: pwsh
+        run: ./scripts/accept-windows.ps1 -DistDir dist
+
+      - name: Dựng lại bản PHÁT HÀNH (khóa chính thức, không có khóa thử) và kiểm tra
+        if: env.BUILD_INSTALLERS == 'true'
+        shell: pwsh
+        run: |
+          Remove-Item src/licensing/policy.qa.json -Force
+          Remove-Item dist -Recurse -Force
+          npx electron-builder --win --x64 --publish never
+          $exe = Resolve-Path 'dist\win-unpacked\VC Cost.exe'
+          $asar = node -e "console.log(require('@electron/asar').listPackage('dist/win-unpacked/resources/app.asar').filter(f => /policy\.qa\.json|test-issuer/.test(f)).length)"
+          if ($asar -ne '0') { throw 'Bản phát hành còn chứa khóa thử hoặc bộ cấp phép thử' }
+          $p = Start-Process -FilePath $exe -ArgumentList '--qa-check' -PassThru -Wait -WindowStyle Hidden
+          if ($p.ExitCode -ne 2) { throw "Bản phát hành phải từ chối lệnh kiểm thử (exit 2), nhận $($p.ExitCode)" }
+          $out = Join-Path $env:RUNNER_TEMP 'smoke-release.json'
+          $env:VCCOST_SMOKE = '1'; $env:VCCOST_SMOKE_OUT = $out; $env:VCCOST_DATA_DIR = Join-Path $env:RUNNER_TEMP 'vccost-release-data'
+          $p = Start-Process -FilePath $exe -WindowStyle Hidden -PassThru -Wait
+          Remove-Item Env:VCCOST_SMOKE, Env:VCCOST_SMOKE_OUT, Env:VCCOST_DATA_DIR
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          if ($p.ExitCode -eq 0 -or -not $r.licenseRequired) { throw 'Bản phát hành với khóa chính thức phải khóa app khi chỉ có giấy phép của khóa thử' }
+          Write-Host 'Bản phát hành: dùng khóa chính thức, từ chối giấy phép của khóa thử, không có lệnh kiểm thử.'
+
       - name: SHA-256 bộ cài
         if: env.BUILD_INSTALLERS == 'true'
         shell: pwsh
@@ -100,11 +140,6 @@ jobs:
           $lines | Set-Content dist\SHA256SUMS.txt -Encoding ascii
           $lines
           "### SHA-256 bộ cài`n``````n$($lines -join "`n")`n``````" | Add-Content $env:GITHUB_STEP_SUMMARY
-
-      - name: Nghiệm thu bộ cài (cài mới, nâng cấp, thư mục dữ liệu, Portable)
-        if: env.BUILD_INSTALLERS == 'true'
-        shell: pwsh
-        run: ./scripts/accept-windows.ps1 -DistDir dist
 
       - name: Đính kèm bộ cài
         if: env.BUILD_INSTALLERS == 'true'
