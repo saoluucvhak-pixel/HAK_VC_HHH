@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## Chưa phát hành — Cấp phép offline HAK v4
+- Giấy phép phải có đủ 4 thông tin pháp lý (tên, MST, địa chỉ, điện thoại), khớp HTML cấp phép chuẩn; thiếu mục nào app từ chối và nêu rõ mục đó.
 - Cài đặt → Thông tin công ty tách 2 mục: **Thông tin pháp lý** (tên, MST, địa chỉ, điện thoại — lấy từ giấy phép HAK, đánh dấu *, không có ô sửa, nút “Đề nghị cập nhật từ giấy phép”) và **Thông tin khác** (sửa tay, lưu tay).
 - Setup có lựa chọn **Cài mới / Cập nhật thay đổi**; cập nhật, cấp lại giấy phép và phục hồi mật khẩu quản trị phải cùng mã số thuế với dữ liệu (MST là trường bắt buộc của giấy phép). Cài mới khác MST: dữ liệu cũ được đổi tên và giữ riêng.
 - Thông tin công ty (tên, MST, địa chỉ, điện thoại) lấy từ giấy phép HAK và bị khóa trong app; đổi công ty = HAK cấp lại mã + file, cập nhật bằng nút “Đề nghị cập nhật từ giấy phép”. Công cụ cấp phép chuẩn: `HAK-CapPhep-MoiApp.html` (SHA-256 trong `docs/CAP_PHEP_HAK_V4.md`). Cảnh báo khi giấy phép còn ≤ 14 ngày.
