@@ -49,6 +49,10 @@ class LicenseGuard {
       wire: session.wire,
       session,
       verifyResponse(text) { protocol.verifyResponse(text, self.publicKey, session); },
+      /** Chỉ xác minh (không lưu): dùng cho phục hồi mật khẩu. Cùng bộ kiểm tra với accept. */
+      verifyFile(fileBytes) {
+        return protocol.openSetup(fileBytes, self.publicKey, session, machine, { product: self.product, now: self.now() });
+      },
       /** Xác minh file .haksetup theo đúng phiên này, rồi mới lưu (ghi nguyên tử). Không lưu nếu có bất kỳ lỗi nào. */
       accept(fileBytes) {
         const opened = protocol.openSetup(fileBytes, self.publicKey, session, machine, { product: self.product, now: self.now() });

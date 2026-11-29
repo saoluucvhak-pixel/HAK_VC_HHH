@@ -9,5 +9,12 @@ contextBridge.exposeInMainWorld('vcApi', {
   storageInfo: () => ipcRenderer.invoke('storage.info'),
   pickFolder: () => ipcRenderer.invoke('dialog.pickFolder'),
   changeStorage: (o) => ipcRenderer.invoke('storage.change', o),
+  recover: {   // phục hồi mật khẩu quản trị bằng giấy phép HAK (kênh riêng, không qua 'api')
+    start: () => ipcRenderer.invoke('recover.start'),
+    verify: (text) => ipcRenderer.invoke('recover.verify', text),
+    importFile: () => ipcRenderer.invoke('recover.import'),
+    reset: (args) => ipcRenderer.invoke('recover.reset', args),
+    cancel: () => ipcRenderer.invoke('recover.cancel'),
+  },
   isElectron: true,
 });
