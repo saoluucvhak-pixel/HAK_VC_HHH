@@ -32,7 +32,7 @@ Công cụ cấp phép chuẩn là bản **`HAK-CapPhep-MoiApp.html`, SHA-256 `c
 - Khi cấp, HTML **bắt buộc** Tên công ty, Địa chỉ công ty, Mã số thuế, Số điện thoại và Nhà máy (thiếu hoặc chỉ khoảng trắng đều bị chặn); MST phải 10 số, 10 số-3 số hoặc 13 số liền và được chuẩn hóa về dạng `0401447476-001`. App nhận đủ 4 trường pháp lý và đối chiếu MST theo 10 số đầu.
 - Với `com.hakgroup.baocaongay` vẫn bắt thêm Google Sheets, Địa chỉ thu mua, Mã HS như cũ; `com.hakgroup.xuathang` bắt Mã HS.
 - Giới hạn độ dài của HTML (tên 200, địa chỉ 300, MST/SĐT 40) bằng giới hạn của app.
-Hạn chế còn lại của HTML chuẩn (không gây lỗi, chỉ lưu ý khi cấp): (1) **Nhà máy** bị bắt buộc cho cả VC Cost dù VC Cost không dùng; (2) số điện thoại không kiểm định dạng; (3) ô nhập tự cắt ở giới hạn độ dài (tên dài hơn 200 ký tự bị cắt âm thầm khi dán).
+Hạn chế còn lại của HTML chuẩn (không gây lỗi, chỉ lưu ý khi cấp): (1) **Nhà máy** bị bắt buộc cho cả VC Cost dù VC Cost không dùng — **đã có bản vá** `docs/hak-capphep-bo-nha-may.patch` (29 dòng, áp lên bản chuẩn): Nhà máy chỉ bắt buộc với Báo cáo ngày và Quản lý xuất hàng, VC Cost cấp được khi để trống (bản sau vá SHA-256 `4e2c4cf4766854270df1b5816f92e91d9c73f93eef33ea27ae66143523b6d079`; đã chạy trong Chromium thật với khóa thử, các app khác vẫn bắt như cũ). VC Cost **không dùng** trường Nhà máy; (2) số điện thoại không kiểm định dạng; (3) ô nhập tự cắt ở giới hạn độ dài (tên dài hơn 200 ký tự bị cắt âm thầm khi dán).
 Khi cấp phép cho VC Cost: đối chiếu dòng “Ứng dụng com.hakgroup.vccost · Máy …” trước khi bấm cấp.
 
 ## Khóa công khai
