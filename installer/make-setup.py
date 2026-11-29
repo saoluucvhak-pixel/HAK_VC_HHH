@@ -76,7 +76,7 @@ Section "Install"
   ; Kích hoạt HAK v4: MỖI lần cài tạo mã yêu cầu mới và cần cả mã trả lời HAKA4 + file .haksetup do HAK cấp.
   ; Cài im lặng (/S, dùng cho nghiệm thu CI) bỏ qua bước này; app vẫn bị khóa cho tới khi kích hoạt khi mở lần đầu.
   IfSilent enroll_done
-  ExecWait '"$INSTDIR\\VC Cost.exe" --enroll-install' $0
+  ExecWait '"$INSTDIR\\VC Cost.exe" --enroll-install --mode=update' $0
   IntCmp $0 0 enroll_done
   MessageBox MB_OK|MB_ICONEXCLAMATION "VC Cost chưa được HAK kích hoạt nên chưa cài xong. Hãy chạy lại bộ cài và gửi mã yêu cầu cho HAK."
   StrCmp $R9 "fresh" 0 enroll_abort

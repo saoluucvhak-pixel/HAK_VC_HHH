@@ -113,10 +113,27 @@
       const bcfg = s.backup || {}; const bk = h('input', { type: 'number', value: bcfg.intervalDays === undefined ? 1 : bcfg.intervalDays, style: { width: '80px' } });
       const rm = h('input', { type: 'number', min: 1, max: 365, value: bcfg.remindExportDays === undefined ? 7 : bcfg.remindExportDays, style: { width: '80px' }, 'data-f': 'remind-export' });
       const co = s.company || {};
-      const cf = {}; const cmk = (k, label, ph) => { cf[k] = h('input', { value: co[k] || '', placeholder: ph || '' }); return h('label', { class: 'field' }, label, cf[k]); };
-      const companyCard = h('div', { class: 'card' }, h('h3', {}, 'Thông tin Bên A (in trên Bảng kê / báo cáo)'), h('p', { class: 'muted' }, 'Công ty của bạn — bên thuê/thanh toán vận chuyển. Bên B lấy từ danh mục Đơn vị vận chuyển (tên, MST, địa chỉ).'),
+      const lic = (App.info && App.info.license) || null;   // có giấy phép HAK: 4 trường công ty lấy từ giấy phép, khóa không sửa
+      const LOCKED = lic ? ['ten', 'ma_so_thue', 'dia_chi', 'dien_thoai'] : [];
+      const cf = {}; const cmk = (k, label, ph) => {
+        const locked = LOCKED.includes(k);
+        cf[k] = h('input', { value: co[k] || '', placeholder: ph || '', readonly: locked, title: locked ? 'Lấy từ giấy phép HAK. Muốn đổi, nhờ HAK cấp lại mã và file.' : '', 'data-locked': locked ? '1' : null });
+        return h('label', { class: 'field' }, label + (locked ? ' 🔒' : ''), cf[k]);
+      };
+      const companyCard = h('div', { class: 'card' }, h('h3', {}, 'Thông tin Bên A (in trên Bảng kê / báo cáo)'), h('p', { class: 'muted' }, 'Công ty của bạn — bên thuê/thanh toán vận chuyển. Bên B lấy từ danh mục Đơn vị vận chuyển (tên, MST, địa chỉ).' + (lic ? ' Các trường có 🔒 (tên, MST, địa chỉ, điện thoại) lấy từ giấy phép HAK; muốn đổi, nhờ HAK cấp lại mã và file rồi bấm “Cấp lại / cập nhật giấy phép”.' : '')),
         h('div', { class: 'form-grid' }, cmk('ten', 'Tên công ty'), cmk('ma_so_thue', 'Mã số thuế'), cmk('dia_chi', 'Địa chỉ'), cmk('dai_dien', 'Người đại diện ký'), cmk('chuc_vu', 'Chức danh', 'Giám đốc'), cmk('nguoi_lap', 'Kế toán / người lập biểu'), cmk('xung_ho', 'Xưng hô (Ông/Bà)'), cmk('dien_thoai', 'Điện thoại'), cmk('email', 'Email'), cmk('noi_ky', 'Địa danh ghi trên chứng từ', 'Quảng Ngãi')),
         h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-company', onclick: async () => { await call('settings.set', { key: 'company', value: Object.fromEntries(Object.entries(cf).map(([k, el]) => [k, el.value.trim()])) }, 'Đã lưu thông tin công ty'); } }, 'Lưu')));
+      const fmtDay = (sec) => new Date(sec * 1000).toLocaleDateString('vi-VN');
+      const canRenew = !!(window.vcApi && window.vcApi.license && window.vcApi.license.renew);
+      const licenseCard = lic ? h('div', { class: 'card', 'data-license-card': '1' }, h('h3', {}, 'Giấy phép HAK'),
+        h('p', {}, 'Công ty: ', h('b', {}, lic.company.ten)),
+        h('p', { class: 'muted' }, `Hiệu lực đến ${fmtDay(lic.expiresAt)} (còn ${lic.daysLeft} ngày). Đổi công ty hoặc gia hạn: HAK cấp lại mã và file, rồi cập nhật tại đây.`),
+        lic.daysLeft <= 14 ? h('p', { class: 'tag red', role: 'status' }, `Giấy phép còn ${lic.daysLeft} ngày — hãy xin HAK gia hạn.`) : null,
+        canRenew ? h('div', { class: 'row end' }, h('button', { class: 'btn', 'data-act': 'renew-license', onclick: async () => {
+          const r = await window.vcApi.license.renew();
+          if (!r.ok) { if (r.error) App.toast(r.error, true); return; }
+          App.toast('Đã cập nhật giấy phép'); await App.refreshInfo(); App.reload();
+        } }, 'Cấp lại / cập nhật giấy phép')) : null) : null;
       const roundingCard = h('div', { class: 'card' }, h('h3', {}, 'Làm tròn theo bảng kê'), h('p', { class: 'muted' }, 'Số chữ số thập phân: 0 = đến đồng; −2 = đến trăm đồng.'),
           h('div', { class: 'form-grid' }, h('label', { class: 'field' }, 'Thành tiền mỗi dòng — số chữ số', f.la), h('label', { class: 'field' }, 'Kiểu', f.lm), h('label', { class: 'field' }, 'VAT — số chữ số', f.va), h('label', { class: 'field' }, 'Kiểu', f.vm)),
           h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-rounding', onclick: async () => { await App.callConfirm('settings.set', { key: 'rounding', value: { level: 'STATEMENT', statement: { lineAmount: { digits: Number(f.la.value), mode: f.lm.value }, vat: { digits: Number(f.va.value), mode: f.vm.value } } } }, 'Đã lưu'); } }, 'Lưu')));
@@ -157,7 +174,7 @@
         ['excel', 'Mẫu nhập Excel', [App.excelTemplates.card(s.excel_import_templates)]],
         ['tickets', 'Phiếu cân & duyệt', [approvalCard, weightCard, timeCard]],
         ['pricing', 'Tính cước & bảng kê', [priceCard, roundingCard]],
-        ['company', 'Thông tin công ty', [companyCard]],
+        ['company', 'Thông tin công ty', [licenseCard, companyCard].filter(Boolean)],
         ['storage', 'Dữ liệu & sao lưu', [await storageCard(), backupCard]],
         ['account', 'Tài khoản & đăng nhập', [App.accountModeCard(App.auth, async () => { await App.refreshInfo(); App.reload(); })]],
         ['system', 'Hệ thống', [systemCard]],

@@ -208,11 +208,11 @@ function runSmoke() {
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
-  const gate = require('./license-gate').create(app);
+  const gate = require('./license-gate').create(app, { getDataDbFile: () => path.join(where().dir, 'data', 'app.db') });
   const argv = process.argv.slice(1);
   const qa = gate.qaCommand(argv);
   if (qa !== null) return app.exit(qa);
-  if (argv.includes('--enroll-install')) return app.exit(await gate.enrollInstall());   // do bộ cài Setup gọi, không mở app
+  if (argv.includes('--enroll-install')) return app.exit(await gate.enrollInstall(((argv.find((a) => a.startsWith('--mode=')) || '').slice(7)) === 'new' ? 'new' : 'update'));   // do bộ cài Setup gọi (--mode=new|update), không mở app
   if (process.env.VCCOST_SMOKE) {
     const lc = gate.check();   // smoke không có đường vòng: phải có giấy phép hợp lệ như người dùng thật
     if (!lc.ok) return smokeFinish(false, { licenseRequired: true, error: lc.reason });
@@ -225,6 +225,24 @@ app.whenReady().then(async () => {
     if (r === 0) return app.quit();
     loc.writeCustom(w.bootstrapDir, null); return relaunch();
   }
+  // ---- Dữ liệu hiện có phải cùng công ty (mã số thuế) với giấy phép. Khác (thường sau "Cài mới" bằng giấy phép công ty khác):
+  //      không trộn dữ liệu hai công ty — đổi tên thư mục dữ liệu cũ (giữ nguyên, không xóa) rồi tạo dữ liệu mới cho công ty theo giấy phép.
+  {
+    const { checkBinding, readBindingFile, mstCore } = require('../src/licensing/binding');
+    const bound = readBindingFile(path.join(w.dir, 'data', 'app.db'));
+    const chk = checkBinding(bound, gate.company());
+    if (!chk.ok) {
+      if (process.env.VCCOST_SMOKE) return smokeFinish(false, { companyMismatch: true, error: chk.message });
+      const r = dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost', message: 'Dữ liệu hiện có thuộc công ty khác với giấy phép', detail: chk.message + '\n\nDùng dữ liệu MỚI cho công ty trong giấy phép? Dữ liệu cũ KHÔNG bị xóa: thư mục được đổi tên và giữ nguyên.',
+        buttons: ['Thoát', 'Dùng dữ liệu mới'], defaultId: 0, cancelId: 0 });
+      if (r === 0) return app.quit();
+      try {
+        const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+        fs.renameSync(w.dir, `${w.dir}-MST${mstCore(bound && bound.mst)}-${stamp}`);
+      } catch (e) { dialog.showErrorBox('VC Cost', `Không đổi tên được thư mục dữ liệu cũ:\n${e.message}\n\nĐóng mọi cửa sổ đang mở dữ liệu rồi thử lại.`); return app.exit(1); }
+      return relaunch();
+    }
+  }
   const renderPdf = async (html) => {
     const tmp = path.join(app.getPath('temp'), `vccost-print-${Date.now()}.html`);
     fs.writeFileSync(tmp, html, 'utf8');
@@ -235,7 +253,7 @@ app.whenReady().then(async () => {
     } finally { pw.destroy(); try { fs.unlinkSync(tmp); } catch { /* bỏ qua */ } }
   };
   try {
-    rt = createRuntime({ dataDir: w.dir, version: app.getVersion(), autoInit: true, firstRunSetup: true, renderPdf });
+    rt = createRuntime({ dataDir: w.dir, version: app.getVersion(), autoInit: true, firstRunSetup: true, licenseCompany: () => gate.company(), licenseInfo: () => gate.info(), renderPdf });
   } catch (e) {
     // Không mở được CSDL (thiếu module native, file hỏng…): báo rõ thay vì treo không cửa sổ
     if (process.env.VCCOST_SMOKE) return smokeFail('createRuntime: ' + (e && e.stack || e));
@@ -260,10 +278,17 @@ app.whenReady().then(async () => {
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
   });
+  // Cấp lại/cập nhật giấy phép khi đang dùng (đổi công ty, gia hạn). Khi bật tài khoản chỉ quản trị mới được gọi.
+  ipcMain.handle('license.renew', async (e) => {
+    if (!win || e.sender !== win.webContents) return { ok: false, error: 'Không hợp lệ' };
+    const u = rt.session.get();
+    if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới cập nhật được giấy phép' };
+    return { ok: await gate.renew() };
+  });
   // Phục hồi mật khẩu quản trị bằng giấy phép HAK: kênh riêng, không đi qua 'api'/dispatch (xem electron/recovery-ipc.js)
   require('./recovery-ipc').register({
     ipcMain, dialog, getWindow: () => win, isLicenseValid: () => gate.stillValid(),
-    flow: new (require('../src/licensing/recovery').RecoveryFlow)({ guard: gate.guard, auth: () => rt.app.auth }),
+    flow: new (require('../src/licensing/recovery').RecoveryFlow)({ guard: gate.guard, auth: () => rt.app.auth, getBinding: () => rt.app.settings.get('company_binding') }),
     onReset: () => rt.session.set(null),
   });
   ipcMain.handle('api', (_e, channel, args) => (gate.stillValid() ? rt.dispatch(channel, args) : { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' }));

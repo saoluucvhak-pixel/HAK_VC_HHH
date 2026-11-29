@@ -1,0 +1,162 @@
+'use strict';
+/** Ràng buộc công ty ↔ dữ liệu bằng mã số thuế: cài mới / cập nhật / cấp lại / phục hồi mật khẩu. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+// ---- module electron giả (cửa sổ kích hoạt điều khiển được từ test)
+const handlers = {}; let lastWindow = null; let nextFile = null;
+class FakeWindow {
+  constructor() { lastWindow = this; this.webContents = { id: 'kich-hoat', on() {}, setWindowOpenHandler() {}, session: { setPermissionRequestHandler() {} } }; this.destroyed = false; }
+  loadFile() {} once() {} on() {} show() {} isDestroyed() { return this.destroyed; } destroy() { this.destroyed = true; }
+}
+const electronMock = {
+  BrowserWindow: FakeWindow, ipcMain: { handle: (c, f) => { handlers[c] = f; }, removeHandler: (c) => { delete handlers[c]; } },
+  dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [nextFile] }) }, clipboard: {},
+  safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from(s, 'utf8').reverse(), decryptString: (b) => Buffer.from(b).reverse().toString('utf8') },
+};
+const load = Module._load;
+Module._load = function (request, ...rest) { return request === 'electron' ? electronMock : load.call(this, request, ...rest); };
+const gateModule = require('../electron/license-gate');
+const { createRuntime } = require('../src/runtime');
+const { RecoveryFlow } = require('../src/licensing/recovery');
+const L = require('../src/licensing');
+const { normalizeMst, mstCore, checkBinding, readBindingFile } = require('../src/licensing/binding');
+const { newIssuer, issue } = require('./helpers/test-issuer');
+
+const A = { TenCty: 'Công ty A', MST: '0300000001', DiaChi: 'A', SDT: '1' };
+const B = { TenCty: 'Công ty B', MST: '0300000002', DiaChi: 'B', SDT: '2' };
+const PW = 'matkhau-manh-1';
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vcbind-'));
+
+test('normalizeMst/mstCore: 10 hoặc 13 số, bỏ khoảng trắng và dấu chấm; sai định dạng → null', () => {
+  assert.equal(normalizeMst(' 0300 000 001 '), '0300000001');
+  assert.equal(normalizeMst('0300000001-001'), '0300000001-001');
+  assert.equal(normalizeMst('0300.000.001'), '0300000001');
+  for (const bad of ['', null, undefined, '123', '03000000012', 'abcdefghij', '0300000001-1', '0300000001-0011']) assert.equal(normalizeMst(bad), null, String(bad));
+  assert.equal(mstCore('0300000001-002'), '0300000001');
+});
+
+test('checkBinding: chưa ràng buộc → ghi; cùng MST (khác chi nhánh) → qua; khác MST → từ chối, nêu cả hai MST và hướng dẫn Cài mới', () => {
+  const co = (m, ten = 'X') => ({ ten, ma_so_thue: m });
+  assert.deepEqual(checkBinding(null, co('0300000001')), { ok: true, bind: true });
+  assert.deepEqual(checkBinding({ mst: '0300000001' }, co('0300000001-005')), { ok: true, bind: false });
+  const r = checkBinding({ mst: '0300000001', ten: 'Công ty A' }, co('0300000002', 'Công ty B'));
+  assert.equal(r.ok, false); assert.equal(r.code, 'MST');
+  assert.match(r.message, /0300000002/); assert.match(r.message, /0300000001/); assert.match(r.message, /Cài mới/);
+  assert.equal(checkBinding({ mst: '0300000001' }, co('')).ok, false);
+  assert.equal(checkBinding({ mst: '0300000001' }, null).ok, false);
+});
+
+async function dataWith(company) {   // CSDL thật đã ràng buộc với công ty
+  const dir = tmp();
+  const rt = createRuntime({ dataDir: dir, driver: 'node:sqlite', licenseCompany: () => company });
+  await rt.ready; const dbFile = rt.dirs.db; return { dir, dbFile, rt };
+}
+
+test('runtime ghi MST lần đầu, không ghi đè khi mở lại bằng công ty khác; UI không sửa được company_binding; đọc được từ file CSDL', async () => {
+  const d = await dataWith({ ten: 'Công ty A', ma_so_thue: '0300000001', dia_chi: '', dien_thoai: '' });
+  try {
+    assert.equal(d.rt.app.settings.get('company_binding').mst, '0300000001');
+    const hack = await d.rt.dispatch('settings.set', { key: 'company_binding', value: { mst: '0300000002', at: new Date().toISOString() } });
+    assert.equal(hack.ok, false); assert.match(hack.error, /không sửa được/);
+    d.rt.close();
+    assert.equal(readBindingFile(d.dbFile).mst, '0300000001', 'đọc chỉ-đọc từ file CSDL');
+    const again = createRuntime({ dataDir: d.dir, driver: 'node:sqlite', licenseCompany: () => ({ ten: 'Công ty B', ma_so_thue: '0300000002' }) });
+    await again.ready;
+    assert.equal(again.app.settings.get('company_binding').mst, '0300000001', 'không ghi đè ràng buộc có sẵn');
+    again.close();
+    assert.equal(readBindingFile(path.join(d.dir, 'khong-co.db')), null);
+    const plain = tmp(); const rt2 = createRuntime({ dataDir: plain, driver: 'node:sqlite' }); await rt2.ready; rt2.close();
+    assert.equal(readBindingFile(rt2.dirs.db), null, 'CSDL chưa ràng buộc → null');
+    fs.rmSync(plain, { recursive: true, force: true });
+  } finally { try { d.rt.close(); } catch { /* đã đóng */ } fs.rmSync(d.dir, { recursive: true, force: true }); }
+});
+
+// ---- Setup: Cài mới / Cập nhật qua cửa sổ kích hoạt (module electron giả)
+async function setupGate(dbFile) {
+  const dir = tmp(); const issuer = newIssuer();
+  fs.writeFileSync(path.join(dir, 'policy.qa.json'), JSON.stringify({ publicKey: issuer.x }));
+  process.env.VCCOST_LICENSE_DIR = path.join(dir, 'lic');
+  const gate = gateModule.create({ getPath: () => dir }, { policyFile: path.join(dir, 'policy.qa.json'), getDataDbFile: () => dbFile });
+  return { dir, issuer, gate };
+}
+async function runInstall(g, mode, company) {
+  const done = g.gate.enrollInstall(mode);
+  await new Promise((r) => setImmediate(r));
+  const ev = { sender: lastWindow.webContents };
+  const info = await handlers['license.info'](ev);
+  assert.equal(info.mode, mode); assert.equal(info.install, true);
+  const { file, response } = issue(g.issuer, info.request, { issuedAt: Math.floor(Date.now() / 1000) - 60, expiresAt: Math.floor(Date.now() / 1000) + 86400, company });
+  nextFile = path.join(g.dir, 'a.haksetup'); fs.writeFileSync(nextFile, file);
+  assert.deepEqual(await handlers['license.verify'](ev, response), { ok: true });
+  const r = await handlers['license.import'](ev);
+  if (!r.ok) { await handlers['license.close'](ev); assert.equal(await done, 1); } else assert.equal(await done, 0);
+  return r;
+}
+
+test('Setup "Cập nhật": giấy phép CÙNG MST được nhận (kể cả khác chi nhánh); KHÁC MST bị từ chối và giữ nguyên giấy phép cũ', async () => {
+  const d = await dataWith({ ten: 'Công ty A', ma_so_thue: '0300000001' }); d.rt.close();
+  const g = await setupGate(d.dbFile);
+  try {
+    const bad = await runInstall(g, 'update', B);
+    assert.equal(bad.ok, false); assert.match(bad.error, /0300000002/); assert.match(bad.error, /0300000001/);
+    assert.equal(g.gate.check().ok, false, 'không lưu giấy phép của công ty khác');
+    const ok = await runInstall(g, 'update', { ...A, MST: '0300000001-002' });
+    assert.equal(ok.ok, true);
+    assert.equal(g.gate.check().ok, true); assert.equal(g.gate.company().ma_so_thue, '0300000001-002');
+  } finally { fs.rmSync(g.dir, { recursive: true, force: true }); fs.rmSync(d.dir, { recursive: true, force: true }); }
+});
+
+test('Setup "Cài mới": giấy phép công ty nào cũng được nhận và app dùng đúng công ty đó; dữ liệu cũ khác MST bị phát hiện để xử lý riêng', async () => {
+  const d = await dataWith({ ten: 'Công ty A', ma_so_thue: '0300000001' }); d.rt.close();
+  const g = await setupGate(d.dbFile);
+  try {
+    const r = await runInstall(g, 'new', B);
+    assert.equal(r.ok, true, r.error);
+    assert.equal(g.gate.company().ten, 'Công ty B');
+    assert.equal(g.gate.company().ma_so_thue, '0300000002');
+    const chk = checkBinding(readBindingFile(d.dbFile), g.gate.company());
+    assert.equal(chk.ok, false, 'dữ liệu của A không được trộn với giấy phép của B — main.js hỏi rồi tách dữ liệu mới');
+    // dữ liệu mới (chưa ràng buộc) → dùng thẳng giấy phép mới
+    assert.equal(checkBinding(null, g.gate.company()).ok, true);
+  } finally { fs.rmSync(g.dir, { recursive: true, force: true }); fs.rmSync(d.dir, { recursive: true, force: true }); }
+});
+
+test('Setup "Cập nhật" trên máy chưa có dữ liệu: nhận giấy phép (chưa có gì để đối chiếu); thiếu MST hợp lệ thì từ chối', async () => {
+  const g = await setupGate(path.join(tmp(), 'khong-co', 'app.db'));
+  try {
+    const noMst = await runInstall(g, 'update', { TenCty: 'Công ty C' });
+    assert.equal(noMst.ok, false); assert.match(noMst.error, /mã số thuế/);
+    assert.equal((await runInstall(g, 'update', A)).ok, true);
+  } finally { fs.rmSync(g.dir, { recursive: true, force: true }); }
+});
+
+// ---- phục hồi mật khẩu quản trị phải cùng MST
+test('phục hồi mật khẩu: giấy phép CÙNG MST được; KHÁC MST hoặc thiếu công ty bị từ chối đúng lý do; dữ liệu chưa ràng buộc thì cho qua', async () => {
+  const d = await dataWith({ ten: 'Công ty A', ma_so_thue: '0300000001' });
+  try {
+    assert.equal((await d.rt.dispatch('auth.enable', { ten_dang_nhap: 'admin', ho_ten: 'QT', mat_khau: PW })).ok, true);
+    const issuer = newIssuer(); const machine = L.fingerprint(() => ({ machine: 'G', serial: 'S' }));
+    const now = Math.floor(Date.now() / 1000);
+    const guard = new L.LicenseGuard({ file: path.join(d.dir, 'l.haklic'), protector: { encrypt: (b) => b, decrypt: (b) => b }, publicKey: issuer.x, machine: () => machine });
+    const flow = (getBinding) => new RecoveryFlow({ guard, auth: () => d.rt.app.auth, getBinding });
+    const attempt = (f, company) => { f.start(); const g = issue(issuer, f.enrollment.wire, { issuedAt: now - 60, expiresAt: now + 3600, company }); f.verifyResponse(g.response); try { f.importFile(g.file); return null; } catch (e) { return e; } };
+    const bind = () => d.rt.app.settings.get('company_binding');
+
+    let f = flow(bind); assert.equal(attempt(f, A), null); assert.equal(f.state, 'verified');
+    f.reset({ ten_dang_nhap: 'admin', mat_khau: 'mat-khau-moi-9', mat_khau_lai: 'mat-khau-moi-9' });
+    assert.equal((await d.rt.dispatch('auth.login', { ten_dang_nhap: 'admin', mat_khau: 'mat-khau-moi-9' })).ok, true);
+
+    f = flow(bind); let e = attempt(f, B);
+    assert.equal(e.code, 'MST'); assert.match(e.message, /0300000002/); assert.equal(f.state, 'responseOk', 'MST khác không cấp quyền đặt lại');
+    f = flow(bind); e = attempt(f, { TenCty: 'Không MST' }); assert.equal(e.code, 'COMPANY');
+    f = flow(bind); e = attempt(f, {}); assert.equal(e.code, 'COMPANY');
+    f = flow(() => null); assert.equal(attempt(f, B), null, 'dữ liệu chưa ràng buộc: không có gì để đối chiếu');
+    assert.equal((await d.rt.dispatch('auth.login', { ten_dang_nhap: 'admin', mat_khau: 'mat-khau-moi-9' })).ok, true, 'mật khẩu không đổi sau các lần bị từ chối');
+  } finally { d.rt.close(); fs.rmSync(d.dir, { recursive: true, force: true }); }
+});

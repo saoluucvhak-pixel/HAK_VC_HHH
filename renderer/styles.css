@@ -356,3 +356,6 @@ table.t td.mono, table.t td.ctr { white-space: nowrap; }
 .overlay[data-recovery] .modal { max-width: 640px; width: 100%; }
 .overlay[data-recovery] section { margin: 12px 0; }
 .overlay[data-recovery] h3 { margin: 0 0 6px; font-size: 14px; }
+
+.brand small[data-company] { display: block; font-weight: 600; opacity: .9; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand .lic-warn { display: block; color: #ffb4a8; font-weight: 700; }

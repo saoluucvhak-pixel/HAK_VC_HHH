@@ -9,6 +9,8 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { BrowserWindow, ipcMain, dialog, clipboard, safeStorage } = require('electron');
 const lic = require('../src/licensing');
+const { parseCompany } = require('../src/licensing/company');
+const { checkBinding, readBindingFile } = require('../src/licensing/binding');
 
 function licenseDir(app, policy) {
   if (policy.qa && process.env.VCCOST_LICENSE_DIR) return process.env.VCCOST_LICENSE_DIR;   // chỉ bản kiểm thử
@@ -27,12 +29,16 @@ function osProtector() {
   };
 }
 
-function create(app, { policyFile } = {}) {
+function create(app, { policyFile, getDataDbFile = () => null } = {}) {
   const policy = lic.loadPolicy(policyFile);
   const guard = new lic.LicenseGuard({ file: path.join(licenseDir(app, policy), 'license.haklic'), protector: osProtector(), publicKey: policy.publicKey });
   const pendingQa = guard.file + '.pending-qa';
 
-  function activationWindow({ install }) {
+  /**
+   * mode: 'run' (khởi động, chưa/không còn giấy phép) | 'renew' (cập nhật khi đang dùng) | 'update' (Setup: cập nhật giữ dữ liệu) | 'new' (Setup: cài mới).
+   * Mọi mode trừ 'new' phải CÙNG mã số thuế với dữ liệu hiện có; 'new' lấy công ty theo giấy phép (xử lý dữ liệu cũ ở lần mở đầu).
+   */
+  function activationWindow({ install = false, renew = false, mode = install ? 'update' : renew ? 'renew' : 'run', reason = '' }) {
     return new Promise((resolve) => {
       let enrollment; let verified = false; let done = false;
       try { enrollment = guard.newEnrollment(); } catch (e) {
@@ -51,7 +57,7 @@ function create(app, { policyFile } = {}) {
         if (!win.isDestroyed()) win.destroy();
         resolve(ok);
       };
-      ipcMain.handle('license.info', (e) => (mine(e) ? { productName: lic.PRODUCT_NAME, request: enrollment.wire, install: !!install } : null));
+      ipcMain.handle('license.info', (e) => (mine(e) ? { productName: lic.PRODUCT_NAME, request: enrollment.wire, install: !!install, renew: !!renew, mode, reason } : null));
       ipcMain.handle('license.copy', (e) => { if (!mine(e)) return { ok: false }; try { clipboard.writeText(enrollment.wire); return { ok: true }; } catch { return { ok: false }; } });
       ipcMain.handle('license.verify', (e, text) => {
         if (!mine(e)) return { ok: false, error: 'Không hợp lệ' };
@@ -65,7 +71,13 @@ function create(app, { policyFile } = {}) {
         try {
           const size = fs.statSync(r.filePaths[0]).size;
           if (size <= 0 || size > lic.MAX_FILE_BYTES) throw new lic.LicenseError('File .haksetup không hợp lệ.');
-          enrollment.accept(fs.readFileSync(r.filePaths[0]));
+          const bytes = fs.readFileSync(r.filePaths[0]);
+          const company = parseCompany(enrollment.verifyFile(bytes).config);   // ký/yêu cầu/máy/hạn/giải mã + có công ty và MST hợp lệ
+          if (mode !== 'new') {                                                // cập nhật: phải CÙNG MST với dữ liệu hiện có
+            const chk = checkBinding(readBindingFile(getDataDbFile()), company);
+            if (!chk.ok) throw new lic.LicenseError(chk.message, chk.code);
+          }
+          enrollment.accept(bytes);
         } catch (err) { return { ok: false, error: err instanceof lic.LicenseError ? err.message : 'Không nạp được file: ' + err.message }; }
         setTimeout(() => finish(true), 600);
         return { ok: true };
@@ -89,13 +101,26 @@ function create(app, { policyFile } = {}) {
 
     /** Trả true khi đã có giấy phép hợp lệ (sau khi kiểm tra lại, hoặc sau khi người dùng kích hoạt xong). */
     async ensure() {
-      if (guard.check().ok) return true;
-      if (!(await activationWindow({ install: false }))) return false;
+      const first = guard.check();
+      if (first.ok) return true;
+      if (!(await activationWindow({ install: false, reason: first.code === 'MISSING' ? '' : first.reason }))) return false;
       return guard.check().ok;
     },
 
+    /** Cấp lại/cập nhật giấy phép khi đang dùng (đổi công ty, gia hạn): yêu cầu MỚI; thất bại hoặc hủy thì giữ giấy phép cũ. */
+    async renew() {
+      const before = guard.verified;
+      const ok = await activationWindow({ install: false, renew: true });
+      if (!ok) { guard.verified = before; return false; }
+      return guard.check().ok;
+    },
+
+    company: () => guard.company(),
+    /** Tóm tắt giấy phép cho giao diện (app.info.license). */
+    info: () => { const s = guard.summary(); return s ? { ...s, product: lic.PRODUCT, productName: lic.PRODUCT_NAME } : null; },
+
     /** Chế độ Setup: luôn yêu cầu mới. Trả mã thoát cho bộ cài (0 = đã kích hoạt). */
-    async enrollInstall() { return (await activationWindow({ install: true })) && guard.check().ok ? 0 : 1; },
+    async enrollInstall(mode = 'update') { return (await activationWindow({ install: true, mode: mode === 'new' ? 'new' : 'update' })) && guard.check().ok ? 0 : 1; },
 
     /** Lệnh kiểm thử tự động (chỉ bản có policy.qa.json). Trả mã thoát, hoặc null nếu không phải lệnh kiểm thử. */
     qaCommand(argv) {

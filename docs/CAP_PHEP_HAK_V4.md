@@ -5,14 +5,34 @@
 | Repo | https://github.com/saoluucvhak-pixel/HAK_VC_HHH |
 | Tên hiển thị (`build.productName`) | **VC Cost** |
 | Mã app (cố định, không đổi giữa các phiên bản) | **`com.hakgroup.vccost`** |
-| Nền tảng | Windows x64, Electron (JavaScript), bộ cài NSIS (`installer/make-setup.py`) + Portable |
+| Nền tảng | Windows x64, Electron (JavaScript), bộ cài NSIS (electron-builder, `installer/installer.nsh`) + Portable |
 | Giao thức | `HAK4.` / `HAKA4.` / `.haksetup` định dạng `haksetup-ed25519-v4` — giống Báo cáo ngày |
 
-## HTML quản trị dùng chung (`HAK-CapPhep.html`)
-Bản HTML đã đối chiếu (SHA-256 `d064dcfd6ae2b1d01cf512d22feb14e94f16923d03a8bb75a508f2f2a6f05127`) **không có danh sách `productNames`**: nó nhận mọi mã `com.hakgroup.<ma-app>` và chỉ hiện nguyên mã ở dòng "Ứng dụng …". Vì vậy **HAK không cần sửa HTML** để cấp phép cho VC Cost; chỉ cần đối chiếu dòng "Ứng dụng com.hakgroup.vccost" trước khi bấm cấp.
-Nếu HAK dùng bản HTML khác có danh sách tên, thêm cặp `com.hakgroup.vccost → VC Cost`.
+## Cài mới / Cập nhật và đối chiếu mã số thuế (MST)
+Lần đầu dùng giấy phép trên một bộ dữ liệu, MST của công ty trong giấy phép được ghi vào CSDL (`settings.company_binding`, đi theo bản sao lưu, giao diện không sửa được). Từ đó:
 
-VC Cost **chỉ cần kích hoạt**: HTML cấp tải trọng `{}` cho mọi app khác Báo cáo ngày, VC Cost chấp nhận đúng như vậy. **Không cần** trường công ty/Google Sheets (chỉ dành cho `com.hakgroup.baocaongay`). Nếu sau này VC Cost cần cấu hình riêng, báo HAK trường cần thêm trước khi đổi app.
+| Tình huống | Quy tắc |
+|---|---|
+| **Cài mới** | Nhận giấy phép của công ty nào cũng được; app hiển thị đúng công ty theo giấy phép. Máy chưa có dữ liệu: dùng ngay. Nếu thư mục dữ liệu hiện có thuộc **MST khác**, lần mở đầu app hỏi; chọn “Dùng dữ liệu mới” thì thư mục dữ liệu cũ được **đổi tên và giữ nguyên (không xóa)** (`<thư mục>-MST<MST cũ>-<ngày giờ>`), app tạo dữ liệu mới cho công ty theo giấy phép. |
+| **Cập nhật thay đổi** (Setup chọn *Cập nhật*, nút *Cấp lại / cập nhật giấy phép* trong app, hoặc kích hoạt lại khi giấy phép hết hạn) | Giấy phép mới phải **cùng MST** (so 10 số đầu, bỏ mã chi nhánh `-NNN`) với dữ liệu hiện có. Khác MST bị từ chối **trước khi lưu** (giấy phép cũ giữ nguyên), thông báo nêu cả hai MST và hướng dẫn chọn *Cài mới*. |
+| **Phục hồi mật khẩu quản trị** | File `.haksetup` phải mang công ty với MST hợp lệ và **cùng MST** với dữ liệu; khác MST hoặc thiếu công ty bị từ chối, không cấp quyền đặt lại. Dữ liệu chưa ràng buộc (chưa từng mở bằng bản có cấp phép) thì không có gì để đối chiếu. |
+
+MST là trường **bắt buộc** của giấy phép (10 hoặc 13 số, tự bỏ khoảng trắng/dấu chấm). Hạn chế đã biết: khôi phục bản sao lưu của công ty khác vào app đang mở chưa bị chặn tự động (lần mở kế tiếp mới bị phát hiện).
+
+## Thông tin công ty nằm trong giấy phép
+Thông tin công ty (Bên A trên Bảng kê/chứng từ) **do HAK chọn ở HTML quản trị và nằm trong file `.haksetup`**, không nhập tay trong app:
+- Tải trọng của giấy phép (mã hóa + ký) là đối tượng phẳng `{ TenCty, DiaChi, MST, SDT }`; trường khác (Google Sheets…) VC Cost bỏ qua. **`TenCty` và `MST` bắt buộc**: giấy phép thiếu công ty hoặc MST (ví dụ `{}` cấp bởi HTML chưa sửa) bị từ chối với thông báo "Nhờ HAK chọn công ty rồi cấp lại mã và file".
+- App tự điền 4 trường: Tên (`ten`), MST (`ma_so_thue`), Địa chỉ (`dia_chi`), Điện thoại (`dien_thoai`). Chúng **bị khóa** (🔒 trong Cài đặt → Thông tin công ty; máy chủ cũng bỏ qua mọi lần sửa). Người ký, chức danh, kế toán, email, nơi ký vẫn sửa trong app.
+- **Đổi công ty = HAK cấp lại mã `HAKA4` + file `.haksetup`** (yêu cầu mới) rồi người dùng bấm **Cài đặt → Thông tin công ty → Cấp lại / cập nhật giấy phép** (khi bật tài khoản: chỉ quản trị). Giấy phép đang dùng giữ nguyên tới khi nạp xong; thất bại thì giữ cũ.
+- **Công ty nào HAK chọn cũng mở được app**: app không có danh sách công ty cho phép, chỉ yêu cầu chữ ký HAK hợp lệ + đúng máy + đúng app + còn hạn + có tên công ty.
+- Tên công ty hiện ở thanh bên; còn ≤ 14 ngày thì có cảnh báo "Giấy phép còn N ngày" (thanh bên và thẻ Giấy phép).
+
+## HTML quản trị dùng chung (`HAK-CapPhep.html`) — HAK PHẢI cập nhật
+Bản HTML đã đối chiếu (SHA-256 `d064dcfd6ae2b1d01cf512d22feb14e94f16923d03a8bb75a508f2f2a6f05127`) chỉ cấp thông tin công ty cho `com.hakgroup.baocaongay` (và đòi Google Sheets); với mọi app khác nó cấp `{}`. **Để VC Cost nhận được công ty cần cập nhật HTML** (repo HTML dùng chung, ví dụ `HAK_BAOCAONGAY/desktop-app/licensing/HAK-CapPhep.html`): áp `docs/hak-capphep-vccost.patch` (diff lên bản SHA-256 ở trên, ~80 dòng). Nội dung:
+- `companyLevel(product)`: `baocaongay` → `full` (như cũ, vẫn bắt Google Sheets); `com.hakgroup.vccost` → `basic`; app khác → không công ty (`{}`).
+- Với `basic`: ẩn các ô Google Sheets/Mã HS/Nhà máy…, chỉ cần Tên công ty, Địa chỉ, **MST (bắt buộc, 10 hoặc 13 số, tự chuẩn hóa)**, SĐT; tải trọng chỉ chứa 4 trường đó; thiếu tên hoặc MST sai thì HTML từ chối.
+- Hồ sơ công ty đã lưu (danh sách công ty, sao lưu/nạp) chấp nhận hồ sơ chưa có Google Sheets; Báo cáo ngày vẫn kiểm đầy đủ khi cấp.
+Đã chạy bản sửa trong Chromium thật với khóa thử (không dùng khóa thật): cấp cho VC Cost → app đọc đúng 4 trường; thiếu tên bị chặn; Báo cáo ngày thiếu Sheets vẫn bị chặn và đủ Sheets vẫn cấp bình thường; bản gốc cấp `{}` cho VC Cost → app đòi cấp lại.
 
 ## Khóa công khai
 Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HAK-PublicKey.jwk`, nhúng trong `src/licensing/policy.js`
@@ -20,8 +40,8 @@ Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HA
 `d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a`; lệch là không chạy. Khóa riêng và file `.hakkey`/mật khẩu chỉ nằm trên máy quản trị HAK, không có trong repo.
 
 ## Luồng người dùng
-1. **Setup** (NSIS): chép file xong, bộ cài chạy `VC Cost.exe --enroll-install`. Màn kích hoạt hiện tên app và mã yêu cầu `HAK4.…` kèm nút **Sao chép mã**. Người cài gửi mã cho HAK, **giữ cửa sổ mở**, dán mã trả lời `HAKA4.…`, bấm **Kiểm tra mã**, rồi **Nạp file HAK…** chọn `HAK-CaiDat.haksetup`. Chưa kích hoạt xong thì cài không hoàn tất (cài mới được dọn sạch; cài đè giữ bản cũ). Mỗi lần cài luôn tạo yêu cầu mới.
-   Cài im lặng (`/S`, dùng cho nghiệm thu CI) bỏ qua bước này; app vẫn bị khóa tới khi kích hoạt ở lần mở đầu.
+1. **Setup** (NSIS do electron-builder dựng, tùy biến ở `installer/installer.nsh`): trang đầu hỏi **Cài mới** hay **Cập nhật thay đổi (giữ dữ liệu)** (mặc định *Cập nhật* nếu đã có bản cài). Chép file xong, Setup chạy `VC Cost.exe --enroll-install --mode=new|update`: màn kích hoạt hiện tên app, mã yêu cầu `HAK4.…` kèm nút **Sao chép mã**; người cài gửi HAK, **giữ cửa sổ mở**, dán mã `HAKA4.…`, bấm **Kiểm tra mã**, rồi **Nạp file HAK…**. Mỗi lần cài luôn tạo yêu cầu mới. Chưa kích hoạt xong thì Setup vẫn hoàn tất nhưng app khóa tới khi kích hoạt ở lần mở đầu.
+   Cài im lặng (`/S`, dùng cho nghiệm thu CI) bỏ qua bước này. (`installer/make-setup.py` là đường dựng thủ công cũ, cũng gọi `--enroll-install --mode=update`.)
 2. **App chính / Portable / mở trực tiếp `.exe`**: trước khi mở CSDL và cửa sổ làm việc, `electron/main.js` gọi cổng cấp phép (`electron/license-gate.js`). Chưa có hoặc giấy phép không hợp lệ → màn kích hoạt như trên; đóng màn kích hoạt là thoát.
 3. Mỗi yêu cầu mới tạo nonce 16 byte (`crypto.randomBytes`) và cặp X25519 mới; khóa riêng chỉ nằm trong bộ nhớ tiến trình cho tới khi nạp xong (sau đó lưu cùng giấy phép trong vùng bảo vệ). Mã yêu cầu của phiên chỉ dùng một lần: phản hồi của yêu cầu cũ bị từ chối.
 
@@ -43,7 +63,7 @@ Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HA
 | Lưu bảo vệ + kiểm tra mỗi lần chạy | `src/licensing/guard.js`, `src/licensing/index.js` |
 | Cổng khởi động, cửa sổ kích hoạt, chế độ Setup, lệnh kiểm thử | `electron/license-gate.js`, `electron/license-preload.js`, `electron/main.js` |
 | Màn kích hoạt | `renderer/activation.html`, `.css`, `.js` |
-| Bộ cài NSIS gọi kích hoạt | `installer/make-setup.py` |
+| Bộ cài NSIS (electron-builder): trang Cài mới/Cập nhật + gọi kích hoạt | `installer/installer.nsh`, `package.json` (`build.nsis.include`); đường thủ công: `installer/make-setup.py` |
 | Test tự động (khóa thử) | `tests/licensing.test.js`, `tests/license-gate.test.js`, `tests/activation-ui.mjs`, `tests/helpers/test-issuer.js` |
 | Công cụ/nghiệm thu trên bản đóng gói (khóa thử) | `tools/qa-license.js`, `scripts/qa-licensing.js`, `scripts/qa-enroll.js`, `.github/workflows/windows.yml` |
 

@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('vcApi', {
   storageInfo: () => ipcRenderer.invoke('storage.info'),
   pickFolder: () => ipcRenderer.invoke('dialog.pickFolder'),
   changeStorage: (o) => ipcRenderer.invoke('storage.change', o),
+  license: { renew: () => ipcRenderer.invoke('license.renew') },   // cấp lại/cập nhật giấy phép (kênh riêng, không qua 'api')
   recover: {   // phục hồi mật khẩu quản trị bằng giấy phép HAK (kênh riêng, không qua 'api')
     start: () => ipcRenderer.invoke('recover.start'),
     verify: (text) => ipcRenderer.invoke('recover.verify', text),

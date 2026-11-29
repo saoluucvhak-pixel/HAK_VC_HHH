@@ -170,17 +170,20 @@ test('cài lại cần phê duyệt tạo yêu cầu mới; file của lần cà
   } finally { e.done(); }
 });
 
-test('tải trọng cấu hình: chấp nhận {} và đối tượng, từ chối kiểu khác; ciphertext/IV/ephemeral sai bị từ chối', () => {
+test('tải trọng cấu hình: cần thông tin công ty; {}/mảng/null bị từ chối; ciphertext sai bị từ chối', () => {
   const e = env();
   try {
-    const en = e.guard().newEnrollment();
-    assert.equal(code(() => L.openSetup(grant(e, en, { company: {} }).file, e.issuer.x, { wire: en.wire, secret: 'x' }, MACHINE_A, { now: NOW })), 'INVALID');   // khóa riêng giả → dữ liệu không hợp lệ
-    const g = e.guard(); const real = g.newEnrollment();
-    assert.deepEqual(real.accept(grant(e, real, { company: {} }).file) && g.check().ok, true);
+    const g = e.guard();
+    const none = g.newEnrollment();
+    assert.equal(code(() => none.accept(grant(e, none, { company: {} }).file)), 'COMPANY', 'giấy phép {} không còn đủ: cần công ty');
+    assert.equal(g.check().code, 'MISSING', 'không lưu gì khi thiếu thông tin công ty');
     const arr = g.newEnrollment();
     assert.equal(code(() => arr.accept(issue(e.issuer, arr.wire, { issuedAt: NOW - 1, expiresAt: NOW + 99, company: [] }).file)), 'INVALID');
     const nul = g.newEnrollment();
     assert.equal(code(() => nul.accept(issue(e.issuer, nul.wire, { issuedAt: NOW - 1, expiresAt: NOW + 99, company: null }).file)), 'INVALID');
+    const real = g.newEnrollment();
+    assert.ok(real.accept(grant(e, real).file).company.ten);
+    assert.equal(g.check().ok, true);
     // sửa ciphertext rồi KÝ LẠI bằng khóa HAK: GCM phải bắt được
     const bad = g.newEnrollment(); const f = JSON.parse(issue(e.issuer, bad.wire, { issuedAt: NOW - 1, expiresAt: NOW + 99 }).file.toString());
     const b = JSON.parse(Buffer.from(f.body, 'base64url')); const ct = Buffer.from(b.ciphertext, 'base64url'); ct[0] ^= 1; b.ciphertext = ct.toString('base64url');

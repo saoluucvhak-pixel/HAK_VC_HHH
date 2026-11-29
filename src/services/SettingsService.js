@@ -45,6 +45,8 @@ const VALIDATORS = {
     need(isObj(v), 'Thông tin công ty phải là đối tượng');
     for (const [k, x] of Object.entries(v)) need(x === null || (typeof x === 'string' && x.length <= 300), `Thông tin công ty "${k}" phải là chữ (≤ 300 ký tự)`);
   },
+  /** Ràng buộc công ty ↔ dữ liệu (MST của giấy phép lần đầu dùng trên dữ liệu này). Chỉ do máy chủ ghi. */
+  company_binding(v) { need(isObj(v) && typeof v.mst === 'string' && /^\d{10}(-\d{3})?$/.test(v.mst) && typeof v.at === 'string', 'Ràng buộc công ty không hợp lệ'); },
   rounding(v) {
     need(isObj(v), 'Cấu hình làm tròn phải là đối tượng');
     if (v.level !== undefined) need(['STATEMENT', 'TICKET', 'GROUP'].includes(v.level), 'Cấp làm tròn không hợp lệ');
@@ -77,16 +79,32 @@ const VALIDATORS = {
   backup_export_last(v) { need(isObj(v) && typeof v.at === 'string' && !Number.isNaN(Date.parse(v.at)), 'Mốc xuất sao lưu không hợp lệ'); },
 };
 
+// Các trường công ty do GIẤY PHÉP HAK quyết định (đổi = HAK cấp lại mã + file). Phần còn lại (người ký, chức danh…) vẫn sửa trong app.
+const LICENSE_COMPANY_KEYS = ['ten', 'ma_so_thue', 'dia_chi', 'dien_thoai'];
+
 class SettingsService {
-  constructor(db, audit) { this.db = db; this.audit = audit; }
+  constructor(db, audit) { this.db = db; this.audit = audit; this.licenseCompany = null; }
+  /** Nguồn thông tin công ty từ giấy phép: () => { ten, ma_so_thue, dia_chi, dien_thoai } | null. Có nguồn thì các trường này bị khóa. */
+  setLicenseCompany(fn) { this.licenseCompany = typeof fn === 'function' ? fn : null; }
+  _locked() { const l = this.licenseCompany && this.licenseCompany(); return l ? Object.fromEntries(LICENSE_COMPANY_KEYS.map((k) => [k, String(l[k] || '')])) : null; }
   get(key, dflt = null) {
     const r = this.db.get('SELECT value_json FROM settings WHERE key = ?', [key]);
-    return r ? JSON.parse(r.value_json) : dflt;
+    const v = r ? JSON.parse(r.value_json) : dflt;
+    const lock = key === 'company' ? this._locked() : null;
+    return lock ? { ...(v || {}), ...lock } : v;
   }
-  all() { return Object.fromEntries(this.db.all('SELECT key, value_json FROM settings').map((r) => [r.key, JSON.parse(r.value_json)])); }
+  all() {
+    const out = Object.fromEntries(this.db.all('SELECT key, value_json FROM settings').map((r) => [r.key, JSON.parse(r.value_json)]));
+    const lock = this._locked();
+    if (lock) out.company = { ...(out.company || {}), ...lock };
+    return out;
+  }
   set(key, value) {
     if (!Object.hasOwn(VALIDATORS, key)) throw new ValidationError(`Khóa cấu hình không hợp lệ: ${String(key).slice(0, 60)}`);
     VALIDATORS[key](value);
+    if (key === 'company' && this._locked()) {   // giấy phép là nguồn duy nhất của các trường công ty: bỏ chúng khỏi giá trị lưu
+      value = Object.fromEntries(Object.entries(value).filter(([k]) => !LICENSE_COMPANY_KEYS.includes(k)));
+    }
     if (key === 'duyet_phieu' && !value.bat) {   // tắt khi còn phiếu Nháp → phiếu Nháp sẽ biến mất khỏi mọi số liệu: bắt buộc duyệt/xóa trước
       const n = this.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_duyet='NHAP'`).n;
       if (n) throw new ValidationError(`Còn ${n} phiếu Nháp chưa duyệt — hãy duyệt hoặc xóa chúng trước khi tắt duyệt phiếu`);
@@ -97,4 +115,4 @@ class SettingsService {
     if (this.audit) this.audit.log('SETTING', 'settings', null, { [key]: old }, { [key]: value });
   }
 }
-module.exports = { SettingsService, SETTING_KEYS: Object.keys(VALIDATORS) };
+module.exports = { SettingsService, SETTING_KEYS: Object.keys(VALIDATORS), LICENSE_COMPANY_KEYS };

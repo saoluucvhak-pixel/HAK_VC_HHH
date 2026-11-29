@@ -101,7 +101,8 @@ function createHandlers(app, env = {}) {
     'app.info': () => ({ version: env.version || 'dev', dataDir: env.dataDir || null, driver: app.db.driver, schema: app.db.get('SELECT MAX(version) v FROM schema_version').v,
       counts: { phieu: app.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE'`).n, xe: app.db.get('SELECT COUNT(*) n FROM xe').n },
       alertsOpen: app.alerts.countOpen(), pendingReviews: app.imports.pendingReviews().length,
-      duyetBat: duyetBat(app.settings), choDuyet: app.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_duyet='NHAP'`).n }),
+      duyetBat: duyetBat(app.settings), choDuyet: app.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_duyet='NHAP'`).n,
+      license: env.licenseInfo ? env.licenseInfo() : null }),
 
     // Tìm kiếm nhanh toàn diện (Universal Quick Search - Ctrl + K)
     'app.quickSearch': ({ q }) => {
@@ -134,6 +135,7 @@ function createHandlers(app, env = {}) {
     },
     'settings.all': () => app.settings.all(),
     'settings.set': ({ key, value, xac_nhan }) => {
+      if (key === 'company_binding') throw new ValidationError('Ràng buộc công ty do giấy phép HAK quyết định, không sửa được');
       // Bật duyệt phiếu (hoặc tắt "cho tự duyệt") khi đã bật phân quyền mà còn < 2 người có quyền duyệt → phiếu có thể kẹt ở Nháp: hỏi xác nhận
       if (key === 'duyet_phieu' && value && value.bat === true && !xac_nhan && (!duyetBat(app.settings) || duyetTuDuyet(app.settings))) {
         const m = canhBaoNguoiDuyet({ duyetBat: true, phanQuyen: app.auth.enabled(), tuDuyet: !!value.cho_tu_duyet, soSau: soNguoiDuyet(app.db), ngu_canh: 'khi bật duyệt phiếu' });
