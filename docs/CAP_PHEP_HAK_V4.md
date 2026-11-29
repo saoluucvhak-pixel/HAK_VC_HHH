@@ -27,13 +27,18 @@ Thông tin công ty (Bên A trên Bảng kê/chứng từ) **do HAK chọn ở H
 - **Công ty nào HAK chọn cũng mở được app**: app không có danh sách công ty cho phép, chỉ yêu cầu chữ ký HAK hợp lệ + đúng máy + đúng app + còn hạn + có tên công ty.
 - Tên công ty hiện ở thanh bên; còn ≤ 14 ngày thì có cảnh báo "Giấy phép còn N ngày" (thanh bên và thẻ Giấy phép).
 
-## HTML quản trị CHUẨN (`HAK-CapPhep-MoiApp.html`)
-Công cụ cấp phép chuẩn là bản **`HAK-CapPhep-MoiApp.html`, SHA-256 `c6137861d324f33d7cc4b610c54c9a33425e1809606ad4d01a90dd3649f94713`** (HAK cấp thông tin công ty trong `.haksetup` cho **mọi app**, không cần danh sách app). **Không cần bản vá** (file `docs/hak-capphep-vccost.patch` cũ đã bỏ). Đã chạy bản này trong Chromium thật với khóa thử (không dùng khóa thật):
-- Khi cấp, HTML **bắt buộc** Tên công ty, Địa chỉ công ty, Mã số thuế, Số điện thoại và Nhà máy (thiếu hoặc chỉ khoảng trắng đều bị chặn); MST phải 10 số, 10 số-3 số hoặc 13 số liền và được chuẩn hóa về dạng `0401447476-001`. App nhận đủ 4 trường pháp lý và đối chiếu MST theo 10 số đầu.
-- Với `com.hakgroup.baocaongay` vẫn bắt thêm Google Sheets, Địa chỉ thu mua, Mã HS như cũ; `com.hakgroup.xuathang` bắt Mã HS.
-- Giới hạn độ dài của HTML (tên 200, địa chỉ 300, MST/SĐT 40) bằng giới hạn của app.
-Hạn chế còn lại của HTML chuẩn (không gây lỗi, chỉ lưu ý khi cấp): (1) **Nhà máy** bị bắt buộc cho cả VC Cost dù VC Cost không dùng — **đã có bản vá** `docs/hak-capphep-bo-nha-may.patch` (29 dòng, áp lên bản chuẩn): Nhà máy chỉ bắt buộc với Báo cáo ngày và Quản lý xuất hàng, VC Cost cấp được khi để trống (bản sau vá SHA-256 `4e2c4cf4766854270df1b5816f92e91d9c73f93eef33ea27ae66143523b6d079`; đã chạy trong Chromium thật với khóa thử, các app khác vẫn bắt như cũ). VC Cost **không dùng** trường Nhà máy; (2) số điện thoại không kiểm định dạng; (3) ô nhập tự cắt ở giới hạn độ dài (tên dài hơn 200 ký tự bị cắt âm thầm khi dán).
-Khi cấp phép cho VC Cost: đối chiếu dòng “Ứng dụng com.hakgroup.vccost · Máy …” trước khi bấm cấp.
+## HTML quản trị CHUẨN (`docs/hak-capphep/HAK-CapPhep-MoiApp.html`)
+Công cụ cấp phép chuẩn là **`docs/hak-capphep/HAK-CapPhep-MoiApp.html`, SHA-256 `7f4510dca8c52cef9528355ae89b3f44d168bade2b2e78521c91831eddd779c6`** — chạy offline trên máy quản trị HAK, cấp thông tin công ty trong `.haksetup` cho **mọi app** (không cần danh sách app). Dựng từ bản HAK gửi (`HAK-CapPhep-MoiApp.html`, SHA-256 `c6137861d324f33d7cc4b610c54c9a33425e1809606ad4d01a90dd3649f94713`) với các thay đổi: (1) **Nhà máy tùy chọn cho mọi app**; (2) **Số điện thoại** phải có ít nhất 8 chữ số; (3) hướng dẫn trong trang nêu rõ mục bắt buộc và “đổi công ty = tạo lại mã và file”; (4) thông báo sau khi cấp nêu **công ty, MST, ngày hết hạn** để người cấp đối chiếu.
+
+Quy tắc của bản chuẩn khi cấp:
+- **Bắt buộc với mọi app:** Tên công ty, Địa chỉ công ty, Mã số thuế, Số điện thoại (thiếu hoặc chỉ khoảng trắng đều bị chặn). MST phải 10 số, 10 số-3 số hoặc 13 số liền và được chuẩn hóa về dạng `0401447476-001`; app đối chiếu MST theo 10 số đầu. **Nhà máy tùy chọn.**
+- **Báo cáo ngày** (`com.hakgroup.baocaongay`): thêm Địa chỉ thu mua, Mã HS (10 số), link Google Sheets Phiếu cân + Đề nghị thanh toán. **Quản lý xuất hàng** (`com.hakgroup.xuathang`): thêm Mã HS.
+- Giới hạn độ dài (tên 200, địa chỉ 300, MST/SĐT 40) bằng giới hạn của app. Ô nhập tự cắt ở giới hạn này, nên tên dài hơn 200 ký tự bị cắt khi dán.
+- Khi cấp cho VC Cost: đối chiếu dòng “Ứng dụng com.hakgroup.vccost · Máy …” và dòng “Đã cấp cho <công ty> (MST …), hết hạn …” trước khi gửi.
+
+Kiểm thử: `npm run test:capphep` (cần Chromium) chạy file này trong Chromium thật với **khóa thử** (không dùng khóa thật) và đưa file cấp ra vào bộ xác minh của app: VC Cost đọc đủ 4 trường; thiếu Tên/Địa chỉ/MST/SĐT, MST sai, SĐT sai đều bị chặn; MST 13 số liền chuẩn hóa đúng; Báo cáo ngày và Quản lý xuất hàng vẫn bắt Mã HS/Google Sheets như cũ và cấp được khi để trống Nhà máy.
+
+Đối chiếu mã nguồn các app khác (chỉ đọc, chưa chạy): **VC Cost** không dùng Nhà máy; **Quản lý xuất hàng** (repo `HAK_XUATHANG_APP`) chỉ dùng giấy phép để phục hồi mật khẩu và **không giải mã tải trọng công ty** nên không đọc Nhà máy; **Báo cáo ngày** (repo `HAK_BAOCAONGAY`) đọc `NhaMay` nhưng **không bắt buộc** (`Program.cs` và `main.js` chỉ bắt Tên công ty và 2 link Phiếu cân/Đề nghị thanh toán). Với Báo cáo ngày, để trống Nhà máy thì cột “Nhà máy” trong bảng kê BKLS chi tiết để trống, app vẫn chạy; HAK có thể điền Nhà máy khi cấp nếu muốn cột đó có giá trị.
 
 ## Khóa công khai
 Ed25519 dùng chung, lấy từ `HAK_AI_AGENT_CONTROL_CENTER/config/licensing/HAK-PublicKey.jwk`, nhúng trong `src/licensing/policy.js`
