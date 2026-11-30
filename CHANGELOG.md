@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Chưa phát hành (sau 0.9.0)
+## 0.10.0 — Nhiều công ty trên một máy (schema 10, không đổi)
 - **Nhiều công ty trên một máy**: mỗi công ty (theo MST) có thư mục dữ liệu riêng và giấy phép riêng; đường dẫn dữ liệu được ghi vào sổ công ty (`vccost-companies.json`) ngay khi kích hoạt giấy phép. Giấy phép đã kích hoạt của từng công ty được giữ trong `licenses\<MST>.haklic` (DPAPI) nên chuyển công ty không cần HAK cấp lại.
 - **Mở app chọn công ty**: máy có từ 2 công ty thì mở app hiện màn chọn (tình trạng giấy phép, thư mục dữ liệu, nút “Thêm công ty / cấp lại giấy phép”).
 - **Giấy phép khác công ty của dữ liệu hiện có + muốn tạo mới**: hiện màn “Tạo dữ liệu mới” theo đúng thông tin giấy phép, cho chọn thư mục lưu; dữ liệu cũ không bị đổi tên hay xóa (thay cho cách đổi tên thư mục trước đây). “Cài mới” cũng hỏi thư mục dữ liệu của công ty.
