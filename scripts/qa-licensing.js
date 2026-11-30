@@ -85,7 +85,7 @@ const activate = (c, ten, mst) => accept(c, grant(c, prepare(c, 'kh' + (++outN) 
 const recover = (c, mst, user, pw) => {
   const dev = path.join(c.dir, 'rec' + (++outN) + '.json'); const st = app(c, ['--qa-recover-start', dev]);
   if (st.status !== 0) { console.log('   [chẩn đoán] --qa-recover-start exit ' + st.status + ' ' + JSON.stringify(qa(c))); return 99; }
-  const g = grant(c, '@' + dev, ['--ten', 'Cong ty A', '--mst', mst]); const r = app(c, ['--qa-recover-apply', g.setup, g.response, user, pw]);
+  const g = grant(c, dev, ['--ten', 'Cong ty A', '--mst', mst]); const r = app(c, ['--qa-recover-apply', g.setup, g.response, user, pw]);
   if (r.status !== 0) console.log('   [chẩn đoán] --qa-recover-apply exit ' + r.status + ' ' + JSON.stringify(qa(c)));
   return r.status;
 };
