@@ -32,7 +32,7 @@ let registry = null;     // sổ công ty (mỗi công ty một thư mục dữ 
 let companyDir = null;   // thư mục dữ liệu của công ty đang mở (theo giấy phép), null = chưa chọn / dùng cách cũ
 const where = () => {
   const base = loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') });
-  if (companyDir && base.source !== 'ENV') return { ...base, dir: companyDir, source: 'COMPANY', missing: !fs.existsSync(companyDir) };
+  if (companyDir && base.source !== 'ENV') return { ...base, dir: companyDir, source: 'COMPANY', missing: require('../src/licensing/registry').isCompanyDirMissing(companyDir, base.defaultDir) };
   return base;
 };
 
