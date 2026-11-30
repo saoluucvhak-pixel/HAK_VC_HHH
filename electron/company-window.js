@@ -57,13 +57,13 @@ function askNewDir({ parent, company, reason, message, suggested, validate }) {
   return openWindow({
     parent, title: 'Tạo dữ liệu mới — ' + company.ten, validate,
     payload: { mode: 'create', reason, message, suggested, company: { ten: company.ten, mst: company.ma_so_thue, dia_chi: company.dia_chi, dien_thoai: company.dien_thoai } },
-    onSubmit: (d) => { const v = validate(String(d.dir || '')); return v.ok ? { ok: true, value: v.dir } : { ok: false, error: v.error }; },
+    onSubmit: (d) => { if (d.confirmed !== true) return { ok: false, error: 'Hãy tích xác nhận đúng công ty trước khi tạo dữ liệu mới.' }; const v = validate(String(d.dir || '')); return v.ok ? { ok: true, value: v.dir } : { ok: false, error: v.error }; },
   });
 }
 
 /**
  * Màn chọn công ty lúc mở app. items: [{key, ten, mst, dir, last, active, dirExists, license:{ok, daysLeft?, reason?}}].
- * Trả { key } (mở công ty này), { add: true } (thêm công ty/cấp lại giấy phép) hoặc null (thoát).
+ * Trả { key } (mở), { add: true } (thêm công ty), { renew: key } (cấp lại giấy phép cho công ty), { remove: key } (xóa khỏi danh sách) hoặc null (thoát).
  */
 function pickCompany({ items }) {
   return openWindow({
@@ -71,6 +71,12 @@ function pickCompany({ items }) {
     payload: { mode: 'pick', items },
     onSubmit: (d) => {
       if (d.add) return { ok: true, value: { add: true } };
+      if (d.renew || d.remove) {
+        const it = items.find((x) => x.key === (d.renew || d.remove));
+        if (!it) return { ok: false, error: 'Công ty không có trong danh sách.' };
+        if (d.remove && it.active) return { ok: false, error: 'Đây là công ty đang dùng giấy phép hiện tại. Mở công ty khác trước, rồi mới xóa công ty này khỏi danh sách.' };
+        return { ok: true, value: d.renew ? { renew: it.key } : { remove: it.key } };
+      }
       const it = items.find((x) => x.key === d.key);
       if (!it) return { ok: false, error: 'Chọn một công ty trong danh sách.' };
       if (!it.dirExists) return { ok: false, error: 'Không tìm thấy thư mục dữ liệu của công ty này. Cắm lại ổ đĩa/USB rồi chọn lại.' };

@@ -151,6 +151,9 @@ run('11. Nhiều công ty: mỗi công ty một thư mục dữ liệu + một g
   // chuyển về A bằng giấy phép đã lưu (không cần HAK cấp lại), mở lại thấy dữ liệu của A
   ok('chuyển sang công ty A bằng giấy phép đã lưu', app(c, ['--qa-switch', MST1], reg).status === 0, JSON.stringify(qa(c)));
   ok('giấy phép đang dùng là của A, dữ liệu A trong sổ', check(c).company && check(c).company.ma_so_thue === MST1 && list().some((x) => x.key === MST1 && x.active), JSON.stringify(list()));
+  ok('không xóa được công ty đang dùng giấy phép', app(c, ['--qa-forget', MST1], reg).status !== 0);
+  ok('xóa công ty B khỏi danh sách', app(c, ['--qa-forget', MST2], reg).status === 0 && !list().some((x) => x.key === MST2), JSON.stringify(list()));
+  ok('xóa khỏi danh sách KHÔNG xóa thư mục dữ liệu của B', fs.existsSync(path.join(dirB, 'data', 'app.db')));
   ok('chuyển sang công ty chưa có giấy phép đã lưu bị từ chối', app(c, ['--qa-switch', '0900000009'], reg).status !== 0);
 });
 

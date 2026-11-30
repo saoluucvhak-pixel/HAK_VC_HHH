@@ -238,6 +238,8 @@ test('dung sai khi KHÔNG đọc được serial: dùng serial đã lưu lúc k�
     assert.equal(g.check().code, 'DEVICE', 'đọc được serial mà khác (đổi phần cứng) → từ chối');
     ids = { machine: 'GUID-B', serial: '' };
     assert.equal(g.check().code, 'DEVICE', 'MachineGuid khác (chép sang máy khác) → từ chối dù serial trống');
+    assert.match(g.check().reason, /không đọc được số serial phần cứng.*PowerShell/, 'từ chối khi serial trống thì nói rõ nguyên nhân có thể là PowerShell/WMI');
+    assert.equal(g.check().reason.includes('Giấy phép không khớp mã máy'), true);
     ids = { machine: 'GUID-B', serial: 'SERIAL-A' };
     assert.equal(g.check().code, 'DEVICE');
     // kích hoạt khi serial trống: không có gì để dung sai, mã máy vẫn ổn định

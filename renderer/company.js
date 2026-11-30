@@ -17,6 +17,14 @@
   if (info.mode === 'pick') {
     document.title = 'VC Cost — Chọn công ty';
     let chosen = (info.items.find((i) => i.last && i.license.ok && i.dirExists) || info.items.find((i) => i.license.ok && i.dirExists) || {}).key || null;
+    const removeBtn = (it) => {
+      const b = btn('Xóa khỏi danh sách', async () => {
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Bấm lại để xác nhận (không xóa dữ liệu)'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Xóa khỏi danh sách'; }, 5000); return; }
+        const r = await api.submit({ remove: it.key });
+        if (!r.ok) status.textContent = r.error;
+      }, 'btn ghost', { 'data-remove': it.key, 'aria-label': 'Xóa ' + (it.ten || it.mst) + ' khỏi danh sách' });
+      return b;
+    };
     const list = el('ul', { class: 'co-list', role: 'radiogroup', 'aria-label': 'Công ty' });
     const open = btn('Mở dữ liệu công ty này', async () => {
       open.disabled = true;
@@ -31,7 +39,10 @@
           el('div', { class: 'co-name' }, it.ten || it.mst, it.active ? ' (đang dùng giấy phép này)' : ''),
           el('div', { class: 'co-meta' }, 'MST ' + it.mst),
           el('div', { class: 'co-meta' }, 'Dữ liệu: ' + it.dir),
-          el('div', { class: it.license.ok ? 'co-meta' : 'co-warn' }, licenseText(it.license) + (it.dirExists ? '' : ' — không tìm thấy thư mục dữ liệu (ổ đĩa/USB chưa cắm?)'))))));
+          el('div', { class: it.license.ok ? 'co-meta' : 'co-warn' }, licenseText(it.license) + (it.dirExists ? '' : ' — không tìm thấy thư mục dữ liệu (ổ đĩa/USB chưa cắm?)')))),
+        el('div', { class: 'co-actions' },
+          btn('Cấp lại giấy phép…', () => api.submit({ renew: it.key }), it.license.ok ? 'btn ghost' : 'btn', { 'data-renew': it.key, 'aria-label': 'Cấp lại giấy phép cho ' + (it.ten || it.mst) }),
+          it.active ? null : removeBtn(it))));
     }
     open.disabled = !chosen;
     root.append(el('h1', {}, 'Chọn công ty'), el('p', { class: 'muted' }, 'Máy này có dữ liệu của nhiều công ty. Chọn công ty muốn mở; mỗi công ty dùng thư mục dữ liệu và giấy phép HAK riêng.'),
@@ -45,9 +56,11 @@
     document.title = 'Tạo dữ liệu mới — ' + c.ten;
     let dir = info.suggested || '';
     const dirInput = el('input', { id: 'dir', type: 'text', value: dir, spellcheck: 'false', 'aria-describedby': 'status', 'aria-label': 'Thư mục lưu dữ liệu' });
+    const confirmBox = el('input', { type: 'checkbox', id: 'confirm', onchange: () => { status.textContent = ''; } });
     const create = btn('Tạo dữ liệu mới', async () => {
+      if (!confirmBox.checked) { status.textContent = 'Hãy tích xác nhận đúng công ty trước khi tạo dữ liệu mới.'; confirmBox.focus(); return; }
       create.disabled = true;
-      const r = await api.submit({ dir: dirInput.value });
+      const r = await api.submit({ dir: dirInput.value, confirmed: true });
       if (!r.ok) { status.textContent = r.error; create.disabled = false; } else { status.classList.add('ok'); status.textContent = 'Đã tạo. Đang mở…'; }
     }, 'btn', { id: 'create' });
     const check = async () => { status.classList.remove('ok'); const v = await api.validate(dirInput.value); status.textContent = v.ok ? '' : v.error; create.disabled = !v.ok; return v.ok; };
@@ -63,6 +76,7 @@
       el('label', { for: 'dir' }, 'Thư mục lưu dữ liệu của công ty này'),
       el('div', { class: 'dir-row' }, dirInput, btn('Chọn thư mục…', async () => { const p = await api.pickFolder(dirInput.value); if (p) { dirInput.value = p; await check(); create.focus(); } }, 'btn ghost', { id: 'pick' })),
       el('p', { class: 'muted' }, 'Chọn thư mục trống hoặc thư mục mới (cơ sở dữ liệu, sao lưu, tệp nhập/xuất nằm trong đó). Không dùng thư mục dữ liệu của công ty khác.'),
+      el('label', { class: 'co-confirm', for: 'confirm' }, confirmBox, ` Tôi xác nhận đây đúng là công ty “${c.ten}” (MST ${c.mst}) và muốn tạo dữ liệu mới cho công ty này.`),
       status,
       el('div', { class: 'foot' }, btn('Hủy', () => api.cancel(), 'btn ghost', { id: 'cancel' }), create));
     dirInput.focus();

@@ -230,6 +230,8 @@ async function chooseCompany(gate, { pickCompany, askNewDir, interactive }) {
     const pick = await pickCompany({ items });
     if (!pick) return false;
     if (pick.add) { await gate.addCompany(); continue; }
+    if (pick.renew) { await gate.renewCompany(pick.renew); continue; }
+    if (pick.remove) { const r = gate.forget(pick.remove); if (!r.ok) dialog.showErrorBox('VC Cost', r.error); else dialog.showMessageBoxSync({ type: 'info', title: 'VC Cost', message: 'Đã xóa công ty khỏi danh sách.', detail: 'Thư mục dữ liệu KHÔNG bị xóa:\n' + r.dir + '\nMuốn dùng lại, kích hoạt giấy phép của công ty rồi chọn lại thư mục này.' }); continue; }
     const cur = gate.company();
     if (!cur || mstCore(cur.ma_so_thue) !== pick.key) {
       const r = gate.switchTo(pick.key);
@@ -277,6 +279,7 @@ app.whenReady().then(async () => {
     const lc = gate.check();   // smoke không có đường vòng: phải có giấy phép hợp lệ như người dùng thật
     if (!lc.ok) return smokeFinish(false, { licenseRequired: true, error: lc.reason });
   } else if (!(await gate.ensure())) return app.exit(0);
+  { const note = gate.hardwareNote(); if (note && !process.env.VCCOST_SMOKE) dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost — không đọc được serial phần cứng', message: 'Không đọc được số serial phần cứng nhiều lần liên tiếp', detail: note, buttons: ['Đã hiểu'] }); }
   // ---- Chọn dữ liệu của công ty nào (sổ công ty). Biến môi trường VCCOST_DATA_DIR cố định thư mục → bỏ qua bước này.
   if (where().source !== 'ENV') {
     const chosen = await chooseCompany(gate, { pickCompany, askNewDir, interactive: !process.env.VCCOST_SMOKE });

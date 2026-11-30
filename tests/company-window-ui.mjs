@@ -47,6 +47,15 @@ const items = [
   await page.evaluate(() => { window.__submit = async () => ({ ok: false, error: 'Giấy phép của công ty này không dùng được.' }); });
   await page.click('input[value="0900000009"]');
   check(await page.locator('#open').isDisabled(), 'công ty không dùng được thì nút Mở bị khóa');
+  check((await page.locator('[data-renew]').count()) === 3, 'mỗi dòng công ty có nút Cấp lại giấy phép');
+  check((await page.locator('[data-remove]').count()) === 2 && (await page.locator('[data-remove="0300000002"]').count()) === 0, 'công ty đang dùng giấy phép không có nút Xóa');
+  await page.click('[data-renew="0900000009"]');
+  check((await page.evaluate(() => window.__calls)).includes('submit:{"renew":"0900000009"}'), 'Cấp lại giấy phép gửi đúng công ty (kể cả công ty hết hạn)');
+  await page.click('[data-remove="4300000000"]');
+  check(!(await page.evaluate(() => window.__calls)).some((c) => c.startsWith('submit:{"remove"')), 'Xóa cần bấm lần hai để xác nhận');
+  check((await page.textContent('[data-remove="4300000000"]')).includes('Bấm lại'), 'nút Xóa đổi nhãn xin xác nhận');
+  await page.click('[data-remove="4300000000"]');
+  check((await page.evaluate(() => window.__calls)).includes('submit:{"remove":"4300000000"}'), 'bấm lần hai mới xóa khỏi danh sách');
   await page.click('#add');
   check((await page.evaluate(() => window.__calls)).includes('submit:{"add":true}'), 'nút Thêm công ty / cấp lại giấy phép');
   await page.click('#quit'); check((await page.evaluate(() => window.__calls)).includes('cancel'), 'nút Thoát');
@@ -68,16 +77,20 @@ const create = { mode: 'create', reason: 'mismatch', message: 'Giấy phép thu�
   await page.waitForFunction(() => document.getElementById('dir').value === 'E:\\Du-lieu-B');
   check(await page.locator('#create').isEnabled(), 'chọn thư mục hợp lệ thì cho tạo');
   await page.fill('#dir', 'E:\\da-co-du-lieu');
-  await page.press('#dir', 'Tab'); await page.click('#pick');   // chọn lại → kiểm tra
   await page.evaluate(() => { window.__folder = 'E:\\da-co-du-lieu'; });
   await page.click('#pick');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('đã có dữ liệu'));
   check(await page.locator('#create').isDisabled(), 'thư mục đã có dữ liệu → khóa nút Tạo');
   await page.fill('#dir', 'E:\\Du-lieu-B-moi');
   check(await page.locator('#create').isEnabled(), 'sửa tay đường dẫn → mở lại nút Tạo');
+  check((await page.textContent('.co-confirm')).includes('Cong ty B') && (await page.textContent('.co-confirm')).includes('0300000002'), 'có ô xác nhận đúng tên + MST công ty');
+  await page.press('#dir', 'Enter');   // chưa tích xác nhận → không gửi
+  check(!(await page.evaluate(() => window.__calls)).some((c) => c.startsWith('submit:')), 'chưa tích xác nhận thì không tạo');
+  check((await page.textContent('#status')).includes('xác nhận'), 'nhắc tích xác nhận');
+  await page.check('#confirm');
   await page.press('#dir', 'Enter');
   await page.waitForFunction(() => window.__calls.some((c) => c.startsWith('submit:')));
-  check((await page.evaluate(() => window.__calls)).includes('submit:{"dir":"E:\\\\Du-lieu-B-moi"}'), 'gửi đúng thư mục khi bấm Enter');
+  check((await page.evaluate(() => window.__calls)).includes('submit:{"dir":"E:\\\\Du-lieu-B-moi","confirmed":true}'), 'gửi đúng thư mục + xác nhận khi bấm Enter');
   await page.evaluate(() => { window.__submit = async () => ({ ok: false, error: 'Không ghi được vào thư mục này.' }); });
   await page.fill('#dir', 'Z:\\khong-ghi'); await page.click('#create');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('Không ghi được'));

@@ -17,3 +17,7 @@
 .dir-row input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .dir-row .btn { margin-top: 0; white-space: nowrap; }
 .foot { display: flex; gap: 8px; justify-content: flex-end; }
+.co-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 12px 10px 38px; }
+.co-actions .btn { margin-top: 0; padding: 4px 10px; font-size: 12px; }
+.co-confirm { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin: 10px 0 0; cursor: pointer; }
+.co-confirm input { margin-top: 4px; }

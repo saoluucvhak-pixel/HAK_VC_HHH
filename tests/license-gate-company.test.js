@@ -98,3 +98,34 @@ test('Cài mới/đổi công ty vào thư mục đã có dữ liệu hoặc thu
     assert.equal(s.registry.get(B.MST), null);
   } finally { s.cleanup(); }
 });
+
+test('xóa công ty khỏi sổ: bỏ dòng + giấy phép đã lưu, giữ thư mục dữ liệu; không xóa công ty đang dùng giấy phép', () => {
+  const s = setup();
+  try {
+    assert.equal(s.activate(A), 0);
+    fs.mkdirSync(path.join(s.defaultDir, 'data'), { recursive: true }); fs.writeFileSync(path.join(s.defaultDir, 'data', 'app.db'), 'x');
+    const dirB = path.join(s.dir, 'DuLieu-B');
+    assert.equal(s.activate(B, { newDir: dirB, mode: 'new' }), 0);
+    s.gate.check();
+    const r1 = s.gate.forget(B.MST);
+    assert.equal(r1.ok, false); assert.match(r1.error, /đang dùng giấy phép/); assert.ok(s.registry.get(B.MST), 'không xóa công ty đang dùng');
+    const r2 = s.gate.forget(A.MST);
+    assert.equal(r2.ok, true);
+    assert.equal(s.registry.get(A.MST), null); assert.equal(s.gate.store.has(A.MST), false, 'giấy phép đã lưu của A bị bỏ');
+    assert.equal(fs.existsSync(path.join(s.defaultDir, 'data', 'app.db')), true, 'thư mục dữ liệu KHÔNG bị xóa');
+    assert.equal(s.gate.forget(A.MST).ok, false, 'xóa lần hai: không còn trong danh sách');
+  } finally { s.cleanup(); }
+});
+
+test('báo lỗi rõ khi không đọc được serial phần cứng liên tiếp (bộ đếm về 0 khi đọc lại được)', () => {
+  const { HwHealth } = require('../src/licensing/hwhealth');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vchw-')), 'hwstate.json'); const h = new HwHealth(f);
+  assert.equal(h.message(h.record(true)), null);
+  assert.equal(h.message(h.record(false)), null); assert.equal(h.message(h.record(false)), null);
+  const msg = h.message(h.record(false));
+  assert.match(msg, /3 lần liên tiếp/); assert.match(msg, /PowerShell/); assert.match(msg, /IT/);
+  assert.match(h.message(h.record(false)), /4 lần/);
+  assert.equal(h.message(h.record(true)), null, 'đọc được lại → hết cảnh báo');
+  assert.equal(h.record(false), 1, 'đếm lại từ đầu');
+  fs.writeFileSync(f, 'hỏng'); assert.equal(h.record(false), 1, 'file hỏng không gây lỗi');
+});
