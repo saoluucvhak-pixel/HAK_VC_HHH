@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Chưa phát hành (sau 0.9.0)
+- **Nhiều công ty trên một máy**: mỗi công ty (theo MST) có thư mục dữ liệu riêng và giấy phép riêng; đường dẫn dữ liệu được ghi vào sổ công ty (`vccost-companies.json`) ngay khi kích hoạt giấy phép. Giấy phép đã kích hoạt của từng công ty được giữ trong `licenses\<MST>.haklic` (DPAPI) nên chuyển công ty không cần HAK cấp lại.
+- **Mở app chọn công ty**: máy có từ 2 công ty thì mở app hiện màn chọn (tình trạng giấy phép, thư mục dữ liệu, nút “Thêm công ty / cấp lại giấy phép”).
+- **Giấy phép khác công ty của dữ liệu hiện có + muốn tạo mới**: hiện màn “Tạo dữ liệu mới” theo đúng thông tin giấy phép, cho chọn thư mục lưu; dữ liệu cũ không bị đổi tên hay xóa (thay cho cách đổi tên thư mục trước đây). “Cài mới” cũng hỏi thư mục dữ liệu của công ty.
+- Setup: trang chọn thư mục cài ứng dụng (đã có) được nhắc rõ trên trang Cài mới/Cập nhật.
+- Màn chọn công ty: nút **Cấp lại giấy phép…** ngay trên từng dòng (chỉ nhận giấy phép đúng MST của công ty đó) và **Xóa khỏi danh sách** (bấm hai lần; không xóa thư mục dữ liệu; không xóa công ty đang dùng giấy phép).
+- Màn “Tạo dữ liệu mới” có ô xác nhận đúng tên + MST công ty trước khi tạo.
+- Không đọc được serial phần cứng từ 3 lần liên tiếp: hiện thông báo rõ (PowerShell/WMI bị chặn?) kèm cách xử lý; khi giấy phép bị từ chối vì lý do này, thông báo nêu đúng nguyên nhân.
+- Cài đặt → thư mục lưu trữ: với dữ liệu theo công ty, đổi thư mục chỉ đổi của riêng công ty đó.
+
 ## 0.9.0 — Cấp phép offline HAK v4 (schema 10, không đổi)
 - Chống lùi đồng hồ: app ghi mốc dùng gần nhất (trong vùng DPAPI); đồng hồ chậm hơn mốc quá 36 giờ thì khóa (mã `CLOCK`) cho đến khi chỉnh lại giờ.
 - Dung sai mã máy: nếu PowerShell không đọc được serial phần cứng nhưng MachineGuid khớp, dùng serial đã lưu lúc kích hoạt thay vì khóa nhầm.

@@ -24,7 +24,7 @@ class LicenseGuard {
 
   /** Mã máy hiện tại (+ định danh gốc nếu có `identity`, để dung sai khi không đọc được serial). */
   _machine() {
-    if (this.identity) { const ids = this.identity(); return { fp: machineId.fromIds(ids), ids }; }
+    if (this.identity) { const ids = this.identity(); this.lastIds = ids; return { fp: machineId.fromIds(ids), ids }; }
     return { fp: this.machineFn(), ids: null };
   }
 
@@ -41,6 +41,9 @@ class LicenseGuard {
       try { opened = open(fp); } catch (e) {
         // Lần này không đọc được serial phần cứng (PowerShell chậm/lỗi) nhưng MachineGuid vẫn đúng: dùng serial đã lưu lúc kích hoạt.
         // Không nới ràng buộc máy: MachineGuid vẫn phải trùng, và serial đọc được mà khác thì vẫn bị từ chối.
+        if (e && e.code === 'DEVICE' && ids && !ids.serial && !(stored.ids && ids.machine === stored.ids.machine && stored.ids.serial)) {
+          throw new protocol.LicenseError('Giấy phép không khớp mã máy và VC Cost không đọc được số serial phần cứng (PowerShell/WMI bị chặn hoặc chậm?). Cho phép PowerShell/WMI cho tài khoản này rồi mở lại; nếu vẫn lỗi hãy báo HAK.', 'DEVICE');
+        }
         if (!(e && e.code === 'DEVICE' && ids && stored.ids && ids.machine === stored.ids.machine && !ids.serial && stored.ids.serial)) throw e;
         opened = open(machineId.fromIds({ machine: ids.machine, serial: stored.ids.serial }));
       }

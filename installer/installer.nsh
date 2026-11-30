@@ -24,7 +24,7 @@ Var VcRadioUpdate
     ${If} $0 == error
       Abort
     ${EndIf}
-    ${NSD_CreateLabel} 0 0 100% 24u "Chọn cách cài VC Cost:"
+    ${NSD_CreateLabel} 0 0 100% 28u "Chọn cách cài VC Cost (bước kế tiếp: chọn thư mục cài ứng dụng; thư mục dữ liệu của công ty chọn khi kích hoạt giấy phép):"
     Pop $0
     ${NSD_CreateRadioButton} 0 30u 100% 34u "Cài mới: dùng đúng công ty trong giấy phép HAK mới. Nếu máy đang có dữ liệu của công ty khác, dữ liệu cũ được giữ riêng (không xóa) và VC Cost tạo dữ liệu mới."
     Pop $VcRadioNew
