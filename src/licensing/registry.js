@@ -114,4 +114,13 @@ class LicenseStore {
   }
 }
 
-module.exports = { CompanyRegistry, LicenseStore, validateNewDir, suggestDir, hasData, SUBDIRS, FILE };
+/**
+ * Thư mục dữ liệu của công ty có bị coi là "mất" (ổ USB rút ra…) không? Thư mục MẶC ĐỊNH chưa tồn tại là lần chạy đầu sau khi cài
+ * (giấy phép đã ghi sổ trước khi app tạo dữ liệu) — không phải mất dữ liệu, app tạo mới như trước đây.
+ */
+function isCompanyDirMissing(dir, defaultDir, exists = fs.existsSync) {
+  if (exists(dir)) return false;
+  return path.resolve(dir).toLowerCase() !== path.resolve(defaultDir).toLowerCase();
+}
+
+module.exports = { isCompanyDirMissing, CompanyRegistry, LicenseStore, validateNewDir, suggestDir, hasData, SUBDIRS, FILE };

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { CompanyRegistry, LicenseStore, validateNewDir, suggestDir } = require('../src/licensing/registry');
+const { CompanyRegistry, LicenseStore, validateNewDir, suggestDir, isCompanyDirMissing } = require('../src/licensing/registry');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vcreg-'));
 const mkData = (d) => { fs.mkdirSync(path.join(d, 'data'), { recursive: true }); fs.writeFileSync(path.join(d, 'data', 'app.db'), 'x'); };
@@ -61,4 +61,12 @@ test('suggestDir gắn MST; LicenseStore lưu/đặt lại đúng bản của t�
   st.activate('0300000002'); assert.equal(fs.readFileSync(active, 'utf8'), 'GP-B');
   assert.equal(fs.readdirSync(st.dir).filter((f) => f.endsWith('.tmp')).length, 0, 'không để lại file tạm');
   fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('thư mục dữ liệu mặc định chưa tạo (lần chạy đầu sau cài) KHÔNG bị coi là mất; thư mục khác không còn thì là mất', () => {
+  const def = path.join(os.tmpdir(), 'vc-khong-co', 'VCCost');
+  assert.equal(isCompanyDirMissing(def, def, () => false), false, 'mặc định chưa tồn tại → app tạo mới, không báo lỗi');
+  assert.equal(isCompanyDirMissing(def.toUpperCase(), def, () => false), false, 'so sánh không phân biệt hoa thường (Windows)');
+  assert.equal(isCompanyDirMissing(path.join(os.tmpdir(), 'USB', 'B'), def, () => false), true, 'thư mục tự chọn không còn → báo mất');
+  assert.equal(isCompanyDirMissing(path.join(os.tmpdir(), 'USB', 'B'), def, () => true), false, 'tồn tại → không mất');
 });
