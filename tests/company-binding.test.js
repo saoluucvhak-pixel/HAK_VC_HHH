@@ -205,3 +205,44 @@ test('đã gắn giấy phép thì chỉ xét ràng buộc (không cảnh báo n
     assert.equal(startupDecision(id, lic('0300000001')).action, 'conflict', 'giờ dữ liệu đã gắn MST 0300000002');
   } finally { fs.rmSync(d.dir, { recursive: true, force: true }); }
 });
+
+// ---- lệnh kiểm thử cần CSDL (dùng trong CI Windows trên VC Cost.exe thật): cấp lại, phục hồi mật khẩu, đối chiếu MST
+test('lệnh kiểm thử: cấp lại cùng MST được / khác MST bị từ chối; phục hồi mật khẩu cùng MST được / khác MST bị từ chối; Cài mới khác MST được; bản phát hành từ chối', async () => {
+  const dataDir = tmp(); const dbFile = path.join(dataDir, 'data', 'app.db');
+  const g = await setupGate(dbFile);
+  const qaOut = path.join(g.dir, 'qa.json'); process.env.VCCOST_QA_OUT = qaOut;
+  const out = () => JSON.parse(fs.readFileSync(qaOut, 'utf8'));
+  const PW1 = 'matkhau-cu-123'; const PW2 = 'matkhau-moi-456';
+  const issueFor = (wire, company, name) => { const { file, response } = issue(g.issuer, wire, { issuedAt: Math.floor(Date.now() / 1000) - 60, expiresAt: Math.floor(Date.now() / 1000) + 86400, company }); const f = path.join(g.dir, name + '.haksetup'); const r = path.join(g.dir, name + '.txt'); fs.writeFileSync(f, file); fs.writeFileSync(r, response); return [f, r]; };
+  const prepare = (name) => { const dev = path.join(g.dir, name + '.json'); assert.equal(g.gate.qaCommand(['--qa-prepare', dev]), 0); return JSON.parse(fs.readFileSync(dev, 'utf8')).device; };
+  const accept = (name, company, mode) => { const [f, r] = issueFor(prepare(name), company, name); if (mode) process.env.VCCOST_QA_MODE = mode; try { return g.gate.qaCommand(['--qa-accept', f, r]); } finally { delete process.env.VCCOST_QA_MODE; } };
+  const recover = async (name, company, user, pw) => { const dev = path.join(g.dir, name + '.json'); assert.equal(await g.gate.qaCommandAsync(['--qa-recover-start', dev]), 0); const [f, r] = issueFor(JSON.parse(fs.readFileSync(dev, 'utf8')).device, company, name); return g.gate.qaCommandAsync(['--qa-recover-apply', f, r, user, pw]); };
+  try {
+    assert.equal(accept('kh1', A), 0, 'kích hoạt công ty A');
+    assert.equal(await g.gate.qaCommandAsync(['--qa-auth-enable', 'admin', PW1]), 0, 'bật tài khoản (và gắn MST của A vào dữ liệu)');
+    assert.equal(readBindingFile(dbFile).mst, '0300000001');
+
+    // cấp lại
+    assert.equal(accept('cl-khac', B), 1); assert.equal(out().code, 'MST'); assert.match(out().error, /0300000002/);
+    g.gate.check(); assert.equal(g.gate.company().ten, 'Công ty A', 'khác MST: giữ giấy phép cũ');
+    assert.equal(accept('cl-cung', { ...A, TenCty: 'Công ty A đổi tên', DiaChi: 'Mới' }), 0);
+    g.gate.check(); assert.equal(g.gate.company().ten, 'Công ty A đổi tên', 'cùng MST: đổi thông tin pháp lý theo giấy phép mới');
+
+    // phục hồi mật khẩu
+    assert.equal(await recover('pc-khac', B, 'admin', PW2), 1); assert.equal(out().code, 'MST');
+    assert.equal(await g.gate.qaCommandAsync(['--qa-login', 'admin', PW1]), 0, 'khác MST: mật khẩu cũ giữ nguyên');
+    assert.equal(await recover('pc-cung', A, 'admin', PW2), 0);
+    assert.equal(await g.gate.qaCommandAsync(['--qa-login', 'admin', PW2]), 0, 'đăng nhập bằng mật khẩu mới');
+    assert.equal(await g.gate.qaCommandAsync(['--qa-login', 'admin', PW1]), 1, 'mật khẩu cũ không còn');
+
+    // Cài mới: nhận công ty khác; dữ liệu cũ bị phát hiện để main.js xử lý
+    assert.equal(accept('moi', B, 'new'), 0); g.gate.check(); assert.equal(g.gate.company().ma_so_thue, '0300000002');
+    assert.equal(checkBinding(readBindingFile(dbFile), g.gate.company()).ok, false);
+
+    // bản phát hành (không có policy.qa.json): mọi lệnh bị từ chối, không ghi gì
+    const rel = await setupGate(dbFile); fs.rmSync(path.join(rel.dir, 'policy.qa.json'));
+    const relGate = gateModule.create({ getPath: () => rel.dir }, { policyFile: path.join(rel.dir, 'policy.qa.json'), getDataDbFile: () => dbFile });
+    for (const c of ['--qa-auth-enable', '--qa-login', '--qa-recover-start', '--qa-recover-apply']) assert.equal(await relGate.qaCommandAsync([c, 'x', 'y', 'z', 'w']), 2, c);
+    fs.rmSync(rel.dir, { recursive: true, force: true });
+  } finally { delete process.env.VCCOST_QA_OUT; fs.rmSync(g.dir, { recursive: true, force: true }); fs.rmSync(dataDir, { recursive: true, force: true }); }
+});

@@ -4,7 +4,7 @@
  * Công cụ KIỂM THỬ cấp phép (chỉ dùng trong CI/dev, dùng KHÓA THỬ — không bao giờ khóa chính thức của HAK).
  *   node tools/qa-license.js init <key.pem>     tạo khóa thử, ghi src/licensing/policy.qa.json (để dựng BẢN KIỂM THỬ)
  *   node tools/qa-license.js issue --key <key.pem> --request <HAK4...|@file.json> --out <thư-mục>
- *        [--product <mã app>] [--issued-ago <giây>] [--expires-in <giây, có thể âm>]
+ *        [--product <mã app>] [--ten <tên công ty>] [--mst <MST>] [--issued-ago <giây>] [--expires-in <giây, có thể âm>]
  * Mô phỏng HAK-CapPhep.html: ghi HAK-CaiDat.haksetup và phan-hoi.txt (mã HAKA4.) vào thư mục --out.
  */
 const crypto = require('node:crypto');
@@ -33,7 +33,9 @@ if (cmd === 'init') {
     const body = JSON.parse(Buffer.from(request.slice(5), 'base64url'));
     wire = 'HAK4.' + Buffer.from(JSON.stringify({ ...body, product }), 'utf8').toString('base64url');
   }
-  const r = issue({ privateKey }, wire, { issuedAt, expiresAt });
+  const { DEFAULT_COMPANY } = require('../tests/helpers/test-issuer');
+  const company = { ...DEFAULT_COMPANY, ...(opt('ten') ? { TenCty: opt('ten') } : {}), ...(opt('mst') ? { MST: opt('mst') } : {}) };
+  const r = issue({ privateKey }, wire, { issuedAt, expiresAt, company });
   fs.mkdirSync(opt('out'), { recursive: true });
   fs.writeFileSync(path.join(opt('out'), 'HAK-CaiDat.haksetup'), r.file);
   fs.writeFileSync(path.join(opt('out'), 'phan-hoi.txt'), r.response);

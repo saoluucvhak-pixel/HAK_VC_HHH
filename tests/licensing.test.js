@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const L = require('../src/licensing');
-const { newIssuer, issue, sign } = require('./helpers/test-issuer');
+const { newIssuer, issue, sign, DEFAULT_COMPANY } = require('./helpers/test-issuer');
 
 const MACHINE_A = L.fingerprint(() => ({ machine: 'GUID-A', serial: 'SERIAL-A' }));
 const MACHINE_B = L.fingerprint(() => ({ machine: 'GUID-B', serial: 'SERIAL-B' }));
@@ -221,4 +221,54 @@ test('DPAPI: dựng đúng lệnh PowerShell và truyền dữ liệu qua stdin 
   assert.match(calls[0].args.at(-1), /ProtectedData\]::Protect\(/);
   assert.match(SCRIPT('Unprotect'), /Unprotect\(\$b,\$e,/);
   assert.match(SCRIPT('Protect'), /com\.hakgroup\.vccost/);
+});
+
+test('dung sai khi KHÔNG đọc được serial: dùng serial đã lưu lúc kích hoạt; serial khác hoặc MachineGuid khác vẫn bị từ chối', () => {
+  const e = env();
+  try {
+    let ids = { machine: 'GUID-A', serial: 'SERIAL-A' };
+    const g = e.guard({ identity: () => ids, machine: undefined });
+    const en = g.newEnrollment();
+    en.accept(issue(e.issuer, en.wire, { issuedAt: NOW - 60, expiresAt: NOW + 86400, company: DEFAULT_COMPANY }).file);
+    assert.equal(g.check().ok, true);
+    assert.deepEqual(g._read().ids, { machine: 'GUID-A', serial: 'SERIAL-A' }, 'định danh lúc kích hoạt được lưu trong kho bảo vệ');
+    ids = { machine: 'GUID-A', serial: '' };
+    assert.equal(g.check().ok, true, 'PowerShell không đọc được serial lần này nhưng MachineGuid đúng → vẫn mở');
+    ids = { machine: 'GUID-A', serial: 'KHAC' };
+    assert.equal(g.check().code, 'DEVICE', 'đọc được serial mà khác (đổi phần cứng) → từ chối');
+    ids = { machine: 'GUID-B', serial: '' };
+    assert.equal(g.check().code, 'DEVICE', 'MachineGuid khác (chép sang máy khác) → từ chối dù serial trống');
+    ids = { machine: 'GUID-B', serial: 'SERIAL-A' };
+    assert.equal(g.check().code, 'DEVICE');
+    // kích hoạt khi serial trống: không có gì để dung sai, mã máy vẫn ổn định
+    ids = { machine: 'GUID-C', serial: '' };
+    const g2 = e.guard({ identity: () => ids, machine: undefined }); const en2 = g2.newEnrollment();
+    en2.accept(issue(e.issuer, en2.wire, { issuedAt: NOW - 60, expiresAt: NOW + 86400 }).file);
+    assert.equal(g2.check().ok, true);
+    ids = { machine: 'GUID-C', serial: 'MOI-XUAT-HIEN' };
+    assert.equal(g2.check().code, 'DEVICE');
+  } finally { e.done(); }
+});
+
+test('chống lùi đồng hồ: lùi quá 36 giờ so với lần kiểm tra trước bị khóa; lệch nhỏ thì cho qua; mốc giờ chỉ ghi khi qua 1 giờ', () => {
+  const e = env();
+  try {
+    const g = e.guard(); const en = g.newEnrollment();
+    en.accept(issue(e.issuer, en.wire, { issuedAt: NOW - 60, expiresAt: NOW + 86400 * 30, company: DEFAULT_COMPANY }).file);
+    assert.equal(g._read().lastSeen, NOW, 'kích hoạt ghi mốc giờ');
+    e.clock.now = NOW + 600; assert.equal(g.check().ok, true); assert.equal(g._read().lastSeen, NOW, 'chưa qua 1 giờ: không ghi lại');
+    e.clock.now = NOW + 7200; assert.equal(g.check().ok, true); assert.equal(g._read().lastSeen, NOW + 7200, 'qua 1 giờ: ghi mốc mới');
+    const D5 = NOW + 86400 * 5; e.clock.now = D5; assert.equal(g.check().ok, true); assert.equal(g._read().lastSeen, D5);
+    e.clock.now = D5 - 10 * 3600; assert.equal(g.check().ok, true, 'lùi 10 giờ (đổi múi giờ/chỉnh nhẹ) vẫn cho qua');
+    e.clock.now = D5 - 40 * 3600;
+    const bad = g.check(); assert.equal(bad.ok, false); assert.equal(bad.code, 'CLOCK'); assert.match(bad.reason, /Đồng hồ máy/);
+    assert.equal(g.company(), null, 'bị khóa thì không còn thông tin công ty');
+    e.clock.now = D5 + 3600; assert.equal(g.check().ok, true, 'chỉnh lại đúng giờ thì mở lại');
+    // kịch bản kéo dài giấy phép: dùng tới sát hạn, lùi đồng hồ về đầu hạn
+    e.clock.now = NOW + 86400 * 29; assert.equal(g.check().ok, true);
+    e.clock.now = NOW + 86400 * 2; assert.equal(g.check().code, 'CLOCK');
+    // giấy phép cũ chưa có mốc giờ: không bị khóa oan, mốc được ghi từ lần kiểm tra đầu
+    const stored = g._read(); delete stored.lastSeen; g._write(stored);
+    e.clock.now = NOW + 86400 * 20; assert.equal(g.check().ok, true); assert.equal(g._read().lastSeen, NOW + 86400 * 20);
+  } finally { e.done(); }
 });

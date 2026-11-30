@@ -1,6 +1,9 @@
 # CHANGELOG
 
 ## 0.9.0 — Cấp phép offline HAK v4 (schema 10, không đổi)
+- Chống lùi đồng hồ: app ghi mốc dùng gần nhất (trong vùng DPAPI); đồng hồ chậm hơn mốc quá 36 giờ thì khóa (mã `CLOCK`) cho đến khi chỉnh lại giờ.
+- Dung sai mã máy: nếu PowerShell không đọc được serial phần cứng nhưng MachineGuid khớp, dùng serial đã lưu lúc kích hoạt thay vì khóa nhầm.
+- CI Windows nghiệm thu thêm trên `VC Cost.exe` thật: cấp lại (cùng/khác MST), phục hồi mật khẩu bằng giấy phép (cùng/khác MST), cài mới khác MST không trộn dữ liệu.
 - Khi MST trong giấy phép khác thông tin công ty đã nhập tay trong dữ liệu cũ, app **cảnh báo** lúc khởi động (Thoát / Dùng dữ liệu mới / Vẫn dùng giấy phép này) thay vì âm thầm gắn MST của giấy phép.
 - Giấy phép phải có đủ 4 thông tin pháp lý (tên, MST, địa chỉ, điện thoại), khớp HTML cấp phép chuẩn; thiếu mục nào app từ chối và nêu rõ mục đó.
 - Cài đặt → Thông tin công ty tách 2 mục: **Thông tin pháp lý** (tên, MST, địa chỉ, điện thoại — lấy từ giấy phép HAK, đánh dấu *, không có ô sửa, nút “Đề nghị cập nhật từ giấy phép”) và **Thông tin khác** (sửa tay, lưu tay).
