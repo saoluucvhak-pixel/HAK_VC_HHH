@@ -96,7 +96,7 @@
       if (mode) apply(dir, mode);
     };
     return h('div', { class: 'card' }, h('h3', {}, 'Thư mục lưu trữ dữ liệu'),
-      h('p', {}, h('span', { class: 'mono', 'data-f': 'storage-path' }, info.current), '  ', h('span', { class: 'tag gray' }, mb(info.size)), info.source === 'CUSTOM' ? h('span', { class: 'tag blue', style: { marginLeft: '6px' } }, 'Do bạn chọn') : null),
+      h('p', {}, h('span', { class: 'mono', 'data-f': 'storage-path' }, info.current), '  ', h('span', { class: 'tag gray' }, mb(info.size)), info.source === 'CUSTOM' ? h('span', { class: 'tag blue', style: { marginLeft: '6px' } }, 'Do bạn chọn') : null, info.source === 'COMPANY' ? h('span', { class: 'tag blue', style: { marginLeft: '6px' } }, 'Dữ liệu riêng của công ty này') : null),
       h('p', { class: 'muted' }, 'Gồm CSDL, backup, file đã import/xuất. Nên chọn ổ có backup riêng. Ứng dụng sẽ tự khởi động lại sau khi đổi.'),
       info.source === 'ENV' ? h('p', { class: 'tag amber' }, 'Đang bị cố định bởi biến môi trường VCCOST_DATA_DIR') : h('div', { class: 'row' }, h('button', { class: 'btn', 'data-act': 'choose-storage', onclick: choose }, '📁 Chọn thư mục khác…'),
         info.source === 'CUSTOM' ? h('button', { class: 'btn ghost', onclick: async () => { if (await App.confirmBox('Về thư mục mặc định', `Dùng lại ${info.default}? Dữ liệu ở đó phải còn nguyên.`, 'Đồng ý')) apply(null, 'USE'); } }, 'Về thư mục mặc định') : null));

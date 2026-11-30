@@ -1,0 +1,100 @@
+'use strict';
+// Cổng cấp phép + sổ công ty (electron giả): kích hoạt hai công ty vào hai thư mục riêng, chuyển giữa hai giấy phép đã lưu,
+// từ chối giấy phép hết hạn/thiếu, và vẫn giữ giấy phép cũ khi chuyển thất bại.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const electronMock = {
+  BrowserWindow: class {}, ipcMain: { handle() {}, removeHandler() {} }, dialog: {}, clipboard: {},
+  safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from(s, 'utf8').reverse(), decryptString: (b) => Buffer.from(b).reverse().toString('utf8') },
+};
+const load = Module._load;
+Module._load = function (request, ...rest) { return request === 'electron' ? electronMock : load.call(this, request, ...rest); };
+const gateModule = require('../electron/license-gate');
+const { CompanyRegistry } = require('../src/licensing/registry');
+const { newIssuer, issue, DEFAULT_COMPANY } = require('./helpers/test-issuer');
+
+const A = { ...DEFAULT_COMPANY, TenCty: 'Cong ty A', MST: '4300000000' };
+const B = { ...DEFAULT_COMPANY, TenCty: 'Cong ty B', MST: '0300000002' };
+
+function setup() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vcgateco-'));
+  const issuer = newIssuer(); const policyFile = path.join(dir, 'policy.qa.json');
+  fs.writeFileSync(policyFile, JSON.stringify({ publicKey: issuer.x }));
+  process.env.VCCOST_LICENSE_DIR = path.join(dir, 'lic'); process.env.VCCOST_QA_OUT = path.join(dir, 'qa.json');
+  const defaultDir = path.join(dir, 'VCCost');
+  const registry = new CompanyRegistry(path.join(dir, 'boot'));
+  const mk = () => gateModule.create({ getPath: () => dir }, { policyFile, registry, getPaths: () => ({ dir: defaultDir, defaultDir, source: 'DEFAULT' }), getDataDbFile: () => path.join(defaultDir, 'data', 'app.db') });
+  const gate = mk();
+  const out = () => JSON.parse(fs.readFileSync(process.env.VCCOST_QA_OUT, 'utf8'));
+  const activate = (company, { newDir, expires, mode } = {}) => {
+    const dev = path.join(dir, 'dev.json');
+    assert.equal(gate.qaCommand(['--qa-prepare', dev]), 0);
+    const r = issue(issuer, JSON.parse(fs.readFileSync(dev, 'utf8')).device, { company, ...(expires ? { expiresAt: expires } : {}) });
+    fs.writeFileSync(path.join(dir, 'a.haksetup'), r.file); fs.writeFileSync(path.join(dir, 'r.txt'), r.response);
+    if (newDir) process.env.VCCOST_QA_NEWDIR = newDir; else delete process.env.VCCOST_QA_NEWDIR;
+    if (mode) process.env.VCCOST_QA_MODE = mode; else delete process.env.VCCOST_QA_MODE;
+    try { return gate.qaCommand(['--qa-accept', path.join(dir, 'a.haksetup'), path.join(dir, 'r.txt')]); } finally { delete process.env.VCCOST_QA_NEWDIR; delete process.env.VCCOST_QA_MODE; }
+  };
+  return { dir, defaultDir, registry, gate, out, activate, mk, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('kích hoạt công ty A rồi B: mỗi công ty một thư mục + một giấy phép; chuyển qua lại không cần HAK cấp lại', () => {
+  const s = setup();
+  try {
+    assert.equal(s.activate(A), 0);
+    assert.equal(s.registry.dirFor(A.MST), s.defaultDir, 'công ty đầu tiên dùng thư mục mặc định');
+    const dirB = path.join(s.dir, 'DuLieu-B');
+    fs.mkdirSync(path.join(s.defaultDir, 'data'), { recursive: true }); fs.writeFileSync(path.join(s.defaultDir, 'data', 'app.db'), 'x');   // thư mục mặc định đã có dữ liệu của A
+    assert.equal(s.activate(B, { newDir: dirB, mode: 'new' }), 0);
+    assert.equal(s.registry.dirFor(B.MST), path.resolve(dirB));
+    assert.equal(s.registry.list().length, 2);
+    assert.equal(s.gate.check().company.ten, 'Cong ty B');
+    s.gate.guard.check();
+
+    // danh sách + tình trạng
+    assert.equal(s.gate.qaCommand(['--qa-companies']), 0);
+    const items = s.out().companies; assert.equal(items.length, 2);
+    assert.ok(items.every((c) => c.license.ok), 'cả hai giấy phép còn dùng được');
+    assert.equal(items.find((c) => c.key === '0300000002').active, true);
+
+    // chuyển về A (dùng bản đã lưu), mở lại tiến trình mới vẫn là A
+    assert.equal(s.gate.qaCommand(['--qa-switch', A.MST]), 0);
+    assert.equal(s.mk().check().company.ten, 'Cong ty A');
+    assert.equal(s.gate.qaCommand(['--qa-switch', B.MST]), 0);
+    assert.equal(s.mk().check().company.ten, 'Cong ty B');
+    assert.equal(s.gate.qaCommand(['--qa-switch', '0900000009']), 1, 'công ty không có giấy phép đã lưu'); assert.match(s.out().error, /Chưa có giấy phép đã lưu/);
+  } finally { s.cleanup(); }
+});
+
+test('giấy phép đã lưu của công ty hết hạn: không chuyển được, giấy phép đang dùng giữ nguyên', () => {
+  const s = setup();
+  try {
+    const soon = Math.floor(Date.now() / 1000) + 3;
+    assert.equal(s.activate(A, { expires: soon }), 0);
+    fs.mkdirSync(path.join(s.defaultDir, 'data'), { recursive: true }); fs.writeFileSync(path.join(s.defaultDir, 'data', 'app.db'), 'x');
+    assert.equal(s.activate(B, { newDir: path.join(s.dir, 'DuLieu-B'), mode: 'new' }), 0);
+    // giả lập A hết hạn: đặt đồng hồ của người kiểm tra lên cao bằng cách chờ không khả thi → dùng kho giấy phép trỏ file trống
+    fs.writeFileSync(s.gate.store.fileOf(A.MST), 'hong');
+    assert.equal(s.gate.qaCommand(['--qa-switch', A.MST]), 1);
+    assert.equal(s.gate.check().company.ten, 'Cong ty B', 'giấy phép đang dùng không đổi khi chuyển thất bại');
+    assert.equal(s.gate.qaCommand(['--qa-companies']), 0);
+    assert.equal(s.out().companies.find((c) => c.key === '4300000000').license.ok, false);
+  } finally { s.cleanup(); }
+});
+
+test('Cài mới/đổi công ty vào thư mục đã có dữ liệu hoặc thuộc công ty khác bị từ chối; giấy phép không bị lưu', () => {
+  const s = setup();
+  try {
+    assert.equal(s.activate(A), 0);
+    fs.mkdirSync(path.join(s.defaultDir, 'data'), { recursive: true }); fs.writeFileSync(path.join(s.defaultDir, 'data', 'app.db'), 'x');
+    assert.equal(s.activate(B, { newDir: s.defaultDir, mode: 'new' }), 1, 'không dùng thư mục của công ty A cho B');
+    assert.match(s.out().error, /trùng hoặc lồng|đã có dữ liệu/);
+    assert.equal(s.gate.check().company.ten, 'Cong ty A', 'giấy phép cũ còn nguyên');
+    assert.equal(s.registry.get(B.MST), null);
+  } finally { s.cleanup(); }
+});

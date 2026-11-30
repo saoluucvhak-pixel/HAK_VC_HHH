@@ -121,6 +121,39 @@ run('10. Cài mới bằng giấy phép công ty khác: nhận giấy phép như
   ok('mở lại cùng thư mục dữ liệu bị chặn vì dữ liệu thuộc MST khác', s.code !== 0 && s.json && s.json.companyMismatch === true, JSON.stringify(s));
 });
 
+run('11. Nhiều công ty: mỗi công ty một thư mục dữ liệu + một giấy phép, chuyển công ty, tạo dữ liệu mới có chọn thư mục', () => {
+  const c = fresh();
+  const dirA = path.join(c.dir, 'DuLieu-A'); const dirB = path.join(c.dir, 'DuLieu-B');
+  // không đặt VCCOST_DATA_DIR: app chọn thư mục theo sổ công ty (VCCOST_REGISTRY_DIR chỉ có ở bản kiểm thử); APPDATA riêng để không đụng máy chạy
+  const reg = { VCCOST_DATA_DIR: undefined, VCCOST_REGISTRY_DIR: path.join(c.dir, 'boot'), APPDATA: path.join(c.dir, 'appdata') };
+  const acceptReg = (g, extra) => { const r = app(c, ['--qa-accept', g.setup, g.response], { ...reg, ...extra }); if (r.status !== 0) console.log('   [chẩn đoán] --qa-accept exit ' + r.status + ' ' + JSON.stringify(qa(c))); return r.status; };
+  const smokeReg = () => { const out = path.join(c.dir, 'smoke-reg-' + (++smokeRuns) + '.json'); const r = app(c, [], { ...reg, VCCOST_SMOKE: '1', VCCOST_SMOKE_OUT: out }); let j = null; try { j = JSON.parse(fs.readFileSync(out, 'utf8')); } catch { /* không có */ } return { code: r.status, json: j }; };
+  const list = () => { app(c, ['--qa-companies'], reg); return qa(c).companies || []; };
+
+  ok('kích hoạt công ty A vào thư mục do người dùng chọn', acceptReg(grant(c, prepare(c, 'a.json'), ['--ten', 'Cong ty A', '--mst', MST1]), { VCCOST_QA_NEWDIR: dirA, VCCOST_QA_MODE: 'new' }) === 0);
+  const sa = smokeReg();
+  ok('app mở dữ liệu của A đúng thư mục đã chọn', sa.code === 0 && sa.json && sa.json.acc && path.resolve(sa.json.acc.dataDir) === path.resolve(dirA), JSON.stringify(sa).slice(0, 600));
+  ok('dữ liệu A được gắn MST của A', (() => { const b = require('../src/licensing/binding').readBindingFile(path.join(dirA, 'data', 'app.db')); return !!b && b.mst === MST1; })());
+
+  // giấy phép khác công ty + muốn tạo mới: chọn thư mục riêng cho B; dữ liệu A không bị đụng
+  ok('kích hoạt công ty B (khác MST) vào thư mục MỚI', acceptReg(grant(c, prepare(c, 'b.json'), ['--ten', 'Cong ty B', '--mst', MST2]), { VCCOST_QA_NEWDIR: dirB, VCCOST_QA_MODE: 'new' }) === 0);
+  const sb = smokeReg();
+  ok('app mở dữ liệu của B ở thư mục của B', sb.code === 0 && sb.json && sb.json.acc && path.resolve(sb.json.acc.dataDir) === path.resolve(dirB), JSON.stringify(sb).slice(0, 600));
+  const items = list();
+  ok('sổ có đủ hai công ty, mỗi công ty một thư mục, hai giấy phép đều dùng được', items.length === 2 && items.every((x) => x.license && x.license.ok) &&
+    path.resolve(items.find((x) => x.key === MST1).dir) === path.resolve(dirA) && path.resolve(items.find((x) => x.key === MST2).dir) === path.resolve(dirB), JSON.stringify(items));
+
+  // thư mục của công ty khác / đã có dữ liệu không được dùng cho công ty mới
+  const c3 = grant(c, prepare(c, 'c3.json'), ['--ten', 'Cong ty C', '--mst', '0300000003']);
+  ok('không dùng thư mục dữ liệu của A cho công ty C', acceptReg(c3, { VCCOST_QA_NEWDIR: dirA, VCCOST_QA_MODE: 'new' }) !== 0);
+  ok('giấy phép đang dùng không đổi sau khi từ chối', check(c).company && check(c).company.ma_so_thue === MST2, JSON.stringify(check(c)));
+
+  // chuyển về A bằng giấy phép đã lưu (không cần HAK cấp lại), mở lại thấy dữ liệu của A
+  ok('chuyển sang công ty A bằng giấy phép đã lưu', app(c, ['--qa-switch', MST1], reg).status === 0, JSON.stringify(qa(c)));
+  ok('giấy phép đang dùng là của A, dữ liệu A trong sổ', check(c).company && check(c).company.ma_so_thue === MST1 && list().some((x) => x.key === MST1 && x.active), JSON.stringify(list()));
+  ok('chuyển sang công ty chưa có giấy phép đã lưu bị từ chối', app(c, ['--qa-switch', '0900000009'], reg).status !== 0);
+});
+
 console.log(`\n${failed ? 'KHÔNG ĐẠT' : 'ĐẠT'}: ${n} nhóm ca, ${failed} lỗi`);
 fs.rmSync(root, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

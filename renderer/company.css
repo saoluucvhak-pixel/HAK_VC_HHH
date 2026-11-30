@@ -1,0 +1,19 @@
+.co-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.co-item { border: 1px solid #8d8b84; border-radius: 8px; background: #fff; }
+.co-item label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 0; font-weight: 400; cursor: pointer; }
+.co-item input { margin-top: 4px; }
+.co-item.off { opacity: .6; }
+.co-item:has(input:checked) { border-color: #1c1b19; box-shadow: 0 0 0 2px #1c1b19 inset; }
+.co-item:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.co-name { font-weight: 700; }
+.co-meta { color: #5b5a55; font-size: 12px; word-break: break-all; }
+.co-warn { color: #8a1c1c; font-size: 12px; font-weight: 600; }
+.co-box { border: 1px solid #8d8b84; border-radius: 8px; background: #fff; padding: 10px 12px; margin: 8px 0; }
+.co-box dt { color: #5b5a55; font-size: 12px; margin-top: 6px; }
+.co-box dd { margin: 0; font-weight: 600; word-break: break-word; }
+.co-note { background: #fdf3d7; border: 1px solid #c9a227; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.dir-row { display: flex; gap: 8px; align-items: center; }
+.dir-row input { flex: 1; min-width: 0; padding: 8px; border: 1px solid #8d8b84; border-radius: 6px; font: 12px/1.4 "IBM Plex Mono", ui-monospace, monospace; }
+.dir-row input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.dir-row .btn { margin-top: 0; white-space: nowrap; }
+.foot { display: flex; gap: 8px; justify-content: flex-end; }

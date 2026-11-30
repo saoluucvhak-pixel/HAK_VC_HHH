@@ -26,7 +26,15 @@ let rt = null;
 let win = null;
 
 const loc = require('../src/utils/storageLocation');
-const where = () => loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') });
+const { CompanyRegistry } = require('../src/licensing/registry');
+const { readDataIdentity, startupDecision, mstCore } = require('../src/licensing/binding');
+let registry = null;     // sổ công ty (mỗi công ty một thư mục dữ liệu + một giấy phép); tạo khi app sẵn sàng
+let companyDir = null;   // thư mục dữ liệu của công ty đang mở (theo giấy phép), null = chưa chọn / dùng cách cũ
+const where = () => {
+  const base = loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') });
+  if (companyDir && base.source !== 'ENV') return { ...base, dir: companyDir, source: 'COMPANY', missing: !fs.existsSync(companyDir) };
+  return base;
+};
 
 function createWindow() {
   win = new BrowserWindow({
@@ -205,10 +213,61 @@ function runSmoke() {
   win.webContents.once('did-fail-load', (_e, code, desc) => finish(false, { error: `did-fail-load ${code} ${desc}` }));
 }
 
+/**
+ * Xác định công ty đang mở và thư mục dữ liệu của nó (sổ công ty). Trả false nếu người dùng thoát.
+ *  1. Dữ liệu có sẵn đã gắn MST nhưng chưa có trong sổ (bản cũ) → ghi vào sổ.
+ *  2. Sổ có từ 2 công ty → hỏi mở công ty nào (chuyển giấy phép đã lưu của công ty đó); có nút thêm công ty/cấp lại giấy phép.
+ *  3. Công ty của giấy phép chưa có thư mục: dùng thư mục hiện tại nếu chưa thuộc công ty khác, ngược lại mở màn "Tạo dữ liệu mới".
+ */
+async function chooseCompany(gate, { pickCompany, askNewDir, interactive }) {
+  const dbOf = (d) => path.join(d, 'data', 'app.db');
+  { const w0 = where(); const id = readDataIdentity(dbOf(w0.dir));
+    if (id.binding && !registry.get(id.binding.mst) && !registry.ownerOf(w0.dir)) { try { registry.upsert({ mst: id.binding.mst, ten: id.binding.ten, dir: w0.dir }); } catch { /* sổ là phần phụ */ } } }
+  gate.sync();
+  while (interactive) {
+    const items = gate.companies();
+    if (items.length < 2) break;
+    const pick = await pickCompany({ items });
+    if (!pick) return false;
+    if (pick.add) { await gate.addCompany(); continue; }
+    const cur = gate.company();
+    if (!cur || mstCore(cur.ma_so_thue) !== pick.key) {
+      const r = gate.switchTo(pick.key);
+      if (!r.ok) { dialog.showErrorBox('VC Cost', r.error); continue; }
+    }
+    break;
+  }
+  const c = gate.company();
+  if (!c) return false;
+  let dir = registry.dirFor(c.ma_so_thue);
+  if (!dir) {
+    const w = where(); const dec = startupDecision(readDataIdentity(dbOf(w.dir)), c);
+    if (dec.action === 'conflict') {   // thư mục hiện tại là của công ty khác: tạo dữ liệu mới theo giấy phép, KHÔNG đổi tên/xóa dữ liệu cũ
+      const { validateNewDir, suggestDir, hasData } = require('../src/licensing/registry');
+      if (process.env.VCCOST_SMOKE) { smokeFinish(false, { companyMismatch: true, error: dec.message }); return false; }
+      dir = await askNewDir({ parent: null, company: c, reason: 'mismatch', message: dec.message, suggested: suggestDir(w.defaultDir, c.ma_so_thue),
+        validate: (d) => validateNewDir(d, registry, hasData(w.dir) ? [w.dir] : []) });
+      if (!dir) return false;
+    } else dir = w.dir;
+    registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir });
+  }
+  registry.touch(c.ma_so_thue);
+  companyDir = dir;
+  return true;
+}
+
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
-  const gate = require('./license-gate').create(app, { getDataDbFile: () => path.join(where().dir, 'data', 'app.db') });
+  // Bản kiểm thử có thể đặt riêng thư mục sổ công ty (VCCOST_REGISTRY_DIR); bản phát hành luôn dùng thư mục cố định của app.
+  const qaBuild = require('../src/licensing').loadPolicy().qa;
+  registry = new CompanyRegistry((qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') }).bootstrapDir);
+  const { askNewDir, pickCompany } = require('./company-window');
+  const gate = require('./license-gate').create(app, {
+    getDataDbFile: () => path.join(where().dir, 'data', 'app.db'),
+    registry, askNewDir,
+    getPaths: () => { const x = where(); return { dir: x.dir, defaultDir: x.defaultDir, source: x.source }; },
+  });
   const argv = process.argv.slice(1);
   let qa = gate.qaCommand(argv);
   if (qa === null) qa = await gate.qaCommandAsync(argv);   // lệnh kiểm thử cần CSDL (chỉ bản có khóa thử)
@@ -218,7 +277,21 @@ app.whenReady().then(async () => {
     const lc = gate.check();   // smoke không có đường vòng: phải có giấy phép hợp lệ như người dùng thật
     if (!lc.ok) return smokeFinish(false, { licenseRequired: true, error: lc.reason });
   } else if (!(await gate.ensure())) return app.exit(0);
+  // ---- Chọn dữ liệu của công ty nào (sổ công ty). Biến môi trường VCCOST_DATA_DIR cố định thư mục → bỏ qua bước này.
+  if (where().source !== 'ENV') {
+    const chosen = await chooseCompany(gate, { pickCompany, askNewDir, interactive: !process.env.VCCOST_SMOKE });
+    if (!chosen) return app.exit(0);
+  }
   const w = where();
+  if (w.missing && w.source === 'COMPANY') {
+    // Thư mục dữ liệu của công ty (đã ghi trong sổ) không còn: không tạo dữ liệu trắng — cho tìm lại thư mục
+    const r = dialog.showMessageBoxSync({ type: 'error', title: 'VC Cost', message: `Không tìm thấy thư mục dữ liệu của công ty:\n${w.dir}`, detail: 'Cắm lại ổ đĩa/USB rồi mở lại, hoặc chọn thư mục mới đang chứa dữ liệu công ty này (có data/app.db).', buttons: ['Thoát', 'Tìm lại thư mục…'], defaultId: 0, cancelId: 0 });
+    if (r === 0) return app.quit();
+    const pick = dialog.showOpenDialogSync({ title: 'Chọn thư mục chứa dữ liệu công ty', properties: ['openDirectory'] });
+    if (!pick || !pick[0] || !loc.hasData(pick[0])) { dialog.showErrorBox('VC Cost', 'Thư mục này không chứa dữ liệu VC Cost (thiếu data/app.db).'); return app.exit(1); }
+    try { const c = gate.company(); registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir: pick[0] }); } catch (e) { dialog.showErrorBox('VC Cost', e.message); return app.exit(1); }
+    return relaunch();
+  }
   if (w.missing) {
     // Thư mục đã chọn không còn (rút USB…): không tạo CSDL trắng — hỏi người dùng
     const r = dialog.showMessageBoxSync({ type: 'error', title: 'VC Cost', message: `Không tìm thấy thư mục dữ liệu:\n${w.dir}`, detail: 'Cắm lại ổ đĩa/USB rồi mở lại, hoặc quay về thư mục mặc định (dữ liệu trong thư mục cũ vẫn được giữ nguyên).',
@@ -280,7 +353,8 @@ app.whenReady().then(async () => {
     let closed = false;
     try {
       if (m === 'COPY') { rt.backup.backupNow('MANUAL', 'Trước khi đổi thư mục lưu trữ'); rt.close(); closed = true; loc.copyData(w.dir, target_); }
-      loc.writeCustom(w.bootstrapDir, target === null ? null : path.resolve(target_));
+      if (w.source === 'COMPANY') { const c = gate.company(); registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir: path.resolve(target_) }); }   // thư mục của RIÊNG công ty này
+      else loc.writeCustom(w.bootstrapDir, target === null ? null : path.resolve(target_));
     } catch (e) { if (closed) setTimeout(relaunch, 800); /* DB đã đóng → mở lại app, vẫn dùng thư mục cũ */ return { ok: false, error: e.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') }; }
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
