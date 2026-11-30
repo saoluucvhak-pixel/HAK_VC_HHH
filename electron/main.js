@@ -210,7 +210,8 @@ app.whenReady().then(async () => {
   // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
   const gate = require('./license-gate').create(app, { getDataDbFile: () => path.join(where().dir, 'data', 'app.db') });
   const argv = process.argv.slice(1);
-  const qa = gate.qaCommand(argv);
+  let qa = gate.qaCommand(argv);
+  if (qa === null) qa = await gate.qaCommandAsync(argv);   // lệnh kiểm thử cần CSDL (chỉ bản có khóa thử)
   if (qa !== null) return app.exit(qa);
   if (argv.includes('--enroll-install')) return app.exit(await gate.enrollInstall(((argv.find((a) => a.startsWith('--mode=')) || '').slice(7)) === 'new' ? 'new' : 'update'));   // do bộ cài Setup gọi (--mode=new|update), không mở app
   if (process.env.VCCOST_SMOKE) {

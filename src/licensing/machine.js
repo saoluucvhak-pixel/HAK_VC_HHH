@@ -46,11 +46,18 @@ function macIds() {
   return { machine: normalize(m && m[1]), serial: normalize(s && s[1]) || '' };
 }
 
-function fingerprint(read = null) {
-  const ids = read ? read() : process.platform === 'win32' ? windowsIds() : process.platform === 'darwin' ? macIds() : linuxIds();
-  if (!ids.machine) throw new Error('Không đọc được định danh của hệ điều hành trên máy này.');
-  const hash = crypto.createHash('sha256').update(`hak-device-v1\n${ids.machine}\n${ids.serial}`, 'utf8').digest();
+/** Đọc định danh hệ điều hành + serial phần cứng của máy này: { machine, serial } (serial '' nếu không đọc được). */
+function readIds() {
+  return process.platform === 'win32' ? windowsIds() : process.platform === 'darwin' ? macIds() : linuxIds();
+}
+
+/** Mã máy 16 byte (Base64URL) từ { machine, serial }. */
+function fromIds(ids) {
+  if (!ids || !ids.machine) throw new Error('Không đọc được định danh của hệ điều hành trên máy này.');
+  const hash = crypto.createHash('sha256').update(`hak-device-v1\n${ids.machine}\n${ids.serial || ''}`, 'utf8').digest();
   return encode(hash.subarray(0, 16));
 }
 
-module.exports = { fingerprint, normalize };
+function fingerprint(read = null) { return fromIds(read ? read() : readIds()); }
+
+module.exports = { fingerprint, normalize, readIds, fromIds };

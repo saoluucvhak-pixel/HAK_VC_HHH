@@ -21,12 +21,13 @@ function fresh() {
 }
 const app = (c, args, extra = {}) => spawnSync(exe, args, { env: { ...c.env, ...extra }, timeout: 180000, windowsHide: true });
 // Mỗi lần smoke dùng thư mục dữ liệu riêng: smoke tự chốt/khôi phục phiếu nên không chạy lại được trên dữ liệu đã dùng; giấy phép (khác thư mục) vẫn giữ nguyên.
+// sameData = true: dùng đúng thư mục dữ liệu của ca (để kiểm ràng buộc MST của dữ liệu)
 let smokeRuns = 0;
-const smoke = (c) => { const out = path.join(c.dir, 'smoke.json'); const r = app(c, [], { VCCOST_SMOKE: '1', VCCOST_SMOKE_OUT: out, VCCOST_DATA_DIR: path.join(c.dir, 'data-' + (++smokeRuns)) }); let j = null; try { j = JSON.parse(fs.readFileSync(out, 'utf8')); } catch { /* không có */ } return { code: r.status, json: j }; };
+const smoke = (c, sameData = false) => { const out = path.join(c.dir, 'smoke.json'); const r = app(c, [], { VCCOST_SMOKE: '1', VCCOST_SMOKE_OUT: out, VCCOST_DATA_DIR: sameData ? c.env.VCCOST_DATA_DIR : path.join(c.dir, 'data-' + (++smokeRuns)) }); let j = null; try { j = JSON.parse(fs.readFileSync(out, 'utf8')); } catch { /* không có */ } return { code: r.status, json: j }; };
 const prepare = (c, name = 'device.json') => { const f = path.join(c.dir, name); const r = app(c, ['--qa-prepare', f]); if (r.status !== 0) throw new Error('--qa-prepare lỗi ' + r.status); return f; };
 const issue = (c, req, out, more = []) => { const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'qa-license.js'), 'issue', '--key', keyFile, '--request', '@' + req, '--out', out, ...more], { encoding: 'utf8' }); if (r.status !== 0) throw new Error('issue lỗi: ' + r.stderr); return { setup: path.join(out, 'HAK-CaiDat.haksetup'), response: path.join(out, 'phan-hoi.txt') }; };
-const accept = (c, g) => {
-  const r = app(c, ['--qa-accept', g.setup, g.response]);
+const accept = (c, g, mode) => {
+  const r = app(c, ['--qa-accept', g.setup, g.response], mode ? { VCCOST_QA_MODE: mode } : {});
   if (r.status !== 0) { let d = '(không có qa.json)'; try { d = fs.readFileSync(c.env.VCCOST_QA_OUT, 'utf8'); } catch { /* không có */ } console.log(`   [chẩn đoán] --qa-accept exit ${r.status}: ${d} ${r.stderr ? String(r.stderr).slice(0, 300) : ''}`); }
   return r.status;
 };
@@ -72,6 +73,52 @@ run('6. Chữ ký hoặc file bị sửa', () => {
   ok('đối chứng: bản chưa sửa nạp được', accept(c, g) === 0);
   flip(path.join(c.env.VCCOST_LICENSE_DIR, 'license.haklic'));
   const s = smoke(c); ok('file giấy phép đã lưu bị sửa → khóa', s.code !== 0 && s.json && s.json.licenseRequired === true, JSON.stringify(s));
+});
+
+// ---- cấp lại / Cài mới / phục hồi mật khẩu với đối chiếu MST (CSDL thật, giấy phép thật trên VC Cost.exe)
+const MST1 = '0300000001'; const MST2 = '0300000002';
+const qa = (c) => { try { return JSON.parse(fs.readFileSync(c.env.VCCOST_QA_OUT, 'utf8')); } catch { return {}; } };
+const check = (c) => { const r = app(c, ['--qa-check']); return { code: r.status, ...qa(c) }; };
+let outN = 0;
+const grant = (c, req, more = []) => issue(c, req, path.join(c.dir, 'cap' + (++outN)), more);
+const activate = (c, ten, mst) => accept(c, grant(c, prepare(c, 'kh' + (++outN) + '.json'), ['--ten', ten, '--mst', mst]));
+const recover = (c, mst, user, pw) => {
+  const dev = path.join(c.dir, 'rec' + (++outN) + '.json'); const st = app(c, ['--qa-recover-start', dev]);
+  if (st.status !== 0) { console.log('   [chẩn đoán] --qa-recover-start exit ' + st.status + ' ' + JSON.stringify(qa(c))); return 99; }
+  const g = grant(c, dev, ['--ten', 'Cong ty A', '--mst', mst]); const r = app(c, ['--qa-recover-apply', g.setup, g.response, user, pw]);
+  if (r.status !== 0) console.log('   [chẩn đoán] --qa-recover-apply exit ' + r.status + ' ' + JSON.stringify(qa(c)));
+  return r.status;
+};
+run('8. Cấp lại giấy phép: cùng MST đổi được thông tin pháp lý, khác MST bị từ chối và giữ giấy phép cũ', () => {
+  const c = fresh();
+  ok('kích hoạt công ty A', activate(c, 'Cong ty A', MST1) === 0);
+  ok('bật tài khoản (gắn MST của A vào dữ liệu)', app(c, ['--qa-auth-enable', 'admin', 'matkhau-cu-123']).status === 0, JSON.stringify(qa(c)));
+  const other = accept(c, grant(c, prepare(c, 'a.json'), ['--ten', 'Cong ty B', '--mst', MST2]));
+  ok('cấp lại bằng công ty KHÁC MST bị từ chối', other !== 0); ok('lý do là MST', qa(c).code === 'MST', JSON.stringify(qa(c)));
+  ok('giấy phép cũ (công ty A) còn nguyên', check(c).company && check(c).company.ten === 'Cong ty A', JSON.stringify(check(c)));
+  ok('cấp lại bằng CÙNG MST được', accept(c, grant(c, prepare(c, 'b.json'), ['--ten', 'Cong ty A doi ten', '--mst', MST1])) === 0);
+  ok('thông tin pháp lý đổi theo giấy phép mới', check(c).company && check(c).company.ten === 'Cong ty A doi ten', JSON.stringify(check(c)));
+  ok('app vẫn mở được sau khi cấp lại', (() => { const s = smoke(c); return s.code === 0 && s.json && s.json.ok === true; })());
+});
+run('9. Phục hồi mật khẩu quản trị bằng giấy phép: cùng MST được, khác MST bị từ chối', () => {
+  const c = fresh();
+  ok('kích hoạt công ty A', activate(c, 'Cong ty A', MST1) === 0);
+  ok('bật tài khoản', app(c, ['--qa-auth-enable', 'admin', 'matkhau-cu-123']).status === 0, JSON.stringify(qa(c)));
+  ok('phục hồi bằng giấy phép KHÁC MST bị từ chối', recover(c, MST2, 'admin', 'matkhau-moi-456') !== 0);
+  ok('lý do là MST', qa(c).code === 'MST', JSON.stringify(qa(c)));
+  ok('mật khẩu cũ vẫn đăng nhập được', app(c, ['--qa-login', 'admin', 'matkhau-cu-123']).status === 0);
+  ok('phục hồi bằng giấy phép CÙNG MST được', recover(c, MST1, 'admin', 'matkhau-moi-456') === 0);
+  ok('đăng nhập bằng mật khẩu mới', app(c, ['--qa-login', 'admin', 'matkhau-moi-456']).status === 0, JSON.stringify(qa(c)));
+  ok('mật khẩu cũ không còn', app(c, ['--qa-login', 'admin', 'matkhau-cu-123']).status !== 0);
+});
+run('10. Cài mới bằng giấy phép công ty khác: nhận giấy phép nhưng không trộn dữ liệu cũ', () => {
+  const c = fresh();
+  ok('kích hoạt công ty A', activate(c, 'Cong ty A', MST1) === 0);
+  ok('mở app lần đầu (gắn dữ liệu với MST của A)', (() => { const s = smoke(c, true); return s.code === 0 && s.json && s.json.ok === true; })());
+  ok('Cài mới bằng công ty B (khác MST) được nhận', accept(c, grant(c, prepare(c, 'n.json'), ['--ten', 'Cong ty B', '--mst', MST2]), 'new') === 0);
+  ok('giấy phép là của công ty B', check(c).company && check(c).company.ma_so_thue === MST2, JSON.stringify(check(c)));
+  const s = smoke(c, true);
+  ok('mở lại cùng thư mục dữ liệu bị chặn vì dữ liệu thuộc MST khác', s.code !== 0 && s.json && s.json.companyMismatch === true, JSON.stringify(s));
 });
 
 console.log(`\n${failed ? 'KHÔNG ĐẠT' : 'ĐẠT'}: ${n} nhóm ca, ${failed} lỗi`);

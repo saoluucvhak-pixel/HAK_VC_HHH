@@ -12,21 +12,41 @@ const machineId = require('./machine');
 const { parseCompany } = require('./company');
 
 const MAX_STORED_BYTES = protocol.MAX_FILE_BYTES * 2;
+const CLOCK_SKEW = 36 * 3600;     // đồng hồ lùi quá 36 giờ so với lần kiểm tra trước = nghi chỉnh lùi giờ để kéo dài giấy phép
+const CLOCK_WRITE_EVERY = 3600;   // chỉ ghi lại mốc giờ khi đã qua ít nhất 1 giờ (tránh ghi/DPAPI mỗi lần mở)
 
 class LicenseGuard {
-  constructor({ file, protector, publicKey, machine = () => machineId.fingerprint(), now = () => Math.floor(Date.now() / 1000), product = protocol.PRODUCT }) {
+  constructor({ file, protector, publicKey, machine = () => machineId.fingerprint(), identity = null, now = () => Math.floor(Date.now() / 1000), product = protocol.PRODUCT }) {
     if (!file || !protector || !publicKey) throw new Error('LicenseGuard thiếu cấu hình');
-    Object.assign(this, { file, protector, publicKey, machineFn: machine, now, product });
+    Object.assign(this, { file, protector, publicKey, machineFn: machine, identity, now, product });
     this.verified = null;
+  }
+
+  /** Mã máy hiện tại (+ định danh gốc nếu có `identity`, để dung sai khi không đọc được serial). */
+  _machine() {
+    if (this.identity) { const ids = this.identity(); return { fp: machineId.fromIds(ids), ids }; }
+    return { fp: this.machineFn(), ids: null };
   }
 
   /** Đọc + kiểm tra giấy phép đã lưu. Không ném lỗi: { ok, reason, expiresAt }. */
   check() {
     try {
       const stored = this._read();
-      const opened = protocol.openSetup(Buffer.from(stored.authorization, 'base64'), this.publicKey, stored.session, this.machineFn(), { product: this.product, now: this.now() });
+      const now = this.now();
+      const last = Number.isFinite(stored.lastSeen) ? stored.lastSeen : 0;
+      if (last && now < last - CLOCK_SKEW) throw new protocol.LicenseError('Đồng hồ máy đang chậm hơn lần dùng trước. Hãy chỉnh lại đúng ngày giờ rồi mở lại VC Cost.', 'CLOCK');
+      const { fp, ids } = this._machine();
+      const open = (machine) => protocol.openSetup(Buffer.from(stored.authorization, 'base64'), this.publicKey, stored.session, machine, { product: this.product, now });
+      let opened;
+      try { opened = open(fp); } catch (e) {
+        // Lần này không đọc được serial phần cứng (PowerShell chậm/lỗi) nhưng MachineGuid vẫn đúng: dùng serial đã lưu lúc kích hoạt.
+        // Không nới ràng buộc máy: MachineGuid vẫn phải trùng, và serial đọc được mà khác thì vẫn bị từ chối.
+        if (!(e && e.code === 'DEVICE' && ids && stored.ids && ids.machine === stored.ids.machine && !ids.serial && stored.ids.serial)) throw e;
+        opened = open(machineId.fromIds({ machine: ids.machine, serial: stored.ids.serial }));
+      }
       const company = parseCompany(opened.config);   // giấy phép phải mang thông tin công ty do HAK cấp
       this.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
+      if (now - last > CLOCK_WRITE_EVERY) { try { this._write({ ...stored, lastSeen: now }); } catch { /* ghi mốc giờ là best-effort */ } }
       return { ok: true, expiresAt: opened.expiresAt, company };
     } catch (e) {
       this.verified = null;
@@ -50,13 +70,14 @@ class LicenseGuard {
 
   /** Phiên yêu cầu mới (nonce + X25519 mới) gắn với mã máy tính lại ngay lúc này. */
   newEnrollment() {
-    const machine = this.machineFn();
-    return this.enrollmentFrom(protocol.newSession(machine, this.product), machine);
+    const { fp, ids } = this._machine();
+    return this.enrollmentFrom(protocol.newSession(fp, this.product), fp, ids);
   }
 
   /** Dựng lại thao tác kích hoạt từ một phiên đã có (chỉ dùng cho kiểm thử tự động giữa các tiến trình). */
-  enrollmentFrom(session, machine = this.machineFn()) {
+  enrollmentFrom(session, machine, ids) {
     const self = this;
+    if (machine === undefined) ({ fp: machine, ids } = this._machine());
     return {
       wire: session.wire,
       session,
@@ -69,7 +90,7 @@ class LicenseGuard {
       accept(fileBytes) {
         const opened = protocol.openSetup(fileBytes, self.publicKey, session, machine, { product: self.product, now: self.now() });
         const company = parseCompany(opened.config);   // thiếu thông tin công ty → không lưu, giấy phép đang dùng giữ nguyên
-        self._write({ v: 1, session, authorization: Buffer.from(fileBytes).toString('base64') });
+        self._write({ v: 1, session, authorization: Buffer.from(fileBytes).toString('base64'), ids: ids || undefined, lastSeen: self.now() });
         self.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
         return { expiresAt: opened.expiresAt, company };
       },

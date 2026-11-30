@@ -17,6 +17,8 @@ function licenseDir(app, policy) {
   return path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'HAK', 'VCCost');
 }
 
+const ASYNC_QA = ['--qa-auth-enable', '--qa-recover-start', '--qa-recover-apply', '--qa-login'];
+
 function osProtector() {
   // Windows: DPAPI CurrentUser trực tiếp (không phụ thuộc khóa Local State của Electron, xem src/licensing/dpapi.js).
   if (process.platform === 'win32') return require('../src/licensing/dpapi').dpapi();
@@ -31,8 +33,18 @@ function osProtector() {
 
 function create(app, { policyFile, getDataDbFile = () => null } = {}) {
   const policy = lic.loadPolicy(policyFile);
-  const guard = new lic.LicenseGuard({ file: path.join(licenseDir(app, policy), 'license.haklic'), protector: osProtector(), publicKey: policy.publicKey });
+  const guard = new lic.LicenseGuard({ file: path.join(licenseDir(app, policy), 'license.haklic'), protector: osProtector(), publicKey: policy.publicKey, identity: () => lic.readIds() });
   const pendingQa = guard.file + '.pending-qa';
+
+  /** Nạp giấy phép với đủ kiểm tra: chữ ký/yêu cầu/máy/hạn/giải mã, công ty đủ thông tin, và (trừ 'new') CÙNG MST với dữ liệu hiện có. Dùng chung cho cửa sổ kích hoạt và lệnh kiểm thử. */
+  function acceptWithChecks(enrollment, bytes, mode) {
+    const company = parseCompany(enrollment.verifyFile(bytes).config);
+    if (mode !== 'new') {
+      const chk = checkBinding(readBindingFile(getDataDbFile()), company);
+      if (!chk.ok) throw new lic.LicenseError(chk.message, chk.code);
+    }
+    return enrollment.accept(bytes);
+  }
 
   /**
    * mode: 'run' (khởi động, chưa/không còn giấy phép) | 'renew' (cập nhật khi đang dùng) | 'update' (Setup: cập nhật giữ dữ liệu) | 'new' (Setup: cài mới).
@@ -71,13 +83,7 @@ function create(app, { policyFile, getDataDbFile = () => null } = {}) {
         try {
           const size = fs.statSync(r.filePaths[0]).size;
           if (size <= 0 || size > lic.MAX_FILE_BYTES) throw new lic.LicenseError('File .haksetup không hợp lệ.');
-          const bytes = fs.readFileSync(r.filePaths[0]);
-          const company = parseCompany(enrollment.verifyFile(bytes).config);   // ký/yêu cầu/máy/hạn/giải mã + có công ty và MST hợp lệ
-          if (mode !== 'new') {                                                // cập nhật: phải CÙNG MST với dữ liệu hiện có
-            const chk = checkBinding(readBindingFile(getDataDbFile()), company);
-            if (!chk.ok) throw new lic.LicenseError(chk.message, chk.code);
-          }
-          enrollment.accept(bytes);
+          acceptWithChecks(enrollment, fs.readFileSync(r.filePaths[0]), mode);
         } catch (err) { return { ok: false, error: err instanceof lic.LicenseError ? err.message : 'Không nạp được file: ' + err.message }; }
         setTimeout(() => finish(true), 600);
         return { ok: true };
@@ -123,11 +129,54 @@ function create(app, { policyFile, getDataDbFile = () => null } = {}) {
     async enrollInstall(mode = 'update') { return (await activationWindow({ install: true, mode: mode === 'new' ? 'new' : 'update' })) && guard.check().ok ? 0 : 1; },
 
     /** Lệnh kiểm thử tự động (chỉ bản có policy.qa.json). Trả mã thoát, hoặc null nếu không phải lệnh kiểm thử. */
+    /** Lệnh kiểm thử cần mở CSDL (chỉ bản có policy.qa.json): bật tài khoản, phục hồi mật khẩu bằng giấy phép, đăng nhập. */
+    async qaCommandAsync(argv) {
+      const i = argv.findIndex((a) => ASYNC_QA.includes(a));
+      if (i < 0) return null;
+      if (!policy.qa) return 2;
+      const [cmd, ...args] = argv.slice(i);
+      const { createRuntime } = require('../src/runtime');
+      const { RecoveryFlow } = require('../src/licensing/recovery');
+      const dataDir = path.dirname(path.dirname(getDataDbFile()));
+      const pendingRec = guard.file + '.pending-qa-recover';
+      let rt = null;
+      try {
+        guard.check();   // giấy phép hiện hành (nếu có) cung cấp công ty cho ràng buộc MST của dữ liệu
+        rt = createRuntime({ dataDir, version: 'qa', licenseCompany: () => guard.company() });
+        await rt.ready;
+        const flow = () => new RecoveryFlow({ guard, auth: () => rt.app.auth, getBinding: () => rt.app.settings.get('company_binding') });
+        if (cmd === '--qa-auth-enable') {                 // <tài khoản> <mật khẩu>
+          const r = await rt.dispatch('auth.enable', { ten_dang_nhap: args[0], ho_ten: 'Quản trị QA', mat_khau: args[1] });
+          qaWrite(r.ok ? { ok: true } : { ok: false, error: r.error }); return r.ok ? 0 : 1;
+        }
+        if (cmd === '--qa-login') {                       // <tài khoản> <mật khẩu>
+          const r = await rt.dispatch('auth.login', { ten_dang_nhap: args[0], mat_khau: args[1] });
+          qaWrite({ ok: r.ok, error: r.error }); return r.ok ? 0 : 1;
+        }
+        if (cmd === '--qa-recover-start') {               // <ra.json>
+          const f = flow(); const r = f.start();
+          fs.writeFileSync(pendingRec, guard.protector.encrypt(Buffer.from(JSON.stringify(f.enrollment.session), 'utf8')));
+          fs.writeFileSync(args[0], JSON.stringify({ device: r.request })); return 0;
+        }
+        if (cmd === '--qa-recover-apply') {               // <file.haksetup> <phan-hoi.txt> <tài khoản> <mật khẩu mới>
+          const session = JSON.parse(guard.protector.decrypt(fs.readFileSync(pendingRec)).toString('utf8'));
+          fs.unlinkSync(pendingRec);
+          const f = flow(); f.enrollment = guard.enrollmentFrom(session); f.state = 'started';
+          f.verifyResponse(fs.readFileSync(args[1], 'utf8'));
+          f.importFile(fs.readFileSync(args[0]));
+          f.reset({ ten_dang_nhap: args[2], mat_khau: args[3], mat_khau_lai: args[3] });
+          qaWrite({ ok: true }); return 0;
+        }
+      } catch (e) { qaWrite({ ok: false, error: e.message, code: e.code }); return 1; } finally { try { rt && rt.close(); } catch { /* đã đóng */ } }
+      return 2;
+    },
+
     qaCommand(argv) {
       const i = argv.findIndex((a) => a.startsWith('--qa-'));
       if (i < 0) return null;
       if (!policy.qa) return 2;   // bản phát hành: từ chối
       const [cmd, ...args] = argv.slice(i);
+      if (ASYNC_QA.includes(cmd)) return null;   // chạy ở qaCommandAsync (cần CSDL)
       try {
         if (cmd === '--qa-prepare') {                        // --qa-prepare <ra.json>: tạo yêu cầu mới, giữ phiên đã bảo vệ trên máy
           const en = guard.newEnrollment();
@@ -141,7 +190,7 @@ function create(app, { policyFile, getDataDbFile = () => null } = {}) {
           fs.unlinkSync(pendingQa);
           const en = guard.enrollmentFrom(session);
           en.verifyResponse(fs.readFileSync(args[1], 'utf8'));
-          en.accept(fs.readFileSync(args[0]));
+          acceptWithChecks(en, fs.readFileSync(args[0]), process.env.VCCOST_QA_MODE === 'new' ? 'new' : 'update');
           return 0;
         }
         if (cmd === '--qa-check') { const r = guard.check(); qaWrite(r); return r.ok ? 0 : 1; }
