@@ -340,9 +340,9 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
           else afterAccept(company, null);
           return 0;
         }
-        if (cmd === '--qa-companies') { qaWrite({ ok: true, companies: registry ? api.companies() : [] }); return 0; }   // danh sách công ty + tình trạng giấy phép
+        if (cmd === '--qa-companies') { guard.check(); qaWrite({ ok: true, companies: registry ? api.companies() : [] }); return 0; }   // danh sách công ty + tình trạng giấy phép
         if (cmd === '--qa-switch') { const r = api.switchTo(args[0]); qaWrite({ ok: r.ok, error: r.error, company: r.company }); return r.ok ? 0 : 1; }
-        if (cmd === '--qa-forget') { const r = api.forget(args[0]); qaWrite({ ok: r.ok, error: r.error }); return r.ok ? 0 : 1; }
+        if (cmd === '--qa-forget') { guard.check(); const r = api.forget(args[0]); qaWrite({ ok: r.ok, error: r.error }); return r.ok ? 0 : 1; }
         if (cmd === '--qa-check') { const r = guard.check(); qaWrite(r); return r.ok ? 0 : 1; }
         if (cmd === '--qa-check-other-machine') {            // mô phỏng chép giấy phép sang máy khác
           const other = new lic.LicenseGuard({ file: guard.file, protector: guard.protector, publicKey: policy.publicKey, machine: () => lic.fingerprint(() => ({ machine: 'MAY-KHAC-QA', serial: 'QA' })) });
