@@ -1,3 +1,14 @@
+# VC Cost 0.10.0 — schema SQLite 10 (không đổi)
+
+- **Nhiều công ty trên một máy**: mỗi công ty (theo mã số thuế) có thư mục dữ liệu riêng và giấy phép HAK riêng. Đường dẫn dữ liệu được ghi nhớ khi kích hoạt giấy phép; giấy phép từng công ty được giữ riêng nên đổi công ty không cần HAK cấp lại.
+- **Mở app chọn công ty**: máy có từ 2 công ty thì hiện màn chọn (hạn giấy phép, thư mục dữ liệu). Trên từng dòng có **Cấp lại giấy phép…** (chỉ nhận giấy phép đúng công ty đó) và **Xóa khỏi danh sách** (không xóa dữ liệu).
+- **Giấy phép khác công ty của dữ liệu hiện có** (hoặc **Cài mới**): màn **Tạo dữ liệu mới** theo đúng thông tin giấy phép, chọn thư mục lưu và tích xác nhận đúng công ty. Dữ liệu cũ không bị đổi tên hay xóa.
+- Setup nhắc rõ bước chọn thư mục cài ứng dụng. Cài đặt → thư mục lưu trữ chỉ đổi thư mục của công ty đang mở.
+- Báo rõ khi không đọc được số serial phần cứng từ 3 lần liên tiếp (PowerShell/WMI bị chặn?) kèm cách xử lý.
+- Chống lùi đồng hồ (khóa nếu giờ máy lùi hơn 36 giờ so với lần dùng trước) và dung sai mã máy khi không đọc được serial.
+
+Xuất bản sao lưu ra ổ khác và đóng VC Cost trước khi chạy Setup. Bộ cài chưa ký số. Kiểm tra SHA-256 trước khi chạy.
+
 # VC Cost 0.9.0 — schema SQLite 10 (không đổi)
 
 - **Cấp phép offline HAK v4**: Setup và app yêu cầu kích hoạt bằng mã trả lời `HAKA4` và file `.haksetup` do HAK cấp (mã app `com.hakgroup.vccost`). Giấy phép được kiểm tra lại mỗi lần mở app và lưu bằng DPAPI của Windows. App chạy trực tiếp hoặc bản Portable cũng phải kích hoạt.
