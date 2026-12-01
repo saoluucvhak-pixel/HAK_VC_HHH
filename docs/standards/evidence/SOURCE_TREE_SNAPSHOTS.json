@@ -1,0 +1,1784 @@
+{
+  "status": "INVENTORY_ONLY",
+  "note": "Git tracked entries; not source review or test; refresh on acceptance SHA. No file contents included.",
+  "snapshots": [
+    {
+      "ref": "main",
+      "sha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+      "treeSha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+      "entries": [
+        {
+          "path": ".gitattributes",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c57a33177624751224a628cc7d2131088a847904",
+          "size": 119
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "746315f41b87908fd5782d169b36b85cd4a1e173",
+          "size": 658
+        },
+        {
+          "path": ".github/workflows/release.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0753d7f10f5e3185d68c1c43ab4263dc4f6884f6",
+          "size": 5104
+        },
+        {
+          "path": ".github/workflows/windows.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fc1407598efba314f88bcaeeee5e639ce0b383e8",
+          "size": 8071
+        },
+        {
+          "path": ".gitignore",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c5688e08799d5f220cf9af24edf05cd947d7b226",
+          "size": 98
+        },
+        {
+          "path": "BAO_CAO_DANH_GIA_VA_HUONG_XU_LY_HAK_VC_HHH.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "43aa54ffb02c8f78eb38bcf43ddde3a1712d7a51",
+          "size": 16091
+        },
+        {
+          "path": "CHANGELOG.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cd3e81cf08e046af692c324fe6df829c890e2b7f",
+          "size": 63307
+        },
+        {
+          "path": "MASTER_PROMPT.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "27c89073974d626c59318cb00178075584c7498b",
+          "size": 24934
+        },
+        {
+          "path": "PROMPT_SUA_LOI_VA_NANG_CAP.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dc6b33a351d2a895182515d655908126a63d1657",
+          "size": 8537
+        },
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "92cd3a39920d8f8bb0639d9c1fcccaa3ce36535c",
+          "size": 8860
+        },
+        {
+          "path": "data/Mau_Bang_Ke_Doi_Tac.xlsx",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "04c3a831c8ea7ef9f59121c41ad00d91e2bcbb32",
+          "size": 7373
+        },
+        {
+          "path": "data/seed/Tong-hop-chi-phi-VC-V47.xlsx",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fba243d0486c7bb4164bb4dc58dca30c7fdf28cd",
+          "size": 227695
+        },
+        {
+          "path": "data/seed/sample-v47.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "74de3f49742eeeffd91363629c9779c54f6a5249",
+          "size": 8125
+        },
+        {
+          "path": "docs/BUSINESS_RULES.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8dd68a6ab355f8884ca15b52e02268396b146779",
+          "size": 9357
+        },
+        {
+          "path": "docs/CAP_PHEP_HAK_V4.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9a11e6d41462f551ae9e6dfd26b80bb70c13bc66",
+          "size": 21273
+        },
+        {
+          "path": "docs/DATABASE_SCHEMA.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a1e8dadaebc3207642b255b78033f14e2bd55ed",
+          "size": 4310
+        },
+        {
+          "path": "docs/EXCEL_VS_APP_VALIDATION.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dcb4d57da4a82142e07a9fb327b82a2174b624e3",
+          "size": 7944
+        },
+        {
+          "path": "docs/IMPORT_SPEC.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2832855686f08729339d729f2291f866727ef5a5",
+          "size": 4858
+        },
+        {
+          "path": "docs/KY_SO_BO_CAI.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e08d7b0e679527dc8b9b58ced3098a3eea761536",
+          "size": 1690
+        },
+        {
+          "path": "docs/MO_HINH_DU_LIEU.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3ba21fd0f50cb619e5d509d7bb253ed33d4f43f1",
+          "size": 6123
+        },
+        {
+          "path": "docs/NGHIEM_THU_0.7.0.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2628dd9b174926b7d17119dd42167a6d070f7b3d",
+          "size": 10960
+        },
+        {
+          "path": "docs/NGHIEM_THU_0.8.0.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d10638a847c17f16dbc3c49562aae3c9d3fa242e",
+          "size": 13060
+        },
+        {
+          "path": "docs/NGHIEM_THU_0.8.10.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "61b918ac855588608613bffef7718176273ca69e",
+          "size": 5779
+        },
+        {
+          "path": "docs/NGHIEM_THU_0.8.2.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "34e3ca72353b63b874aef75e7510a725e852de6b",
+          "size": 14104
+        },
+        {
+          "path": "docs/NGHIEM_THU_0.8.3.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a8f1588816f18ad911634b1d64533b2d73a24144",
+          "size": 9310
+        },
+        {
+          "path": "docs/NGHIEM_THU_0.8.4.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8d188de02afeb0c14de6d3432278aec87119f00a",
+          "size": 4473
+        },
+        {
+          "path": "docs/PHAN_TICH_THIET_KE_A-H.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "67ada91d23764739fa7ef504c55295653bf1b0cc",
+          "size": 24588
+        },
+        {
+          "path": "docs/PRICE_ENGINE_SPEC.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a2d0ec7bd36fe2a1c464a7ede0c5bc28ea6c7ec",
+          "size": 3349
+        },
+        {
+          "path": "docs/PROJECT_SPEC.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "506628dfaeac81a079515b2120e7c2289e687cf0",
+          "size": 1546
+        },
+        {
+          "path": "docs/RECONCILIATION_SPEC.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "00c81205145dfed20d9b56ae0eb6243dce41b611",
+          "size": 2796
+        },
+        {
+          "path": "docs/RELEASE_NOTES.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "aa65c955c6a325ac8947e175ac32a5c8edab2510",
+          "size": 17555
+        },
+        {
+          "path": "docs/TEST_PLAN.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a70fafb2745a4e3caec2964fe024af0329a8d5bc",
+          "size": 5739
+        },
+        {
+          "path": "docs/TODO_ROADMAP.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9a983b0fa28fe32d13187305609eb8ba20e22c70",
+          "size": 3219
+        },
+        {
+          "path": "docs/UI_SPEC.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b65f59c4bbb3aee7b82ac4ff236c4c5054d41ba6",
+          "size": 8048
+        },
+        {
+          "path": "docs/hak-capphep/HAK-CapPhep-MoiApp.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da865d49af5b15317a54085ee6e6d20f40f929b1",
+          "size": 30079
+        },
+        {
+          "path": "electron/company-preload.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8e06d3d4dce27b802c8da0857fec199dec1d2d00",
+          "size": 435
+        },
+        {
+          "path": "electron/company-window.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8d22299745c17a3b8d1ba787e66ec7e90d001fee",
+          "size": 5595
+        },
+        {
+          "path": "electron/license-gate.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "927d8ee415e6e4f1d4e85b2fe12b1f6060b33a12",
+          "size": 23524
+        },
+        {
+          "path": "electron/license-preload.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8b562ea073c448b8c184418978c1f794551dd78d",
+          "size": 401
+        },
+        {
+          "path": "electron/main.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "434e08557afead86f38c6d2ec5cffef37e2a448e",
+          "size": 30872
+        },
+        {
+          "path": "electron/preload.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bdac96d1b68ba9939857b28077d1e7c29b9841b2",
+          "size": 1160
+        },
+        {
+          "path": "electron/recovery-ipc.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d53b5ab95adbaf5ebd79b0e53f18bbd97583b98e",
+          "size": 2259
+        },
+        {
+          "path": "electron/save-filters.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1d58df81a08a4518f516ce45173cbe7e09fb5e17",
+          "size": 648
+        },
+        {
+          "path": "installer/installer.nsh",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e76e38319855d535226f59679944d26f2e85f69c",
+          "size": 2685
+        },
+        {
+          "path": "installer/make-setup.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a6e6bf7bca1a6cfbe3356a25df27e1745a17fe5",
+          "size": 5329
+        },
+        {
+          "path": "package-lock.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "431c63a3599986665de348f0781f5c4e61b10785",
+          "size": 200635
+        },
+        {
+          "path": "package.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "00017e9962038f47682a8abb8c5badbdd7761b6e",
+          "size": 3591
+        },
+        {
+          "path": "renderer/activation.css",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39cddc15b54907fb9920ea533a05e455367dd7e9",
+          "size": 1114
+        },
+        {
+          "path": "renderer/activation.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "51e5d604ae0616636f8bd1d0ef38868dc17ed3c5",
+          "size": 1717
+        },
+        {
+          "path": "renderer/activation.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "49baa8dc1dc06d7f82b3f0fcf03adca25a638556",
+          "size": 2748
+        },
+        {
+          "path": "renderer/app.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9657bc15ef407a5e1dd4c6a64c87b3db0008d03c",
+          "size": 36693
+        },
+        {
+          "path": "renderer/boot.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7a38af3f4ba2a2d7a8eaf942675f58cb59878112",
+          "size": 13
+        },
+        {
+          "path": "renderer/company.css",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "760f52c7ea8bb7d87df7165e5008b775667bee25",
+          "size": 1786
+        },
+        {
+          "path": "renderer/company.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5995010d4a575694ceb2159da1e86ac775d03680",
+          "size": 687
+        },
+        {
+          "path": "renderer/company.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "756fdbaeeadb409873033fe388ccc6cfa6a90ee2",
+          "size": 7239
+        },
+        {
+          "path": "renderer/filters.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "186c6f3cb4f84f05ea6ace8114bc129ddebc4fc5",
+          "size": 8034
+        },
+        {
+          "path": "renderer/fonts/LICENSE-BeVietnamPro.txt",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d28526e8c298bc0fdb1a885e9aec6a619d956a36",
+          "size": 6476
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-400-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14b6b603439ce99ac1a9d88c3aad0880fde4946e",
+          "size": 21168
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-500-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dcac95d8adaea018c4c8241f24cf640d780485d0",
+          "size": 21892
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-600-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4ee217b919910166e7d9029199c92c8f34f572a9",
+          "size": 22032
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-700-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "803d5a51b2f0adbd79e90c78890821424e95a189",
+          "size": 22152
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-ext-400-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c167704c6c92e2b272659639c16193920e01ebbb",
+          "size": 13056
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-ext-500-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cffe1d7c03daeab7f2d890ff66c7741c1061f03f",
+          "size": 13548
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-ext-600-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d7be7ab2be3d8045a58edfd2eddc355bb89981ba",
+          "size": 13608
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-latin-ext-700-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0f2e6d1cf966051aa6ffc3f617b991b8fe5d2d10",
+          "size": 13852
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-vietnamese-400-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "aa81449416d14fdecc92f30934d354cbccf926b8",
+          "size": 11532
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-vietnamese-500-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da4160a2acbc8b5cd0abd076093305e0219b6015",
+          "size": 12172
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-vietnamese-600-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fd834eb2e432618d96bdadd34f0e5f37fec5c493",
+          "size": 12176
+        },
+        {
+          "path": "renderer/fonts/be-vietnam-pro-vietnamese-700-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7c29589a218d8014b2c35fe29f29270e41d87791",
+          "size": 12468
+        },
+        {
+          "path": "renderer/fonts/ibm-plex-mono-latin-400-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0804aaff92260b5359330f63e05b9ac25ccabeee",
+          "size": 14708
+        },
+        {
+          "path": "renderer/fonts/ibm-plex-mono-latin-500-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "090f82f7ec7997047324e07650865305a099969a",
+          "size": 14888
+        },
+        {
+          "path": "renderer/fonts/manrope-latin-400-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7eaaa9586760977088706a11f8ffb6eda257be56",
+          "size": 14108
+        },
+        {
+          "path": "renderer/fonts/manrope-latin-600-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7cc09a3b3795fb158589fb2d332b022c6fbab0f5",
+          "size": 14172
+        },
+        {
+          "path": "renderer/fonts/manrope-latin-700-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "84f7af5467eeeb99fdfb08ff0c8c78b5c10bbf75",
+          "size": 14212
+        },
+        {
+          "path": "renderer/fonts/manrope-vietnamese-400-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3b2938e69c65f3454578d5fb22a0f78b97fd8306",
+          "size": 4464
+        },
+        {
+          "path": "renderer/fonts/manrope-vietnamese-600-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8714f1dcc4e39f3e5e05f8b9fd5e2fc0f9865d72",
+          "size": 4468
+        },
+        {
+          "path": "renderer/fonts/manrope-vietnamese-700-normal.woff2",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0d3691444e5139dcee795fa571d47cc8640097f8",
+          "size": 4552
+        },
+        {
+          "path": "renderer/index.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "42999fc0540bd95edee4d4ae55533be148dde5fc",
+          "size": 1475
+        },
+        {
+          "path": "renderer/styles.css",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2a64d7ffa0eff8433d5eacc5cd661fd96e1caa0b",
+          "size": 29572
+        },
+        {
+          "path": "renderer/vendor/hak-design/MANIFEST.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "218a96cf048950a9c48f3222819d6a0093057eea",
+          "size": 647
+        },
+        {
+          "path": "renderer/vendor/hak-design/README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c198365e6b3cca1ce0322410d94e71aba7a192c7",
+          "size": 391
+        },
+        {
+          "path": "renderer/vendor/hak-design/luxe.css",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "94cdd47fff7611ab14e2c9bcbc84b424243e0d5e",
+          "size": 4306
+        },
+        {
+          "path": "renderer/vendor/hak-report-standard/MANIFEST.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "665be0dc4aac627088cf7fb93afbb0f37a18fedc",
+          "size": 599
+        },
+        {
+          "path": "renderer/vendor/hak-report-standard/hak-report-standard.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cbe453d3ed53b43a5a418bbd2ee068ce686c6293",
+          "size": 11391
+        },
+        {
+          "path": "renderer/vendor/hak-smart-filter/MANIFEST.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "580e6b296917c47bdd6f5841618136278f4ba21e",
+          "size": 830
+        },
+        {
+          "path": "renderer/vendor/hak-smart-filter/README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e91af047a90045050639223828668ab94afeba5",
+          "size": 693
+        },
+        {
+          "path": "renderer/vendor/hak-smart-filter/filter-popover.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e6b6d23758f4f2e45649667ca0c8bf0dce10cb11",
+          "size": 7974
+        },
+        {
+          "path": "renderer/vendor/hak-smart-filter/smart-filter-ui.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "89e8282422f68dd9aa0e43c900c5b5c274245603",
+          "size": 20334
+        },
+        {
+          "path": "renderer/vendor/hak-smart-filter/smart-filter.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4f5ee9d604e3300c04061ae5968e47934ff7a7df",
+          "size": 15870
+        },
+        {
+          "path": "renderer/views/catalog.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2a8fceb68e93c86775e52524115eef79c9aa78c6",
+          "size": 32793
+        },
+        {
+          "path": "renderer/views/dashboard.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7f559f6342668fbc72d8988ffa54386eb185066a",
+          "size": 28716
+        },
+        {
+          "path": "renderer/views/import-templates.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "18a4ad11070b4bf2a99c7bd29be627792dea9f69",
+          "size": 16525
+        },
+        {
+          "path": "renderer/views/import.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d885f7067b75b9b663fc2e490fba072f53af63de",
+          "size": 47696
+        },
+        {
+          "path": "renderer/views/lock.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "31e8ee26c9af114a02d5ec457e89df45d3805a8d",
+          "size": 5935
+        },
+        {
+          "path": "renderer/views/reconcile.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8db1d89b8832453566563528a8c1dc9f616d80c4",
+          "size": 11128
+        },
+        {
+          "path": "renderer/views/recovery.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3cfc5502cd80c8441e6c8bf99280a50e803a7aa1",
+          "size": 6248
+        },
+        {
+          "path": "renderer/views/system.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ac70bcfa67481ac6931df54f4a9c940b7d3c7354",
+          "size": 29419
+        },
+        {
+          "path": "renderer/views/tickets.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4810ac8463421f40190b825ebce56ced5aa1b7a7",
+          "size": 17264
+        },
+        {
+          "path": "renderer/views/users.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "37abde7751c25332b7cc0c577e4b97ea899dba02",
+          "size": 10963
+        },
+        {
+          "path": "scripts/accept-windows.ps1",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ab58a3706ea67742763ecbdea06aefbc70537cdd",
+          "size": 7396
+        },
+        {
+          "path": "scripts/integrity.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "246f154d1b4a4fc7fa907fd6cf2d62cf9d0ea1fe",
+          "size": 2530
+        },
+        {
+          "path": "scripts/make-old-db.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0f83586226539c29769887c047f3a815cc7c9ee8",
+          "size": 1910
+        },
+        {
+          "path": "scripts/qa-enroll.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1a830956d8bbaf513f57c67085dec5ba512709da",
+          "size": 1629
+        },
+        {
+          "path": "scripts/qa-licensing.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6d157885cc364294147dcb3568351012ce51ba69",
+          "size": 14794
+        },
+        {
+          "path": "scripts/validate-sample.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f519d33463096f4a7ac73ddbac99f79035c7fa0",
+          "size": 16310
+        },
+        {
+          "path": "scripts/vendor-manifest.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1cf0b0f8e3e93a41a0f8bd3cc2b4eeec5cf2c650",
+          "size": 919
+        },
+        {
+          "path": "setup/HUONG_DAN.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1bd7674357e6e2ace61d7d44f0f97e3eed2c4063",
+          "size": 2760
+        },
+        {
+          "path": "src/app.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "42b6cdcd84cc03fe5f02184ae718c4182c533086",
+          "size": 3300
+        },
+        {
+          "path": "src/database/backupImports.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a1809d269de2586ae8e7159064aae9f02a7d4e36",
+          "size": 2660
+        },
+        {
+          "path": "src/database/connection.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a351d98e2cd0be34214e0755aecc494ebb3e02a2",
+          "size": 3589
+        },
+        {
+          "path": "src/database/migrations/001_init.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6cf10254ca9a2521118e69d1249257946941cfa4",
+          "size": 19400
+        },
+        {
+          "path": "src/database/migrations/002_thong_tin_bao_cao.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c8e8741f5b65c2ecff59a5712510cb92e7170cfa",
+          "size": 1133
+        },
+        {
+          "path": "src/database/migrations/003_hop_dong.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7a5a52cbfa6383c3c2413c1c2c7848eadce27f02",
+          "size": 1030
+        },
+        {
+          "path": "src/database/migrations/004_chot_ky.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eb3081da7547b1f30becd656d0c2e1e3b30c2b0e",
+          "size": 849
+        },
+        {
+          "path": "src/database/migrations/005_bat_bien.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "501ea0ea500f56cdcc8269e698ad5a747e45547e",
+          "size": 1147
+        },
+        {
+          "path": "src/database/migrations/006_phan_quyen.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "99db0b3d42d04da9d2a102b519b3bac2dcfdd191",
+          "size": 964
+        },
+        {
+          "path": "src/database/migrations/007_duyet_phieu.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "85f72b9b4885b31d3e5821c5edf3343fa02d55e8",
+          "size": 992
+        },
+        {
+          "path": "src/database/migrations/008_pending_already.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1a19c06c13070f6cdb7235ad695a870ac00c77b6",
+          "size": 1666
+        },
+        {
+          "path": "src/database/migrations/009_chot_ky_bang_ke.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6f30b33676f0e25f7ef3c2da0076966424039045",
+          "size": 1445
+        },
+        {
+          "path": "src/database/migrations/010_tai_xe_phieu_can.sql",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1f0903ecf1533ddf7c38d079ba911143324cabe",
+          "size": 149
+        },
+        {
+          "path": "src/database/migrator.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c7c13f823911bfe9a52e1fa2a080699301392300",
+          "size": 2407
+        },
+        {
+          "path": "src/database/snapshot.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9ed560cb4ec8ede455671cee9ec8279220cdaf91",
+          "size": 4706
+        },
+        {
+          "path": "src/excel/columnMapping.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a2dd86b79ebab8b0a15aab2a5bcab7f69fa5f197",
+          "size": 4129
+        },
+        {
+          "path": "src/excel/exporters.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "506fd2af9cd651bd86d55350bb883e624cd6fb85",
+          "size": 40987
+        },
+        {
+          "path": "src/excel/forms.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4367fe8df6a5e2c24b2e02ddf08d49c45a582ac5",
+          "size": 15045
+        },
+        {
+          "path": "src/excel/importTemplate.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ed255004f4ef68ca865245b90bb85513d5a322b",
+          "size": 4955
+        },
+        {
+          "path": "src/excel/templates.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d457eb29cb0de781ed7cead0ab73ecfb32e4cf80",
+          "size": 28068
+        },
+        {
+          "path": "src/excel/ticketParser.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df277343c3c51ba874ac8dcebd0d62fc0db83139",
+          "size": 11622
+        },
+        {
+          "path": "src/excel/weightUnit.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd749dc12b29c1b6e2bcfb3f07afa593b19e3d13",
+          "size": 1604
+        },
+        {
+          "path": "src/excel/workbookReader.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14c964aaecdbf265e3362ec4688a1cf29eeceb24",
+          "size": 10712
+        },
+        {
+          "path": "src/excel/workbookWorker.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "41d6e7fb55286a94158a637b4b2ca325c5e4acff",
+          "size": 350
+        },
+        {
+          "path": "src/ipc/handlers.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3bcddfc0c41b200f410966a8b0b359bcbd7e98ee",
+          "size": 32512
+        },
+        {
+          "path": "src/licensing/binding.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "43bbc6c207b15f356479aa2799b2ce4bbe179d08",
+          "size": 5416
+        },
+        {
+          "path": "src/licensing/company.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "23a3d8a708f14b576d6ab032ce7350878c06121d",
+          "size": 2721
+        },
+        {
+          "path": "src/licensing/dpapi.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8c0d89d3fe02257cb54d19ff1c9d1a7ae23a88ed",
+          "size": 1640
+        },
+        {
+          "path": "src/licensing/guard.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3ea136a15c068ecb409821e24d7c93263df28ed",
+          "size": 7647
+        },
+        {
+          "path": "src/licensing/hwhealth.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9373700f0e18c14d4217796723102e825b959cc2",
+          "size": 1959
+        },
+        {
+          "path": "src/licensing/index.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "890503adde4f9c468140b0cd1830d59968e87246",
+          "size": 133
+        },
+        {
+          "path": "src/licensing/machine.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b131d9174e0a39e363d8df8deb1d85e61bd0f235",
+          "size": 3561
+        },
+        {
+          "path": "src/licensing/policy.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b05f96d7d77ef45ac9dfb20930af98b4bba96d37",
+          "size": 1535
+        },
+        {
+          "path": "src/licensing/protocol.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3750abd6e9078ae2d6fa63f9c9c42d7be3ab7545",
+          "size": 7455
+        },
+        {
+          "path": "src/licensing/recovery.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e16767f9fb79616dacce9565cd38ce3110b88ff5",
+          "size": 4446
+        },
+        {
+          "path": "src/licensing/registry.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "52d6019c235e9b1957db5a286db7508ff3f292db",
+          "size": 7580
+        },
+        {
+          "path": "src/models/catalogs.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7609f8fcb63200c5607a95a0ee7b45148a41cce8",
+          "size": 12081
+        },
+        {
+          "path": "src/print/documents.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f72cce9944148a5b105e61ba75c99af8d269e200",
+          "size": 8855
+        },
+        {
+          "path": "src/print/formHtml.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "78a0607167aa30e65456f318ff98dd0d612453fb",
+          "size": 10941
+        },
+        {
+          "path": "src/print/forms.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "27768053e7d5bc5997bd323515905af9cf371c3e",
+          "size": 12773
+        },
+        {
+          "path": "src/print/htmlTemplates.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "685ee372508b36bea98afdc1ac0b8b6577eecbd4",
+          "size": 15785
+        },
+        {
+          "path": "src/print/pdfOptions.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7bb21c28f7eb2d529740d80bd43c417062105999",
+          "size": 542
+        },
+        {
+          "path": "src/runtime.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "855746a088f81c6f6239a8a510730586b1e37759",
+          "size": 6633
+        },
+        {
+          "path": "src/services/AlertService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ddaacc70ddb1b594b6a597109be8cae8e964466",
+          "size": 5840
+        },
+        {
+          "path": "src/services/AuditService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "aeed9aab05aff102f5ec88fc3d250b0dd957c78a",
+          "size": 1441
+        },
+        {
+          "path": "src/services/AuthService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "56e9a833708dfdcbb98d50bed493544b526c2309",
+          "size": 11320
+        },
+        {
+          "path": "src/services/BackupService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d67650cbb6c3ae59353ca6196667f9c61bff1713",
+          "size": 16071
+        },
+        {
+          "path": "src/services/CatalogService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "12e6de4f87764b570f56bcb16440594a322fc6ff",
+          "size": 20200
+        },
+        {
+          "path": "src/services/ChotKyService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b2db359c575cc35040a997ccac38bce14e63575",
+          "size": 9782
+        },
+        {
+          "path": "src/services/CostService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "23b7b4fb671fdd7390ff4e8d112db705078d8d11",
+          "size": 6558
+        },
+        {
+          "path": "src/services/DuplicateDetector.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4dbf5783f10cee29303cda2689462d278d36841",
+          "size": 3021
+        },
+        {
+          "path": "src/services/FuelAdjustmentService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "98d74877f4163b88e3c40384060e98f381cc8ddc",
+          "size": 5784
+        },
+        {
+          "path": "src/services/FuelImportService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e47e2ce7224406ff10d5ba44f3f3f22596c3764",
+          "size": 4822
+        },
+        {
+          "path": "src/services/InitialDataService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "41b03061e834950a035ebbab54f81624a317cde5",
+          "size": 2926
+        },
+        {
+          "path": "src/services/IntegrityService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39f66b4537ae90f8d3b50619d4a9412ec5bceb79",
+          "size": 7211
+        },
+        {
+          "path": "src/services/PriceResolver.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef381d16324aac2c106cbc6efc0ff03a14031a94",
+          "size": 1880
+        },
+        {
+          "path": "src/services/PriceService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "db0b50c6d2abc4f5008ee0608f1089d7c9faff4c",
+          "size": 22911
+        },
+        {
+          "path": "src/services/ReconciliationService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "041c779edf5d12e6e48d40694d154f6de32896b5",
+          "size": 19998
+        },
+        {
+          "path": "src/services/ReportService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "769f3d3609fdaf5bbdcc78538f7fefe4f5464122",
+          "size": 20394
+        },
+        {
+          "path": "src/services/SeedService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bdae3dc04e11778f92d8d45d5c8980ac91d2cb4d",
+          "size": 4985
+        },
+        {
+          "path": "src/services/SettingsService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e79bff4cbd850efd23161a23cf2f94868d34d00d",
+          "size": 9039
+        },
+        {
+          "path": "src/services/StatementService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c020f502c451a0e896206771f57831d64bdb3fa5",
+          "size": 5271
+        },
+        {
+          "path": "src/services/TicketImportService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1baead9f8beaedf426fad0e66aa342287761ffb8",
+          "size": 53221
+        },
+        {
+          "path": "src/services/TicketService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "59c06508c20c686826e0619be43566e086b322f5",
+          "size": 12150
+        },
+        {
+          "path": "src/services/TimeAnomalyService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dea50e86eb1a3628cc09315d5204b7da651eeaef",
+          "size": 6230
+        },
+        {
+          "path": "src/services/TransportCostEngine.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ea3ef5b318739c92010eb2e65d09e9b5d26de8cf",
+          "size": 6650
+        },
+        {
+          "path": "src/services/VehicleImportService.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f399e3f6e95352e90179729e5b5ac899e44b13a2",
+          "size": 7147
+        },
+        {
+          "path": "src/services/VehicleResolver.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "012c9208372dd00580628fa83d68a9411a4ae2c6",
+          "size": 1620
+        },
+        {
+          "path": "src/utils/datetime.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2ba992b881846d845a4572f27c4620b36633c81b",
+          "size": 2783
+        },
+        {
+          "path": "src/utils/dbMoney.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a7228c8cd383e2656a19a3f41268f49777ccd990",
+          "size": 423
+        },
+        {
+          "path": "src/utils/duyet.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d66d289d526280a3af24f35f28fb48445f661e5c",
+          "size": 3107
+        },
+        {
+          "path": "src/utils/filterIds.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "803bb3dce6b8da8816fe0f79d1fe798b1248b653",
+          "size": 603
+        },
+        {
+          "path": "src/utils/fuelType.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b40020da586646a2c10e4d8a49da33186924e4e7",
+          "size": 95
+        },
+        {
+          "path": "src/utils/money.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f8ec355a8d7ed08b10df2ded7b20e92449a54362",
+          "size": 1597
+        },
+        {
+          "path": "src/utils/numfmt.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ac25d4ffab688e9bf06875fd9a1b7c476007721e",
+          "size": 736
+        },
+        {
+          "path": "src/utils/permissions.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1b2120885253b035e699ca040d6e53db3649087d",
+          "size": 4241
+        },
+        {
+          "path": "src/utils/plate.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fde93bc36cc920b1d3c2a6bcb03a2891059f522b",
+          "size": 1858
+        },
+        {
+          "path": "src/utils/safePath.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c9ce55ea8727e8d785f9047a6148e8596b36c49f",
+          "size": 1211
+        },
+        {
+          "path": "src/utils/storageLocation.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e29c2664e9ef56f085ccff320783b51480bebe10",
+          "size": 4128
+        },
+        {
+          "path": "src/utils/vnNumber.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5d8a3bb92f4b88df77e7c3b965b7f9c81c4ac566",
+          "size": 1569
+        },
+        {
+          "path": "src/utils/weight.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "09e826dd03022b64e29db3c91dcd2dd49c62a94a",
+          "size": 1957
+        },
+        {
+          "path": "tests/activation-ui.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ba45221d4b78daceabc82a62bdec27a13e1bc26",
+          "size": 3606
+        },
+        {
+          "path": "tests/an-toan-duong-dan.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4a4e7340cb090b60f324f17a1b3c6cd26e0f8c94",
+          "size": 3647
+        },
+        {
+          "path": "tests/approval-scope.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a287ede3b225b2c38f0d229563a368272438cae",
+          "size": 14123
+        },
+        {
+          "path": "tests/approval.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7a7f3d3e881cd856e4a3335a44bbd2c869bee7aa",
+          "size": 6646
+        },
+        {
+          "path": "tests/audit-regressions.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d97d9d2a1c2b61761654648a20385acf4f600e1e",
+          "size": 6137
+        },
+        {
+          "path": "tests/auth.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd0fd050450de053c1681e4ccadc6a66aeee0c19",
+          "size": 15340
+        },
+        {
+          "path": "tests/backup-imports.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "25e08e0d9990026ee2a9fdeea5fcb3a6809b2bca",
+          "size": 3124
+        },
+        {
+          "path": "tests/bao-cao-nhat-quan.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f5dc892ac0cebfe259a8ce6bebc2e4a8d124726",
+          "size": 3080
+        },
+        {
+          "path": "tests/can-cu-ngay-gia.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "30f90328fe2c6d1a023eee7b1dae516fbd8fcb87",
+          "size": 2858
+        },
+        {
+          "path": "tests/capphep-html.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4709d66e9d11507175c740485f546a3fa087773f",
+          "size": 5155
+        },
+        {
+          "path": "tests/chot-dot-theo-don-vi.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8a8eaef488c674f5de08424459c70386533eeac4",
+          "size": 4103
+        },
+        {
+          "path": "tests/company-binding.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4e0aec45cb98886ed12b304b19dc958d23fbc99f",
+          "size": 18951
+        },
+        {
+          "path": "tests/company-registry.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5570c432dbd447010572949dd85432875e6f0a7d",
+          "size": 5377
+        },
+        {
+          "path": "tests/company-ui.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "caa7f9a89bb84c323b78651040dfd20e948b42ae",
+          "size": 5533
+        },
+        {
+          "path": "tests/company-window-ui.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bfae188ba9a6fa90eaa565d923faf14fd6e174c6",
+          "size": 8588
+        },
+        {
+          "path": "tests/consistency.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7778ff99e832ff865e93bdd1ad8d6c94560652d4",
+          "size": 6561
+        },
+        {
+          "path": "tests/corporate-templates.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a9d83a4d5247e27fd3c5e4461f8f0ea90a592e56",
+          "size": 3103
+        },
+        {
+          "path": "tests/datetime-parsing.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c4df2008b0d639e408a4b8c2e8372327507a4e41",
+          "size": 1969
+        },
+        {
+          "path": "tests/design.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8b3dba4c4678400666b968aff8a6667effef41d2",
+          "size": 7557
+        },
+        {
+          "path": "tests/duyet-mot-nguoi.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "162f127593085a13000f71b2ccdc0b68aa95b029",
+          "size": 7103
+        },
+        {
+          "path": "tests/engine.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0483713651a5e6056f0a56828b6a6075b345384e",
+          "size": 12980
+        },
+        {
+          "path": "tests/enterprise-upgrades.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "38e147abeacf926da23bb3f880727ac7274e0e32",
+          "size": 5841
+        },
+        {
+          "path": "tests/entry-validation.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6c6f481408a4e051f4387a2327d5accd98671547",
+          "size": 14319
+        },
+        {
+          "path": "tests/excel-import-templates-ui.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6434fd274226bffd2033049d635f398958db2141",
+          "size": 10514
+        },
+        {
+          "path": "tests/excel-import-templates.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "34f976004995619d746dd6b9ba079bfb54cd87dc",
+          "size": 18590
+        },
+        {
+          "path": "tests/excel-template-roundtrip.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d99e3b4b22d8292aa435c5a17ae127abb0649195",
+          "size": 3273
+        },
+        {
+          "path": "tests/filter.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "66b81417267c554bea78f85d70210473ee85c20e",
+          "size": 5605
+        },
+        {
+          "path": "tests/fixtures/sample-v47.xlsx",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fba243d0486c7bb4164bb4dc58dca30c7fdf28cd",
+          "size": 227695
+        },
+        {
+          "path": "tests/gioi-han-excel.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a67821033cffe91389f916093ecea12848fa772",
+          "size": 3282
+        },
+        {
+          "path": "tests/handover-matrix.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dbf1df0e16658a0f65ce2d7a271d67d3f11e2d26",
+          "size": 12955
+        },
+        {
+          "path": "tests/hardening.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0bf3da625e7e706c5411c3c1b98b4b7be9452383",
+          "size": 6036
+        },
+        {
+          "path": "tests/helpers/test-issuer.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c0589dd3349921ce2fbedb282715484c1f37fdbe",
+          "size": 2263
+        },
+        {
+          "path": "tests/helpers/xlsx.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9bf3bf1a342b8c97e01851867df58f29c08db26d",
+          "size": 571
+        },
+        {
+          "path": "tests/hoan-thien-0.8.3.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19fcb47308fb8ac20981197115c6fd0db2961a60",
+          "size": 7877
+        },
+        {
+          "path": "tests/import-pending-trung.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "064e2a2f0038bb8197dcf3df38e80d80015d2f50",
+          "size": 5575
+        },
+        {
+          "path": "tests/import-weight.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "51864c63bb582b3979bd05cf32d21c4fb45e416e",
+          "size": 3271
+        },
+        {
+          "path": "tests/import-xem-truoc-cu.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1c02f1c61d1d49e951e15dcef5b75283dac8027b",
+          "size": 6807
+        },
+        {
+          "path": "tests/integration.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d213d3a6ced019e7250cbab3aa3c6f36fd3c182a",
+          "size": 38667
+        },
+        {
+          "path": "tests/integrity-fixes.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57c2e48ff09015e72324e955c9b1a1b88d59b3ed",
+          "size": 10585
+        },
+        {
+          "path": "tests/integrity.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "74255a7a719fe697d1c4819dad1cbb12d67fe8e6",
+          "size": 5592
+        },
+        {
+          "path": "tests/kiem-tra-0.8.3.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df3849c7192f4e6e08cb1ddf023f7f4e0ac02141",
+          "size": 14958
+        },
+        {
+          "path": "tests/license-company.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "94466dbe36f7a2662f1fa7c3bd5b6edb900a8328",
+          "size": 9642
+        },
+        {
+          "path": "tests/license-gate-company.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6a7b7b650aa671b5070bf582a42dbbb463ce61a9",
+          "size": 8658
+        },
+        {
+          "path": "tests/license-gate.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4f579001673b2139dca2835466c91db5f2ace71a",
+          "size": 3641
+        },
+        {
+          "path": "tests/licensing.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "47b8e4bfb310b3cd81cb9b3084992b05fd1b210a",
+          "size": 18473
+        },
+        {
+          "path": "tests/migration.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "115f603d4fb0624a0d5a5c384538a6d8f9275a04",
+          "size": 6432
+        },
+        {
+          "path": "tests/number-format.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "89f75110ba1f29ef26f04cc2b635726500404bed",
+          "size": 2540
+        },
+        {
+          "path": "tests/phan-quyen-bang-gia.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "70322df52c90d0fa8ad01929b750757718c5bc67",
+          "size": 13273
+        },
+        {
+          "path": "tests/reconciliation.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "01a988b4ae42f90c2283084494dec319c058a772",
+          "size": 9340
+        },
+        {
+          "path": "tests/recovery-ipc.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "920961bcfddd6cf76453d53e6c522077dc0914d6",
+          "size": 3526
+        },
+        {
+          "path": "tests/recovery-ui.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f9a827905dc1468926ba376a53284cca32fb715f",
+          "size": 6679
+        },
+        {
+          "path": "tests/recovery.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1bb5a01be79c7f3cff7bcafc9508e01b76ee6a83",
+          "size": 11748
+        },
+        {
+          "path": "tests/release-approval.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3880e0f7cb3dc9a684d272b5f59d24599304e102",
+          "size": 9172
+        },
+        {
+          "path": "tests/sao-luu-hen-gio.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4fb735451aa3f92bf0d2e6ad5f01bdd701c64937",
+          "size": 8788
+        },
+        {
+          "path": "tests/settings.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a2f619de45c726cc0d33747f01796b39634b9061",
+          "size": 4747
+        },
+        {
+          "path": "tests/storage-safety.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "92aefaf7c4f0f54c72b297b441ca6d4be09c3a52",
+          "size": 14562
+        },
+        {
+          "path": "tests/storage.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eb4591f2c82d2b0a0f6e99823026532697e66519",
+          "size": 2909
+        },
+        {
+          "path": "tests/test-comprehensive.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19b2dafaee349a36cd657fbf1d09a0b6314f9c73",
+          "size": 10297
+        },
+        {
+          "path": "tests/ui-smoke.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c4820501ef3324754ec8e114d9e0e0738e136882",
+          "size": 48995
+        },
+        {
+          "path": "tests/vendor.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "aa3d11409e060dd25d0be3b82d964b6d8c12e190",
+          "size": 3573
+        },
+        {
+          "path": "tests/weight-logic.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1881b75a7a1ed4f7a962ee711ff9a38b49e831dc",
+          "size": 12718
+        },
+        {
+          "path": "tests/workbook-reader.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c0372414d20b685489c3369f64718f7d316b43d4",
+          "size": 5862
+        },
+        {
+          "path": "tests/workflow-streamlining.test.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "36f14324c4a2750ae5186b38fd21e64fe9703981",
+          "size": 4054
+        },
+        {
+          "path": "tools/dev-server.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "95b877b86571f0ff37a5dbd4960e9efdd7787104",
+          "size": 3478
+        },
+        {
+          "path": "tools/qa-license.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "628ecd50cef534b1b88dfa4138705f58114bee50",
+          "size": 2790
+        }
+      ]
+    }
+  ]
+}
