@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "standardVersion": "3.3",
+  "status": "PARTIAL_SURVEY",
+  "repository": {
+    "url": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH",
+    "baseBranch": "main",
+    "baseSha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+    "workBranch": null,
+    "headSha": null,
+    "pullRequest": null,
+    "sourceVersion": "0.10.0",
+    "targetVersion": "0.11.0 (proposed)"
+  },
+  "permissions": {
+    "commit": false,
+    "push": false,
+    "pullRequest": false,
+    "merge": false,
+    "release": false,
+    "tag": false,
+    "sign": false,
+    "production": false
+  },
+  "identity": {
+    "appName": "VC Cost / Vận chuyển HHH",
+    "productId": "com.hakgroup.vccost",
+    "appId": "vn.hak.vccost",
+    "userData": null,
+    "databaseIdStrategy": "Chưa xác minh; bổ sung UUID theo migration có chứng cứ"
+  },
+  "runtime": {
+    "stack": "Electron + JavaScript + SQLite",
+    "versions": {
+      "electron": "^45.3.3"
+    },
+    "platforms": [
+      "win32-x64"
+    ],
+    "nativeHelpers": []
+  },
+  "storage": {
+    "dataRoots": [],
+    "dbEngine": "SQLite",
+    "schemaVersions": [
+      10
+    ],
+    "registry": "src/licensing/registry.js; vccost-companies.json v1, mstCore 10 số",
+    "accountStore": "src/services/AuthService.js",
+    "audit": null,
+    "backup": [
+      "src/services/BackupService.js",
+      "src/database/backupImports.js",
+      "src/database/snapshot.js"
+    ],
+    "cacheTempDrafts": [],
+    "browserStorage": [],
+    "integrationTokenStores": [],
+    "canonicalPathPolicy": null,
+    "lockPolicy": null
+  },
+  "license": {
+    "protocol": "HAK4/HAKA4/.haksetup",
+    "issuerPublicFingerprint": null,
+    "bindingPolicy": "mstCore hiện tại; cần migration full MST",
+    "clockPolicy": "guard.js lastSeen; 36h skew; best-effort write",
+    "capabilities": {
+      "activation": "Có",
+      "renewal": null,
+      "recoveryCompany": "Legacy HAKA4; HAKR1 BLOCKED",
+      "recoveryInstall": null
+    },
+    "lockedFields": [
+      "TenCty",
+      "DiaChi",
+      "MST",
+      "SDT"
+    ],
+    "expiryPolicy": null,
+    "goldenFixtures": []
+  },
+  "auth": {
+    "installAdmin": null,
+    "roles": [
+      "ADMIN",
+      "NHAP",
+      "DUYET",
+      "XEM"
+    ],
+    "kdf": "scrypt",
+    "lockout": "5 lần/60 giây theo comment; cần xác minh lưu bền",
+    "stepUp": null,
+    "endpointPermissions": []
+  },
+  "migration": {
+    "supportedSources": [],
+    "previousProductionInstaller": "v0.10.0 VC-Cost-0.10.0-Setup.exe",
+    "journal": null,
+    "rollback": null
+  },
+  "build": {
+    "commands": {
+      "unit": "npm test",
+      "ui": "npm run test:ui",
+      "issuer": "npm run test:capphep",
+      "setup": "npm run dist:setup",
+      "portable": "npm run dist:win"
+    },
+    "installer": "NSIS",
+    "ciWorkflows": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/windows.yml",
+      ".github/workflows/release.yml"
+    ],
+    "qaProductionSeparation": null
+  },
+  "business": {
+    "invariants": [
+      "Cách ly ba hồ sơ công ty",
+      "MST chi nhánh",
+      "CRUD mẫu nhập Excel",
+      "Mẫu mặc định và tự nhận diện",
+      "Chọn file mẫu và sheet",
+      "Dòng tiêu đề nhiều tầng",
+      "Cột thay đổi vị trí",
+      "Trường phiếu cân",
+      "Kiểm tra mapping bắt buộc",
+      "Đơn vị dự phòng",
+      "Đọc thử mẫu",
+      "Nhập lại phiếu cân",
+      "Khối lượng hàng",
+      "Ngày giờ cân",
+      "Danh mục phương tiện",
+      "Danh mục tuyến",
+      "Đợt vận chuyển",
+      "Hợp đồng và đối tác",
+      "Bảng giá",
+      "Tính cước",
+      "VAT và làm tròn",
+      "Nhập nhiên liệu",
+      "Chi phí xe",
+      "Bảng kê vận chuyển",
+      "Đối chiếu đối tác",
+      "Duyệt phiếu",
+      "Chốt theo đơn vị",
+      "Chốt toàn đợt",
+      "Mở khóa kỳ",
+      "Báo cáo lịch sử",
+      "Xuất Excel/PDF",
+      "Backup hồ sơ import",
+      "Restore và migration",
+      "Đổi công ty lúc có tác vụ",
+      "Nâng cấp Setup/Portable"
+    ],
+    "reports": [],
+    "integrations": [],
+    "appSpecificTests": [
+      "VCHHH-01",
+      "VCHHH-02",
+      "VCHHH-03",
+      "VCHHH-04",
+      "VCHHH-05",
+      "VCHHH-06",
+      "VCHHH-07",
+      "VCHHH-08",
+      "VCHHH-09",
+      "VCHHH-10",
+      "VCHHH-11",
+      "VCHHH-12",
+      "VCHHH-13",
+      "VCHHH-14",
+      "VCHHH-15",
+      "VCHHH-16",
+      "VCHHH-17",
+      "VCHHH-18",
+      "VCHHH-19",
+      "VCHHH-20",
+      "VCHHH-21",
+      "VCHHH-22",
+      "VCHHH-23",
+      "VCHHH-24",
+      "VCHHH-25",
+      "VCHHH-26",
+      "VCHHH-27",
+      "VCHHH-28",
+      "VCHHH-29",
+      "VCHHH-30",
+      "VCHHH-31",
+      "VCHHH-32",
+      "VCHHH-33",
+      "VCHHH-34",
+      "VCHHH-35"
+    ]
+  },
+  "evidence": {
+    "baseline": [],
+    "requirements": [],
+    "tests": [],
+    "ciRuns": [
+      {
+        "runId": 46375936411,
+        "sha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+        "result": "success"
+      },
+      {
+        "runId": 46375936409,
+        "sha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+        "result": "success"
+      },
+      {
+        "runId": 46378756142,
+        "sha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+        "result": "success"
+      }
+    ],
+    "artifacts": []
+  },
+  "progress": {
+    "blockers": [
+      "HAKR1 chưa phê duyệt",
+      "Chưa nghiệm thu độc lập; quyền mutation chưa được cấp",
+      "Cần xác minh production reachability của forceDisable"
+    ],
+    "decisions": [
+      "Giữ định danh và 4 vai trò; đích đề xuất 0.11.0",
+      "Giữ nguyên Master gốc"
+    ],
+    "nextAction": "Xác minh HEAD, baseline, ưu tiên registry/binding/clock/auth; chạy regression mẫu Excel"
+  },
+  "notes": "Template only: null means unverified, not N/A. Do not put secrets, passwords, private keys or real licenses here. Permissions false until explicitly granted."
+}
