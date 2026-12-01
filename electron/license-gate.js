@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const { BrowserWindow, ipcMain, dialog, clipboard, safeStorage } = require('electron');
 const lic = require('../src/licensing');
 const { parseCompany } = require('../src/licensing/company');
-const { checkBinding, readBindingFile, mstCore } = require('../src/licensing/binding');
+const { checkBinding, readBindingFile, canonicalMstKey } = require('../src/licensing/binding');
 const { LicenseStore, validateNewDir, suggestDir, hasData } = require('../src/licensing/registry');
 const { HwHealth } = require('../src/licensing/hwhealth');
 
@@ -97,7 +97,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
   /** Nạp giấy phép có chọn thư mục dữ liệu. { ok } | { canceled } | ném LicenseError. */
   async function acceptInteractive(enrollment, bytes, mode, parent, expect = null) {
     const company = parseCompany(enrollment.verifyFile(bytes).config);
-    if (expect && mstCore(company.ma_so_thue) !== expect.key) {   // cấp lại cho một công ty cụ thể: không nhận giấy phép của công ty khác
+    if (expect && canonicalMstKey(company.ma_so_thue) !== expect.key) {   // cấp lại cho một công ty cụ thể: không nhận giấy phép của công ty khác
       throw new lic.LicenseError(`Giấy phép này thuộc công ty MST ${company.ma_so_thue} (${company.ten}). Cần giấy phép của ${expect.ten || 'công ty đã chọn'} (MST ${expect.mst}). Nhờ HAK cấp lại đúng công ty.`, 'MST');
     }
     const t = decideTarget(company, mode);
@@ -193,7 +193,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
 
     /** Cấp lại giấy phép cho MỘT công ty trong sổ (nút ngay trên dòng công ty): chỉ nhận giấy phép đúng MST của công ty đó. */
     async renewCompany(key) {
-      const c = registry.list().find((x) => x.key === mstCore(key));
+      const c = registry.list().find((x) => x.key === canonicalMstKey(key));
       if (!c) return false;
       const before = guard.verified;
       const ok = await activationWindow({ install: false, mode: 'run', expect: { key: c.key, ten: c.ten, mst: c.mst } });
@@ -201,12 +201,12 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
       return guard.check().ok;
     },
 
-    /** Xóa công ty khỏi sổ (KHÔNG xóa thư mục dữ liệu): bỏ dòng trong sổ và giấy phép đã lưu. Không xóa công ty đang dùng giấy phép này. */
+    /** Xóa công ty khỏi sổ (KHÔNG xóa thư mục dữ liệu): đánh dấu tombstone trong sổ và bỏ giấy phép đã lưu. Không xóa công ty đang dùng giấy phép này. */
     forget(key) {
-      const k = mstCore(key); const c = registry.list().find((x) => x.key === k);
+      const k = canonicalMstKey(key); const c = registry.list().find((x) => x.key === k);
       if (!c) return { ok: false, error: 'Công ty không có trong danh sách.' };
       const active = guard.company();
-      if (active && mstCore(active.ma_so_thue) === k) return { ok: false, error: 'Đây là công ty đang dùng giấy phép hiện tại. Mở công ty khác trước, rồi mới xóa công ty này khỏi danh sách.' };
+      if (active && canonicalMstKey(active.ma_so_thue) === k) return { ok: false, error: 'Đây là công ty đang dùng giấy phép hiện tại. Mở công ty khác trước, rồi mới xóa công ty này khỏi danh sách.' };
       registry.remove(k);
       try { fs.unlinkSync(store.fileOf(k)); } catch { /* chưa có */ }
       return { ok: true, dir: c.dir };
@@ -235,7 +235,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
 
     /** Danh sách công ty trong sổ kèm tình trạng giấy phép đã lưu (còn hạn / hết hạn / chưa có). */
     companies() {
-      const active = guard.company(); const activeKey = active ? mstCore(active.ma_so_thue) : null;
+      const active = guard.company(); const activeKey = active ? canonicalMstKey(active.ma_so_thue) : null;
       return registry.list().map((c) => {
         let license = { ok: false, reason: 'Chưa có giấy phép đã lưu cho công ty này.' };
         if (c.key === activeKey) { const s = guard.summary(); license = s ? { ok: true, daysLeft: s.daysLeft, expiresAt: s.expiresAt } : license; }
@@ -249,7 +249,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
 
     /** Chuyển giấy phép đang dùng sang công ty `mst` (dùng bản đã lưu, đã kiểm tra đạt). */
     switchTo(mst) {
-      const key = mstCore(mst);
+      const key = canonicalMstKey(mst);
       if (!key || !store.has(key)) return { ok: false, error: 'Chưa có giấy phép đã lưu cho công ty này. Hãy kích hoạt giấy phép của công ty.' };
       const r = sameGuard(store.fileOf(key)).check();
       if (!r.ok) return { ok: false, error: r.reason };

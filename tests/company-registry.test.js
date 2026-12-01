@@ -10,27 +10,35 @@ const { CompanyRegistry, LicenseStore, validateNewDir, suggestDir, isCompanyDirM
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vcreg-'));
 const mkData = (d) => { fs.mkdirSync(path.join(d, 'data'), { recursive: true }); fs.writeFileSync(path.join(d, 'data', 'app.db'), 'x'); };
 
-test('thêm/tra/cập nhật công ty theo 10 số đầu của MST; chi nhánh -001 cùng một công ty', () => {
+test('thêm/tra/cập nhật công ty theo MST canonical đầy đủ; chi nhánh -001 là hồ sơ độc lập (V3.3)', () => {
   const base = tmp(); const reg = new CompanyRegistry(path.join(base, 'boot'));
   assert.deepEqual(reg.list(), []);
   reg.upsert({ mst: '4300000000', ten: 'Cong ty A', dir: path.join(base, 'A') });
-  assert.equal(reg.dirFor('4300000000-001'), path.resolve(base, 'A'));
-  reg.upsert({ mst: '4300000000-001', ten: 'Cong ty A moi', dir: path.join(base, 'A') });
-  assert.equal(reg.list().length, 1); assert.equal(reg.get('4300000000').ten, 'Cong ty A moi');
-  reg.upsert({ mst: '0300000002', ten: 'Cong ty B', dir: path.join(base, 'B') });
+  assert.equal(reg.dirFor('4300000000-001'), null, 'chi nhánh -001 không bị gộp với trụ sở');
+  reg.upsert({ mst: '4300000000-001', ten: 'Chi nhanh A1', dir: path.join(base, 'A1') });
   assert.equal(reg.list().length, 2);
+  assert.equal(reg.get('4300000000').ten, 'Cong ty A');
+  assert.equal(reg.get('4300000000-001').ten, 'Chi nhanh A1');
+  reg.upsert({ mst: '0300000002', ten: 'Cong ty B', dir: path.join(base, 'B') });
+  assert.equal(reg.list().length, 3);
   assert.throws(() => reg.upsert({ mst: '0300000002', ten: 'B', dir: path.join(base, 'A') }), /đã là dữ liệu của công ty/, 'một thư mục chỉ thuộc một công ty');
   assert.throws(() => reg.upsert({ mst: 'abc', ten: 'x', dir: base }), /Mã số thuế/);
   reg.touch('0300000002'); assert.equal(reg.last(), '0300000002'); assert.equal(reg.list()[0].key, '0300000002', 'công ty mở gần nhất lên đầu');
+  const prevDbId = reg.get('0300000002').databaseId;
+  assert.ok(prevDbId);
   reg.remove('0300000002'); assert.equal(reg.last(), null); assert.equal(reg.get('0300000002'), null);
+  assert.equal(reg.getTombstone('0300000002').status, 'REMOVED');
+  reg.upsert({ mst: '0300000002', ten: 'Cong ty B', dir: path.join(base, 'B') });
+  assert.equal(reg.get('0300000002').databaseId, prevDbId, 'đăng ký lại tombstone giữ nguyên databaseId');
   fs.rmSync(base, { recursive: true, force: true });
 });
 
-test('file sổ hỏng/không có → sổ trống, không ném lỗi', () => {
+test('file sổ hỏng → fail closed (RECOVERY_REQUIRED), không âm thầm trả sổ trống (TC-39)', () => {
   const base = tmp(); const reg = new CompanyRegistry(base);
   assert.deepEqual(reg.list(), []);
-  fs.writeFileSync(reg.file, '{hỏng'); assert.deepEqual(reg.list(), []); assert.equal(reg.last(), null);
-  reg.upsert({ mst: '4300000000', ten: 'A', dir: path.join(base, 'A') }); assert.equal(reg.list().length, 1);
+  fs.writeFileSync(reg.file, '{hỏng');
+  assert.throws(() => reg.list(), /Sổ danh mục công ty bị hỏng/);
+  assert.throws(() => reg.last(), /Sổ danh mục công ty bị hỏng/);
   fs.rmSync(base, { recursive: true, force: true });
 });
 
@@ -50,8 +58,8 @@ test('validateNewDir: chấp nhận thư mục trống/mới; từ chối thư m
   fs.rmSync(base, { recursive: true, force: true });
 });
 
-test('suggestDir gắn MST; LicenseStore lưu/đặt lại đúng bản của từng công ty', () => {
-  assert.equal(suggestDir('/d/VCCost', '4300000000-001'), '/d/VCCost-4300000000');
+test('suggestDir gắn canonical MST; LicenseStore lưu/đặt lại đúng bản của từng công ty', () => {
+  assert.equal(suggestDir('/d/VCCost', '4300000000-001'), '/d/VCCost-4300000000-001');
   const base = tmp(); const active = path.join(base, 'lic', 'license.haklic'); const st = new LicenseStore(active);
   fs.mkdirSync(path.dirname(active), { recursive: true });
   fs.writeFileSync(active, 'GP-A'); st.save('4300000000');

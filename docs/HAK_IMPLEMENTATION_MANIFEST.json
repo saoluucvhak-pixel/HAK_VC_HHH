@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "standardVersion": "3.3",
+  "status": "IMPLEMENTING_P0_AND_VERIFYING",
+  "repository": {
+    "url": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH",
+    "baseBranch": "main",
+    "baseSha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
+    "workBranch": "feat/v33-implementation-and-acceptance",
+    "headSha": "pending-commit",
+    "pullRequest": null,
+    "sourceVersion": "0.10.0",
+    "targetVersion": "0.10.0 (V3.3 hardening; v0.11.0 deferred pending approval)"
+  },
+  "permissions": {
+    "commit": true,
+    "push": true,
+    "pullRequest": false,
+    "merge": false,
+    "release": false,
+    "tag": false,
+    "sign": false,
+    "production": false
+  },
+  "identity": {
+    "appName": "VC Cost — Chi phí vận chuyển",
+    "productId": "com.hakgroup.vccost",
+    "appId": "vn.hak.vccost",
+    "userData": "%APPDATA%/VCCost (Setup) | <PORTABLE_EXECUTABLE_DIR>/VCCost-data (Portable)",
+    "databaseIdStrategy": "UUID v4 (settings.database_id + registry v2 databaseId), sinh tự động lần đầu, không ghi đè"
+  },
+  "runtime": {
+    "stack": "Electron + JavaScript + SQLite (node:sqlite / better-sqlite3)",
+    "versions": {
+      "electron": "^45.3.3",
+      "node": ">=22.5",
+      "better-sqlite3": "^13.2.0"
+    },
+    "platforms": [
+      "win32-x64"
+    ],
+    "nativeHelpers": []
+  },
+  "storage": {
+    "dataRoots": [
+      "data/app.db",
+      "backups/",
+      "imports/",
+      "exports/",
+      "logs/"
+    ],
+    "dbEngine": "SQLite",
+    "schemaVersions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "registry": "src/licensing/registry.js; vccost-companies.json v2 (canonical MST, databaseId, tombstone, LKG, migration v1->v2 + v1.bak)",
+    "accountStore": "src/services/AuthService.js (SQLite nguoi_dung + settings.auth_lockout durable)",
+    "audit": "src/services/AuditService.js (SQLite audit_log, append-only)",
+    "backup": [
+      "src/services/BackupService.js",
+      "src/database/backupImports.js",
+      "src/database/snapshot.js"
+    ],
+    "cacheTempDrafts": [
+      "per-profile Electron/Chromium partition & temp files",
+      "local .tmp atomic writes"
+    ],
+    "browserStorage": [
+      "Renderer memory / local state per session"
+    ],
+    "integrationTokenStores": [],
+    "canonicalPathPolicy": "src/utils/safePath.js (isInside, joinInside, path.resolve) + validateNewDir/validateTarget",
+    "lockPolicy": "SQLite WAL + rt.drain() task registry; fail-closed on CORRUPT registry/DB"
+  },
+  "license": {
+    "protocol": "HAK4/HAKA4/.haksetup (Ed25519 + X25519 + HKDF-SHA256 + AES-256-GCM)",
+    "issuerPublicFingerprint": "d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a",
+    "bindingPolicy": "Canonical MST đầy đủ (10 số hoặc 10-3; 13 số liền → 10-3; giữ số 0 đầu). Không gộp/tách chi nhánh",
+    "clockPolicy": "App-wide clock.dat (DPAPI encrypted, high-water mark, 36h skew, fail-closed khi thiếu/hỏng sau clockBound)",
+    "capabilities": {
+      "activation": "Supported (HAK4/HAKA4/.haksetup)",
+      "renewal": "Supported (cùng canonical MST, renewal-journal.json)",
+      "recoveryCompany": "Legacy HAKA4+.haksetup (cùng MST); HAKR1 BLOCKED (chưa có spec)",
+      "recoveryInstall": "BLOCKED (chưa phê duyệt Install Admin độc lập)"
+    },
+    "lockedFields": [
+      "TenCty",
+      "DiaChi",
+      "MST",
+      "SDT"
+    ],
+    "expiryPolicy": "Hard lock nghiệp vụ khi hết hạn (gate.stillValid())",
+    "goldenFixtures": [
+      "tests/licensing.test.js",
+      "tests/rc1-compatibility.test.mjs"
+    ]
+  },
+  "auth": {
+    "installAdmin": "DEFERRED/BLOCKED (chưa có đặc tả phê duyệt Install Admin độc lập)",
+    "roles": [
+      "ADMIN",
+      "NHAP",
+      "DUYET",
+      "XEM"
+    ],
+    "kdf": "scrypt (16-byte random salt, 32-byte key)",
+    "lockout": "Durable in SQLite settings.auth_lockout (5 sai → khóa 60s, fail-closed nếu hỏng)",
+    "stepUp": "auth.disable yêu cầu xác nhận mật khẩu; backup.restore khác databaseId yêu cầu ConfirmRequired",
+    "endpointPermissions": "src/utils/permissions.js (default deny ở Main + isMainSender frame guard)"
+  },
+  "migration": {
+    "supportedSources": [
+      "SQLite schema 1..10",
+      "vccost-companies.json v1 → v2"
+    ],
+    "previousProductionInstaller": "v0.10.0 (VC-Cost-0.10.0-Setup.exe / VC-Cost-0.10.0-Portable.exe)",
+    "journal": "PRE_MIGRATION VACUUM INTO + v1.bak + renewal-journal.json",
+    "rollback": "docs/DATABASE_MIGRATION.md"
+  },
+  "build": {
+    "commands": {
+      "unit": "npm test",
+      "ui": "npm run test:ui",
+      "issuer": "npm run test:capphep",
+      "rc1": "npm run test:rc1",
+      "validate": "npm run validate",
+      "setup": "npm run dist:setup",
+      "portable": "npm run dist:win"
+    },
+    "installer": "NSIS + Portable (electron-builder)",
+    "ciWorkflows": [
+      ".github/workflows/windows.yml"
+    ],
+    "qaProductionSeparation": "src/licensing/policy.js (policy.qa.json chỉ tồn tại trong build QA; bản phát hành xóa policy.qa.json, từ chối --qa-* và VCCOST_RESET_AUTH)"
+  },
+  "business": {
+    "invariants": [
+      "Cài đặt → Mẫu nhập Excel: CRUD/copy/delete/default/Auto-detect, header 1-3 tầng, fallback kg/tấn, chỉ lưu config, không lưu file mẫu",
+      "Công thức cước, nhiên liệu, VAT, làm tròn Bảng kê (BR-ROUND-01), duyệt phiếu (ADMIN/NHAP/DUYET/XEM), đối chiếu, chốt đơn vị & toàn đợt, snapshot bất biến"
+    ],
+    "appSpecificTests": [
+      "tests/excel-import-templates.test.js",
+      "tests/excel-import-templates-ui.mjs",
+      "tests/v33-p0-security.test.js",
+      "tests/rc1-compatibility.test.mjs",
+      "scripts/validate-sample.js"
+    ]
+  },
+  "progress": {
+    "blockers": [
+      "HAKR1 Recovery protocol chưa có đặc tả chính thức (BLOCKED theo bàn giao)",
+      "Install Admin độc lập chưa có phê duyệt phương thức xác thực (DEFERRED)",
+      "G5 (merge/tag/release) thuộc thẩm quyền chủ repo"
+    ],
+    "decisions": [
+      "Giữ Product ID com.hakgroup.vccost, App ID vn.hak.vccost, public key, HAK V4, 4 vai trò và phiên bản 0.10.0",
+      "Giữ quyền chốt kỳ (lock.create/lock.unlock) tại mức duyet theo đúng yêu cầu không tự thay đổi quyền nghiệp vụ"
+    ]
+  }
+}

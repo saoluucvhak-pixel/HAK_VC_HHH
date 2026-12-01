@@ -29,7 +29,40 @@ const checkPassword = (pw) => { need(typeof pw === 'string' && pw.length >= 8 &&
 const pub = (u) => (u ? { id: u.id, ten_dang_nhap: u.ten_dang_nhap, ho_ten: u.ho_ten, vai_tro: u.vai_tro, trang_thai: u.trang_thai, dang_nhap_cuoi: u.dang_nhap_cuoi, created_at: u.created_at } : null);
 
 class AuthService {
-  constructor(db, audit, { now = () => Date.now() } = {}) { Object.assign(this, { db, audit, now }); this.fails = new Map(); }
+  constructor(db, audit, { now = () => Date.now() } = {}) {
+    Object.assign(this, { db, audit, now });
+    this.fails = new Map();
+    const self = this;
+    this.fails.clear = function () { Map.prototype.clear.call(this); try { self._saveLockout({}); } catch { /* DB có thể đã đóng */ } };
+  }
+
+  _loadLockout() {
+    const row = this.db.get("SELECT value_json FROM settings WHERE key='auth_lockout'");
+    if (!row) return {};
+    try {
+      const parsed = JSON.parse(row.value_json);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid lockout format');
+      return parsed;
+    } catch {
+      throw new ValidationError('Trạng thái khóa đăng nhập bị hỏng — từ chối đăng nhập (fail closed). Hãy liên hệ quản trị hoặc khôi phục.');
+    }
+  }
+  _saveLockout(mapObj) {
+    this.db.run(
+      `INSERT INTO settings(key, value_json) VALUES ('auth_lockout', ?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime')`,
+      [JSON.stringify(mapObj)]
+    );
+  }
+  _getFail(key) {
+    const all = this._loadLockout();
+    return all[key] || this.fails.get(key) || null;
+  }
+  _setFail(key, entry) {
+    const all = this._loadLockout();
+    if (entry) { all[key] = entry; this.fails.set(key, entry); }
+    else { delete all[key]; this.fails.delete(key); }
+    this._saveLockout(all);
+  }
 
   _mode() {
     const row = this.db.get("SELECT value_json FROM settings WHERE key='phan_quyen'");
@@ -93,17 +126,17 @@ class AuthService {
 
   login(ten, mat_khau) {
     need(this.enabled(), 'Ứng dụng đang ở chế độ một người sử dụng');
-    const key = String(ten || '').toLowerCase(); const f = this.fails.get(key);
+    const key = String(ten || '').toLowerCase(); const f = this._getFail(key);
     if (f && f.until > this.now()) throw new ValidationError(`Sai quá nhiều lần — thử lại sau ${Math.ceil((f.until - this.now()) / 1000)} giây`);
     const u = this.db.get('SELECT * FROM nguoi_dung WHERE ten_dang_nhap=?', [String(ten || '')]);
     const ok = u && u.trang_thai === 'ACTIVE' && verifyPassword(String(mat_khau || ''), u.mat_khau_hash);
     if (!ok) {
       const n = ((f && f.n) || 0) + 1;
-      this.fails.set(key, { n, until: n >= 5 ? this.now() + 60000 : 0 });
+      this._setFail(key, { n, until: n >= 5 ? this.now() + 60000 : 0 });
       this.audit.log('AUTH_FAIL', 'nguoi_dung', u ? u.id : null, null, { ten_dang_nhap: String(ten || '').slice(0, 40) });
       throw new ValidationError('Sai tên đăng nhập hoặc mật khẩu, hoặc tài khoản đã bị khóa');
     }
-    this.fails.delete(key);
+    this._setFail(key, null);
     this.db.run(`UPDATE nguoi_dung SET dang_nhap_cuoi=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [u.id]);
     return pub(this.user(u.id));
   }
@@ -159,7 +192,7 @@ class AuthService {
     need(u, 'Chọn một tài khoản quản trị đang hoạt động');
     return this.db.tx(() => {
       this.db.run(`UPDATE nguoi_dung SET mat_khau_hash=?, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [hashPassword(mat_khau), u.id]);
-      this.fails.delete(u.ten_dang_nhap.toLowerCase());
+      this._setFail(u.ten_dang_nhap.toLowerCase(), null);
       this.audit.log('AUTH_RESET_BY_LICENSE', 'nguoi_dung', u.id, null, { ten_dang_nhap: u.ten_dang_nhap, issuedAt, expiresAt, yeu_cau: yeuCau }, 'Đặt lại mật khẩu quản trị bằng giấy phép HAK');
       return pub(this.user(u.id));
     });

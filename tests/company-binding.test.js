@@ -33,18 +33,21 @@ const B = { TenCty: 'Công ty B', MST: '0300000002', DiaChi: 'B', SDT: '2' };
 const PW = 'matkhau-manh-1';
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vcbind-'));
 
-test('normalizeMst/mstCore: 10 hoặc 13 số, bỏ khoảng trắng và dấu chấm; sai định dạng → null', () => {
+test('normalizeMst/mstCore: 10 hoặc 13 số, 13 số liền → 10-3, bỏ khoảng trắng và dấu chấm; sai định dạng → null', () => {
   assert.equal(normalizeMst(' 0300 000 001 '), '0300000001');
   assert.equal(normalizeMst('0300000001-001'), '0300000001-001');
+  assert.equal(normalizeMst('0300000001001'), '0300000001-001');
   assert.equal(normalizeMst('0300.000.001'), '0300000001');
   for (const bad of ['', null, undefined, '123', '03000000012', 'abcdefghij', '0300000001-1', '0300000001-0011']) assert.equal(normalizeMst(bad), null, String(bad));
   assert.equal(mstCore('0300000001-002'), '0300000001');
 });
 
-test('checkBinding: chưa ràng buộc → ghi; cùng MST (khác chi nhánh) → qua; khác MST → từ chối, nêu cả hai MST và hướng dẫn Cài mới', () => {
+test('checkBinding: chưa ràng buộc → ghi; cùng canonical MST → qua; khác chi nhánh hoặc khác MST → từ chối (V3.3)', () => {
   const co = (m, ten = 'X') => ({ ten, ma_so_thue: m });
   assert.deepEqual(checkBinding(null, co('0300000001')), { ok: true, bind: true });
-  assert.deepEqual(checkBinding({ mst: '0300000001' }, co('0300000001-005')), { ok: true, bind: false });
+  assert.deepEqual(checkBinding({ mst: '0300000001-005' }, co('0300000001005')), { ok: true, bind: false });
+  const branchDiff = checkBinding({ mst: '0300000001', ten: 'Công ty A' }, co('0300000001-005', 'Chi nhánh A5'));
+  assert.equal(branchDiff.ok, false); assert.equal(branchDiff.code, 'MST');
   const r = checkBinding({ mst: '0300000001', ten: 'Công ty A' }, co('0300000002', 'Công ty B'));
   assert.equal(r.ok, false); assert.equal(r.code, 'MST');
   assert.match(r.message, /0300000002/); assert.match(r.message, /0300000001/); assert.match(r.message, /Cài mới/);
@@ -99,16 +102,18 @@ async function runInstall(g, mode, company) {
   return r;
 }
 
-test('Setup "Cập nhật": giấy phép CÙNG MST được nhận (kể cả khác chi nhánh); KHÁC MST bị từ chối và giữ nguyên giấy phép cũ', async () => {
+test('Setup "Cập nhật": giấy phép CÙNG canonical MST được nhận; KHÁC chi nhánh hoặc KHÁC MST bị từ chối và giữ nguyên giấy phép cũ (V3.3)', async () => {
   const d = await dataWith({ ten: 'Công ty A', ma_so_thue: '0300000001' }); d.rt.close();
   const g = await setupGate(d.dbFile);
   try {
     const bad = await runInstall(g, 'update', B);
     assert.equal(bad.ok, false); assert.match(bad.error, /0300000002/); assert.match(bad.error, /0300000001/);
     assert.equal(g.gate.check().ok, false, 'không lưu giấy phép của công ty khác');
-    const ok = await runInstall(g, 'update', { ...A, MST: '0300000001-002' });
+    const badBranch = await runInstall(g, 'update', { ...A, MST: '0300000001-002' });
+    assert.equal(badBranch.ok, false, 'không tự gộp chi nhánh khác');
+    const ok = await runInstall(g, 'update', A);
     assert.equal(ok.ok, true);
-    assert.equal(g.gate.check().ok, true); assert.equal(g.gate.company().ma_so_thue, '0300000001-002');
+    assert.equal(g.gate.check().ok, true); assert.equal(g.gate.company().ma_so_thue, '0300000001');
   } finally { fs.rmSync(g.dir, { recursive: true, force: true }); fs.rmSync(d.dir, { recursive: true, force: true }); }
 });
 
@@ -177,7 +182,7 @@ test('dữ liệu cũ nhập tay: đọc được MST cũ; cùng MST (kể cả 
     const id = readDataIdentity(d.db);
     assert.equal(id.binding, null); assert.deepEqual(id.legacy, { mst: '0300000001', ten: 'Công ty cũ' });
     assert.deepEqual(startupDecision(id, lic('0300000001')), { action: 'ok' });
-    assert.deepEqual(startupDecision(id, lic('0300000001-002')), { action: 'ok' }, 'khác chi nhánh vẫn cùng công ty');
+    assert.equal(startupDecision(id, lic('0300000001-002')).action, 'legacy', 'khác chi nhánh là công ty khác (V3.3)');
     const d2 = startupDecision(id, lic('0300000002'));
     assert.equal(d2.action, 'legacy'); assert.match(d2.message, /0300000002/); assert.match(d2.message, /0300000001/); assert.match(d2.message, /Công ty cũ/);
     assert.equal(checkLegacy(null, lic('0300000002')).ok, true);

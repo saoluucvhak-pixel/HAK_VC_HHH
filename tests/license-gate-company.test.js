@@ -74,7 +74,7 @@ test('kích hoạt công ty A rồi B: mỗi công ty một thư mục + một g
 test('giấy phép đã lưu của công ty hết hạn: không chuyển được, giấy phép đang dùng giữ nguyên', () => {
   const s = setup();
   try {
-    const soon = Math.floor(Date.now() / 1000) + 3;
+    const soon = Math.floor(Date.now() / 1000) + 20;
     assert.equal(s.activate(A, { expires: soon }), 0);
     fs.mkdirSync(path.join(s.defaultDir, 'data'), { recursive: true }); fs.writeFileSync(path.join(s.defaultDir, 'data', 'app.db'), 'x');
     assert.equal(s.activate(B, { newDir: path.join(s.dir, 'DuLieu-B'), mode: 'new' }), 0);

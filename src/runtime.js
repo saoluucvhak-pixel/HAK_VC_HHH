@@ -11,9 +11,9 @@ const { createHandlers } = require('./ipc/handlers');
 const { loadInitialData, isFreshDb } = require('./services/InitialDataService');
 const { BackupService } = require('./services/BackupService');
 const { permissionFor, roleAllows } = require('./utils/permissions');
-const { bindIfNeeded } = require('./licensing/binding');
+const { bindIfNeeded, ensureDatabaseId } = require('./licensing/binding');
 
-function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = false, firstRunSetup = false, licenseCompany = null, licenseInfo = null, renderPdf = null, idleMs = 30 * 60 * 1000, autoBackupMs = 60 * 60 * 1000 }) {
+function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = false, firstRunSetup = false, allowEnvAuthReset = !process.versions.electron, licenseCompany = null, licenseInfo = null, renderPdf = null, idleMs = 30 * 60 * 1000, autoBackupMs = 60 * 60 * 1000 }) {
   const dirs = {
     dataDir,
     db: path.join(dataDir, 'data', 'app.db'),
@@ -26,7 +26,15 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
   const logFile = path.join(dirs.logs, `app_${new Date().toISOString().slice(0, 10)}.log`);
   const log = (msg) => fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${msg}\n`);
 
-  const rt = { dirs, log };
+  const rt = { dirs, log, activeTasks: new Set(), draining: false };
+  rt.drain = async (timeoutMs = 15000) => {
+    rt.draining = true;
+    const deadline = Date.now() + timeoutMs;
+    while (rt.activeTasks.size > 0 && Date.now() < deadline) {
+      await Promise.allSettled([...rt.activeTasks]);
+    }
+    if (rt.activeTasks.size > 0) throw new Error('Còn tác vụ nền đang chạy, không thể đóng phiên ngay');
+  };
   // Phiên đăng nhập (chỉ có ý nghĩa khi bật phân quyền): lưu id người dùng + lần hoạt động cuối; luôn nạp lại từ DB để vai trò/khóa tài khoản có hiệu lực ngay
   const sess = { id: null, last: 0 };
   rt.session = {
@@ -39,7 +47,11 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
     // ID người dùng chỉ có ý nghĩa trong DB đã xác thực, phải đăng nhập lại sau khôi phục.
     rt.session.set(null);
     rt.app = createApp({ dbFile: dirs.db, driver, backupFn: preMigrationBackup, user: () => { const u = rt.session.get(); return u ? u.ten_dang_nhap : null; } });
-    if (process.env.VCCOST_RESET_AUTH === '1') { rt.app.auth.forceDisable(); log('VCCOST_RESET_AUTH=1: đã tắt phân quyền'); }
+    if (process.env.VCCOST_RESET_AUTH === '1') {
+      if (allowEnvAuthReset) { rt.app.auth.forceDisable(); log('VCCOST_RESET_AUTH=1: đã tắt phân quyền'); }
+      else { log('CẢNH BÁO BẢO MẬT: VCCOST_RESET_AUTH=1 bị từ chối trong môi trường production'); }
+    }
+    ensureDatabaseId(rt.app.settings);
     if (firstRunSetup && rt.app.db.migration.from === 0) rt.app.auth.prepareSetup();
     if (licenseCompany) {
       rt.app.settings.setLicenseCompany(licenseCompany);   // thông tin công ty lấy từ giấy phép HAK
@@ -67,6 +79,7 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
 
   rt.dispatch = async (channel, args) => {
     await rt.ready;
+    if (rt.draining) return { ok: false, error: 'Ứng dụng đang đóng hoặc chuyển công ty — từ chối tác vụ mới', type: 'Draining' };
     const h = Object.hasOwn(rt.handlers, channel) ? rt.handlers[channel] : null;
     if (typeof h !== 'function') return { ok: false, error: `Kênh không tồn tại: ${channel}` };
     if (rt.app.auth.setupRequired() && !['auth.status', 'auth.enable', 'auth.skipSetup'].includes(channel)) {
@@ -83,12 +96,16 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
         sess.last = Date.now();
       }
     }
-    try {
-      return { ok: true, data: await h(args || {}) };
-    } catch (e) {
-      if (e.name !== 'ValidationError' && e.name !== 'ConfirmRequired') log(`Lỗi ${channel}: ${e.stack}`);
-      return { ok: false, error: e.message, type: e.name };
-    }
+    const taskPromise = (async () => {
+      try {
+        return { ok: true, data: await h(args || {}) };
+      } catch (e) {
+        if (e.name !== 'ValidationError' && e.name !== 'ConfirmRequired') log(`Lỗi ${channel}: ${e.stack}`);
+        return { ok: false, error: e.message, type: e.name };
+      }
+    })();
+    rt.activeTasks.add(taskPromise);
+    try { return await taskPromise; } finally { rt.activeTasks.delete(taskPromise); }
   };
   rt.close = () => { rt.closed = true; if (rt.autoTimer) clearInterval(rt.autoTimer); rt.autoTimer = null; rt.app.close(); };
   return rt;
