@@ -35,3 +35,7 @@ Cài đặt → Mẫu nhập Excel: CRUD/copy/default/Auto-detect, mở file m�
 
 ## 8. Nghiệm thu và phát hành
 TC72 + LC48 + VCHHH35 = 155 mục hiện hành/đề xuất theo phạm vi; cộng RC60 dự thảo = 215 mục đối chiếu. Không phải 215 PASS hay toàn bộ đều bắt buộc cho repo. G0–G5 theo Development Master; R0–R6 dự thảo. CI mới nhất đúng SHA, Windows E2E ba công ty, nâng cấp từ installer production v0.10.0 (xác minh lại), Setup và Portable, tách QA/production, test license thật do chủ dự án thực hiện nếu cần. Không bỏ test, không dùng SHA cũ, không merge/tag/release/sign khi chưa cấp quyền. Cập nhật progress/manifest/conformance/evidence, ghi blocker và ngoại lệ. Chưa chạy baseline độc lập trong lượt khảo sát.
+
+
+## Cập nhật thực thi 02/12/2026
+Đọc [Execution Master](../11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md), [O04](../11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md), [Data Ownership](../11_ACCEPTANCE_EXECUTION/HAK_DATA_OWNERSHIP_STANDARD.md). O04 development/QA thực hiện ngay; wire/trust/cutover production review riêng, production OFF trước gate. Chủ động sửa code/schema/migration tương thích, scoped review, focused test, full CI checkpoint; chỉ chặn dependency thật. Giữ ID/expected checklist gốc. Giữ com.hakgroup.vccost, vn.hak.vccost, ADMIN/NHAP/DUYET/XEM, MST đầy đủ; mẫu Excel CRUD/copy/delete/default/auto-detect, sheet/header/mapping/kg-t, sample chỉ local; bảo toàn giá cước/VAT/nhiên liệu/chốt đơn vị/đợt. Setup và Portable, kiểm forceDisable trên production artifact.

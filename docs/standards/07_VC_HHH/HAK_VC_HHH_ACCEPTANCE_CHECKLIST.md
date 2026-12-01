@@ -253,3 +253,7 @@ Mẫu nghiệm thu: NOT_RUN không phải PASS. RC là dự thảo; N/A cần l�
 
 Tổng 210 mục, 150 TC/LC/VCNB và 60 RC dự thảo. Mọi mục chưa chạy độc lập: NOT_RUN; recovery phụ thuộc giao thức chính thức ghi BLOCKED khi đánh giá. CI hiện hữu chỉ là baseline tham chiếu. Ghi SHA, OS, lệnh, fixture, expected/actual, log/artifact, thời điểm và lý do N/A/BLOCKED; gate G0–G5 theo Development V1.0.
 
+
+
+## Cập nhật thực thi 02/12/2026
+Đọc [Execution Master](../11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md), [O04](../11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md), [Data Ownership](../11_ACCEPTANCE_EXECUTION/HAK_DATA_OWNERSHIP_STANDARD.md). O04 development/QA thực hiện ngay; wire/trust/cutover production review riêng, production OFF trước gate. Chủ động sửa code/schema/migration tương thích, scoped review, focused test, full CI checkpoint; chỉ chặn dependency thật. Giữ ID/expected checklist gốc. Giữ com.hakgroup.vccost, vn.hak.vccost, ADMIN/NHAP/DUYET/XEM, MST đầy đủ; mẫu Excel CRUD/copy/delete/default/auto-detect, sheet/header/mapping/kg-t, sample chỉ local; bảo toàn giá cước/VAT/nhiên liệu/chốt đơn vị/đợt. Setup và Portable, kiểm forceDisable trên production artifact.

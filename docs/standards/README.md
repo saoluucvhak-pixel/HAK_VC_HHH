@@ -1,3 +1,10 @@
+# HAK_VC_HHH — Bộ bàn giao hợp nhất V3.3 (02/12/2026)
+
+Đọc đầu tiên [Prompt hợp nhất](HAK_AGENT_MASTER_PROMPT_CONSOLIDATED.md), [Execution Master](11_ACCEPTANCE_EXECUTION/HAK_EXECUTION_MASTER_V3.3_CONSOLIDATED.md), [O04](11_ACCEPTANCE_EXECUTION/HAK_O04_RECOVERY_IMPLEMENTATION_DIRECTIVE.md). Issue [#55](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/issues/55). Master gốc, Recovery DRAFT, RC1 giữ để truy vết. Phụ lục 07_VC_HHH, checkpoint lịch sử phải refresh. Không checkout nhánh tài liệu thay code. Giữ com.hakgroup.vccost, vn.hak.vccost, ADMIN/NHAP/DUYET/XEM, MST đầy đủ; mẫu Excel CRUD/copy/delete/default/auto-detect, sheet/header/mapping/kg-t, sample chỉ local; bảo toàn giá cước/VAT/nhiên liệu/chốt đơn vị/đợt. Setup và Portable, kiểm forceDisable trên production artifact.
+
+---
+## README lịch sử
+
 # Bàn giao nghiệm thu HAK_VC_HHH — 01/12/2026
 
 Đọc toàn bộ 01_MASTER, 04_RECOVERY_DRAFT, 07_VC_HHH, 10_LICENSE_CENTER. 11 file nguồn chung sao từ FSC commit 203ea17ff50e43312d45e9d649f4e8a1c0915dd8, blob SHA khớp; 4 phụ lục VC_HHH đọc lại khớp nội dung nguồn. Không áp phụ lục VC_NB/DGVC. Inventory evidence/SOURCE_TREE_SNAPSHOTS.json liệt kê 253 tracked files của main tại checkpoint, không phải review nội dung hoặc kết quả test. Refresh HEAD trước khi làm và nghiệm thu. Nhánh tài liệu không thay nhánh code.
