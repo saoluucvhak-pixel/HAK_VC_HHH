@@ -2,6 +2,7 @@
 
 - Kiểm tra lại ngữ cảnh yêu cầu sau khi chọn tệp kích hoạt hoặc phục hồi.
 - Journal kiểm tra trạng thái ghi gia hạn khi mở lại app sau sự cố và chặn phát lại phản hồi.
+- Khôi phục dữ liệu nghiệp vụ ở hồ sơ có MST giữ tài khoản, khóa đăng nhập và định danh của hồ sơ đang dùng.
 - Giấy phép HAK V4 giữ giao thức và trust policy hiện hành. HAKR1 production cùng bản nâng cấp có giấy phép thật đang chờ nghiệm thu.
 - Kết quả từng gate và bằng chứng ứng viên nằm trong [HAK_PROGRESS.md](HAK_PROGRESS.md).
 
