@@ -435,7 +435,8 @@ const App = (() => {
     const sb = clear(document.getElementById('sidebar'));
     const lic = info && info.license;
     sb.append(h('div', { class: 'brand' }, h('i', {}, '🚚'), h('div', {}, h('b', {}, 'VC Cost'), h('small', {}, 'Chi phí vận chuyển · Offline'),
-      lic ? h('small', { 'data-company': '1', title: 'Công ty theo giấy phép HAK' }, lic.company.ten) : null)));
+      lic ? h('small', { 'data-company': '1', title: 'Công ty theo giấy phép HAK' }, lic.company.ten) : null,
+      lic && lic.daysLeft <= 30 ? h('small', { class: 'lic-warn' }, `Giấy phép còn ${lic.daysLeft} ngày`) : null)));
     for (const [group, items] of NAV) {
       sb.append(h('div', { class: 'nav-group' }, group));
       for (const [id, ic, label, bk] of items) {
