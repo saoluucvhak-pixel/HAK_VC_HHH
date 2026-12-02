@@ -159,6 +159,15 @@ test('V3.3 Backup/Restore: chặn khác MST (TC-11), xác nhận khác databaseI
     assert.throws(() => rtA.backup.restore(bakA_in_A), /Không thể khôi phục bản sao lưu của MST 0300000002 vào dữ liệu của MST 0300000001/);
 
     // 2. Khôi phục DB của A2 vào A (cùng MST nhưng khác databaseId) → yêu cầu ConfirmRequired!
+    const sourceAccount = await rtA2.dispatch('auth.enable', { xac_nhan: true, ten_dang_nhap: 'source', ho_ten: 'Nguồn', mat_khau: 'fixture-source-pass' });
+    assert.equal(sourceAccount.ok, true, sourceAccount.error);
+    const targetAccount = await rtA.dispatch('auth.enable', { xac_nhan: true, ten_dang_nhap: 'target', ho_ten: 'Đích', mat_khau: 'fixture-target-pass' });
+    assert.equal(targetAccount.ok, true, targetAccount.error);
+    const targetDbId = rtA.app.settings.get('database_id');
+    rtA.app.db.run('INSERT INTO settings(key,value_json) VALUES (?,?)', ['qa_recovery_company_admin:1', JSON.stringify({ status: 'CONSUMED' })]);
+    await rtA.dispatch('auth.login', { ten_dang_nhap: 'target', mat_khau: 'fixture-wrong-pass' });
+    const targetLockout = rtA.app.settings.get('auth_lockout');
+    assert.ok(targetLockout.target);
     const bakA2 = rtA2.backup.backupNow('MANUAL', 'A2').file;
     const bakA2_in_A = path.join(rtA.dirs.backups, path.basename(bakA2));
     fs.copyFileSync(bakA2, bakA2_in_A);
@@ -166,6 +175,13 @@ test('V3.3 Backup/Restore: chặn khác MST (TC-11), xác nhận khác databaseI
     // Có xác nhận thì cho phép
     const okRes = rtA.backup.restore(bakA2_in_A, { confirmDifferentDb: true });
     assert.ok(okRes.restored);
+    assert.equal(rtA.app.settings.get('database_id'), targetDbId);
+    assert.equal(rtA.app.auth.enabled(), true);
+    assert.deepEqual(rtA.app.auth.activeAdminNames(), ['target']);
+    assert.deepEqual(rtA.app.settings.get('auth_lockout'), targetLockout);
+    const recovery = rtA.app.db.get('SELECT value_json FROM settings WHERE key=?', ['qa_recovery_company_admin:1']);
+    assert.deepEqual(JSON.parse(recovery.value_json), { status: 'CONSUMED' });
+    assert.equal((await rtA.dispatch('auth.login', { ten_dang_nhap: 'target', mat_khau: 'fixture-target-pass' })).ok, true);
 
     // 3. Preflight DB hỏng → status === 'CORRUPT', startupDecision === 'corrupt'
     const badDb = path.join(dirA, 'corrupt.db');
@@ -190,6 +206,21 @@ test('V3.3 Runtime task drain: chặn tác vụ mới khi đang drain (TC-16)', 
     assert.equal(res.ok, false);
     assert.equal(res.type, 'Draining');
   } finally {
+    rt.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('V3.3 drain trả lỗi đúng hạn nếu tác vụ không hoàn thành', async () => {
+  const dir = tmp();
+  const rt = createRuntime({ dataDir: dir, driver: 'node:sqlite' });
+  const hung = new Promise(() => {});
+  try {
+    await rt.ready;
+    rt.activeTasks.add(hung);
+    await assert.rejects(rt.drain(10), /tác vụ/i);
+  } finally {
+    rt.activeTasks.delete(hung);
     rt.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }

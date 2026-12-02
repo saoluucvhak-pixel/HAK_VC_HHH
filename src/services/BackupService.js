@@ -10,9 +10,40 @@
 const fs = require('fs');
 const path = require('path');
 const { hashFile, packImports, stageImports } = require('../database/backupImports');
-const { uniqueBackupPath, vacuumInto, inspect, driverOf, latestVersion } = require('../database/snapshot');
+const { uniqueBackupPath, vacuumInto, inspect, openFile, driverOf, latestVersion } = require('../database/snapshot');
+const { Db } = require('../database/connection');
+const { migrate } = require('../database/migrator');
 const { readDataIdentity, canonicalMstKey } = require('../licensing/binding');
 const { ConfirmRequired } = require('../utils/duyet');
+
+const PROTECTED_SETTINGS = "key IN ('company_binding', 'database_id', 'phan_quyen', 'auth_lockout') OR key GLOB 'qa_recovery_*'";
+const USER_COLUMNS = 'id, ten_dang_nhap, ho_ten, vai_tro, mat_khau_hash, trang_thai, dang_nhap_cuoi, created_at, updated_at';
+
+function preserveProfileSecurity(active, stagedFile) {
+  const current = active.tx(() => ({
+    users: active.all(`SELECT ${USER_COLUMNS} FROM nguoi_dung ORDER BY id`),
+    settings: active.all(`SELECT key, value_json, updated_at FROM settings WHERE ${PROTECTED_SETTINGS}`),
+  }));
+  const raw = openFile(stagedFile, active.driver, { readOnly: false });
+  const stage = new Db(raw, active.driver);
+  try {
+    raw.exec('PRAGMA journal_mode = DELETE');
+    migrate(raw);
+    stage.tx(() => {
+      stage.run('DELETE FROM nguoi_dung');
+      for (const u of current.users) {
+        stage.run(`INSERT INTO nguoi_dung (${USER_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)`,
+          [u.id, u.ten_dang_nhap, u.ho_ten, u.vai_tro, u.mat_khau_hash, u.trang_thai, u.dang_nhap_cuoi, u.created_at, u.updated_at]);
+      }
+      stage.run(`DELETE FROM settings WHERE ${PROTECTED_SETTINGS}`);
+      for (const row of current.settings) {
+        stage.run('INSERT INTO settings (key, value_json, updated_at) VALUES (?,?,?)', [row.key, row.value_json, row.updated_at]);
+      }
+    });
+  } finally {
+    stage.close();
+  }
+}
 
 class BackupService {
   constructor({ getDb, dbFile, backupsDir, importsDir, settings, reopen }) {
@@ -210,6 +241,16 @@ class BackupService {
     let hasImports;
     try { hasImports = incoming ? stageImports(tmp, driver, incoming) : false; }
     catch (e) { cleanTmp(); cleanStage(); throw e; }
+    if (canonicalMstKey(curBinding?.mst)) {
+      try {
+        preserveProfileSecurity(this.getDb(), tmp);
+        const prepared = inspect(tmp, driver, { expectVersion: latestVersion() });
+        if (!prepared.ok) throw new Error(prepared.reason);
+      } catch (e) {
+        cleanTmp(); cleanStage();
+        throw new Error(`Không chuẩn bị được dữ liệu khôi phục: ${e.message}. Dữ liệu hiện tại không bị thay đổi.`);
+      }
+    }
     // 2) PRE_RESTORE
     let pre;
     try { pre = this.backupNow('PRE_RESTORE', `Trước khi khôi phục ${path.basename(full)}`, { protect: [full] }); }
