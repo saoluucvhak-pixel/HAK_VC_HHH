@@ -13,9 +13,12 @@ const { requestWire, issue, verifyResponse } = require('../tools/recovery/protoc
 const { recoverRestore, saveRestorePhase } = require('../src/database/backupRestoreJournal');
 const { sidecar } = require('../src/database/backupManifest');
 
-const tmp = (t) => {
+const tmp = (t, beforeCleanup = () => {}) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-release-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => {
+    beforeCleanup();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   return dir;
 };
 
@@ -65,9 +68,9 @@ test('Install Admin xác thực chủ sở hữu, ràng SID, giới hạn quyề
 });
 
 test('HAKR1 QA từ issuer Ed25519 thật qua SQLite, consume rồi đăng nhập lại', async (t) => {
-  const dir = tmp(t);
-  const rt = createRuntime({ dataDir: dir });
-  t.after(() => rt.close());
+  let rt;
+  const dir = tmp(t, () => rt?.close());
+  rt = createRuntime({ dataDir: dir });
   await rt.ready;
   const old = { ten_dang_nhap: 'admin', mat_khau: 'fixture-old-password' };
   assert.equal((await rt.dispatch('auth.enable', { ...old, xac_nhan: true, ho_ten: 'QA' })).ok, true);
@@ -124,9 +127,9 @@ test('restore journal sau gián đoạn giữ DB và imports cùng một phiên 
 });
 
 test('manifest sao lưu chạy thực, đối chiếu Product, từ chối thiếu sidecar và giữ backup ngoài sổ', async (t) => {
-  const dir = tmp(t);
-  const rt = createRuntime({ version: '0.10.0', dataDir: dir, licenseCompany: () => ({ ma_so_thue: '0300000001-002', ten: 'QA' }) });
-  t.after(() => rt.close());
+  let rt;
+  const dir = tmp(t, () => rt?.close());
+  rt = createRuntime({ version: '0.10.0', dataDir: dir, licenseCompany: () => ({ ma_so_thue: '0300000001-002', ten: 'QA' }) });
   await rt.ready;
   const { file } = rt.backup.backupNow();
   const metadata = JSON.parse(fs.readFileSync(sidecar(file), 'utf8'));
@@ -145,9 +148,9 @@ test('manifest sao lưu chạy thực, đối chiếu Product, từ chối thi�
 test('HAKR1 QA Install Admin xoay credential nội bộ khi commit và chặn replay sau khi mở lại', async (t) => {
   const { InstallCredentialRecovery } = require('../tools/recovery/install-credential');
   const { createHash, timingSafeEqual } = require('node:crypto');
-  const dir = tmp(t);
-  const rt = createRuntime({ dataDir: dir });
-  t.after(() => rt.close());
+  let rt;
+  const dir = tmp(t, () => rt?.close());
+  rt = createRuntime({ dataDir: dir });
   await rt.ready;
   const { db } = rt.app;
   const keys = generateKeyPairSync('ed25519');
@@ -198,7 +201,8 @@ test('kiểm vector dùng chung HAKR1 bằng khóa Ed25519 công khai trong fixt
 
 test('lần mở app sau tiến trình chết giữa restore tự trả lại DB và imports cũ', async (t) => {
   const { spawnSync } = require('node:child_process');
-  const dir = tmp(t);
+  let restored;
+  const dir = tmp(t, () => restored?.close());
   const target = createRuntime({ dataDir: dir });
   await target.ready;
   const src = path.join(target.dirs.imports, 'fixture.xlsx');
@@ -221,8 +225,7 @@ test('lần mở app sau tiến trình chết giữa restore tự trả lại DB
     rt.backup.restore(backup);
   `, dir, backup], { timeout: 15000, encoding: 'utf8' });
   assert.equal(child.status, 77, child.error?.message || child.stderr);
-  const restored = createRuntime({ dataDir: dir });
-  t.after(() => restored.close());
+  restored = createRuntime({ dataDir: dir });
   assert.equal(fs.readFileSync(src, 'utf8'), 'trước restore');
   assert.equal(restored.app.db.get("SELECT COUNT(*) n FROM audit_log WHERE action='JUST_BEFORE_RESTORE'").n, 1);
 });
