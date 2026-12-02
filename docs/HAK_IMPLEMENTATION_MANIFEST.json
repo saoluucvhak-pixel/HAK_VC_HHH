@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "standardVersion": "3.3",
-  "status": "G0_G4_PASS_READY_FOR_MERGE",
+  "status": "ACCEPTANCE_INCOMPLETE",
   "repository": {
     "url": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH",
     "baseBranch": "main",
-    "baseSha": "5ac235da234a45b5e202ef5d99a40a7152d9355d",
-    "workBranch": "feat/v33-implementation-and-acceptance",
-    "headSha": "pending-commit",
+    "baseSha": "adfe936741d74f0def1fdcfb2f0f618e2c53005c",
+    "workBranch": "codex/v33-licensing-acceptance",
+    "headSha": "6718be1ea7aa9d5b25f2193103189875b44123a6",
     "pullRequest": null,
     "sourceVersion": "0.10.0",
     "targetVersion": "0.10.0 (V3.3 hardening; v0.11.0 deferred pending approval)"
@@ -50,7 +50,18 @@
       "logs/"
     ],
     "dbEngine": "SQLite",
-    "schemaVersions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "schemaVersions": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
     "registry": "src/licensing/registry.js; vccost-companies.json v2 (canonical MST, databaseId, tombstone, LKG, migration v1->v2 + v1.bak)",
     "accountStore": "src/services/AuthService.js (SQLite nguoi_dung + settings.auth_lockout durable)",
     "audit": "src/services/AuditService.js (SQLite audit_log, append-only)",
@@ -78,7 +89,7 @@
     "capabilities": {
       "activation": "Supported (HAK4/HAKA4/.haksetup)",
       "renewal": "Supported (cùng canonical MST, renewal-journal.json)",
-      "recoveryCompany": "Legacy HAKA4+.haksetup (cùng MST); HAKR1 BLOCKED (chưa có spec)",
+      "recoveryCompany": "Legacy HAKA4+.haksetup (cùng MST); credential QA nội bộ, HAKR1 production chờ wire/trust/cutover",
       "recoveryInstall": "BLOCKED (chưa phê duyệt Install Admin độc lập)"
     },
     "lockedFields": [
@@ -129,7 +140,8 @@
     "ciWorkflows": [
       ".github/workflows/windows.yml"
     ],
-    "qaProductionSeparation": "src/licensing/policy.js (policy.qa.json chỉ tồn tại trong build QA; bản phát hành xóa policy.qa.json, từ chối --qa-* và VCCOST_RESET_AUTH)"
+    "qaProductionSeparation": "src/licensing/policy.js (policy.qa.json chỉ tồn tại trong build QA; bản phát hành xóa policy.qa.json, từ chối --qa-* và VCCOST_RESET_AUTH)",
+    "candidateWindowsRun": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/46830678745"
   },
   "business": {
     "invariants": [
@@ -148,13 +160,27 @@
   },
   "progress": {
     "blockers": [
-      "HAKR1 Recovery protocol chưa có đặc tả chính thức (BLOCKED theo bàn giao)",
-      "Install Admin độc lập chưa có phê duyệt phương thức xác thực (DEFERRED)",
-      "G5 (merge/tag/release) thuộc thẩm quyền chủ repo"
+      "HAKR1 wire/trust/cutover và kiểm thử issuer/verifier",
+      "Install Admin độc lập: bootstrap/xác thực theo chính sách",
+      "Nâng cấp v0.10.0 có license production thật",
+      "KCS độc lập và quyền G5"
     ],
     "decisions": [
       "Giữ Product ID com.hakgroup.vccost, App ID vn.hak.vccost, public key, HAK V4, 4 vai trò và phiên bản 0.10.0",
       "Giữ quyền chốt kỳ (lock.create/lock.unlock) tại mức duyet theo đúng yêu cầu không tự thay đổi quyền nghiệp vụ"
     ]
+  },
+  "standards": {
+    "commit": "dfe0458dd7e3ac5540c29a03162bc7689af9b2da",
+    "revision": "2026-12-02",
+    "rc1Sha256": "6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9"
+  },
+  "gateStatus": {
+    "G0": "PARTIAL",
+    "G1": "PARTIAL",
+    "G2": "PARTIAL",
+    "G3": "PARTIAL",
+    "G4": "BLOCKED",
+    "G5": "BLOCKED"
   }
 }

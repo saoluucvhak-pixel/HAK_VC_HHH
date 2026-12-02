@@ -1,3 +1,10 @@
+## Ứng viên nghiệm thu V3.3 (phiên bản nguồn 0.10.0)
+
+- Kiểm tra lại ngữ cảnh yêu cầu sau khi chọn tệp kích hoạt hoặc phục hồi.
+- Journal kiểm tra trạng thái ghi gia hạn khi mở lại app sau sự cố và chặn phát lại phản hồi.
+- Giấy phép HAK V4 giữ giao thức và trust policy hiện hành. HAKR1 production cùng bản nâng cấp có giấy phép thật đang chờ nghiệm thu.
+- Kết quả từng gate và bằng chứng ứng viên nằm trong [HAK_PROGRESS.md](HAK_PROGRESS.md).
+
 # VC Cost 0.10.0 — schema SQLite 10 (không đổi)
 
 - **Nhiều công ty trên một máy**: mỗi công ty (theo mã số thuế) có thư mục dữ liệu riêng và giấy phép HAK riêng. Đường dẫn dữ liệu được ghi nhớ khi kích hoạt giấy phép; giấy phép từng công ty được giữ riêng nên đổi công ty không cần HAK cấp lại.

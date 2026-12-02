@@ -62,3 +62,7 @@ Truy cập **Cài đặt → Mẫu nhập Excel Doanh nghiệp**:
 - **Sao lưu tự động & Thủ công**: Tạo bản sao lưu nhất quán (`VACUUM INTO`) đóng gói kèm tệp nguồn `imports/` và mã kiểm tra `SHA-256`.
 - **Sao lưu dự phòng Cloud / Mạng LAN**: Cấu hình `Thư mục sao lưu thứ hai` trong màn hình Backup để tự động nhân bản tệp sao lưu sang Google Drive / OneDrive / NAS (có đối chiếu SHA-256).
 - **Khôi phục an toàn**: Chỉ cho phép khôi phục dữ liệu **cùng MST** của công ty hiện tại; tạo bản `PRE_RESTORE` trước khi thay thế và tự động rollback nếu lỗi.
+
+## Kiểm tra khi nâng cấp bộ cài
+
+Trước khi nâng cấp, tạo bản sao lưu từ app và giữ bản cài hiện tại. Chạy Setup tại vị trí đang dùng. Với Portable, đặt tệp chạy mới cạnh thư mục `VCCost-data` của bản đang dùng. Mở lại từng hồ sơ theo đúng MST và kiểm tra đăng nhập, phiếu cân, mẫu nhập Excel và báo cáo trước khi tiếp tục làm việc.
