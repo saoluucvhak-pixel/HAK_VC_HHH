@@ -31,3 +31,6 @@ Duy trì HAK_PROGRESS.md, HAK_IMPLEMENTATION_MANIFEST.json, HAK_CONFORMANCE_REPO
 - G5: người thực hiện báo SẴN SÀNG KIỂM đúng SHA, người kiểm độc lập và chủ repo phê duyệt; merge chỉ khi G0–G4 đạt và có quyền, kiểm main sau merge. Release/tag/sign/publish là quyền riêng. Không tự tăng phiên bản, không force-push hoặc sửa gate để vượt kiểm. Khi thiếu chứng cứ ghi PARTIAL/BLOCKED/NOT_RUN.
 
 Tài liệu đã bàn giao không phải chứng nhận app đạt V3.3. Không merge nhánh tài liệu chỉ để đủ hồ sơ.
+
+## Revision chung 02/12/2026 — chống tắc nghẽn
+Áp dụng 01_MASTER đã cập nhật và mục 8 Execution Master. O01/O02/O04/O06 chỉ chặn đúng phần phụ thuộc; chủ động xử lý phần độc lập, Windows CI, QA khóa thử, fault injection, kiểm thử và cập nhật bằng chứng đúng SHA. Không tự thêm gate hoặc yêu cầu duyệt từng việc kỹ thuật đã được giao quyền. Authenticode chỉ bắt buộc theo policy áp dụng. Không coi tự rà soát là KCS độc lập, QA là production, hay fault injection là mất điện vật lý. Giữ nguyên quyền merge/release và phê duyệt wire/trust/production. Hoàn thiện draft đến mức có thể, không treo toàn dự án. Nguồn chung: https://github.com/saoluucvhak-pixel/HAK_APP_FSC/tree/cdeefe804464283d5982b0a02530e4d671cd50f2 .
