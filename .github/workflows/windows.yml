@@ -136,6 +136,39 @@ jobs:
           if ($p.ExitCode -eq 0 -or -not $r.licenseRequired) { throw 'Bản phát hành với khóa chính thức phải khóa app khi chỉ có giấy phép của khóa thử' }
           Write-Host 'Bản phát hành: dùng khóa chính thức, từ chối giấy phép của khóa thử, không có lệnh kiểm thử.'
 
+      - name: Kiểm tra cổng cấp phép trên Setup và Portable cuối cùng
+        if: env.BUILD_INSTALLERS == 'true'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist -Filter 'VC-Cost-*-Setup.exe' | Select-Object -First 1).FullName
+          $portable = (Get-ChildItem dist -Filter 'VC-Cost-*-Portable.exe' | Select-Object -First 1).FullName
+          $installed = Join-Path $env:RUNNER_TEMP 'vccost-prod-final'
+          $install = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$installed" -PassThru -Wait -WindowStyle Hidden
+          if ($install.ExitCode -ne 0) { throw 'Cài Setup production không thành công' }
+          $portableDir = Join-Path $env:RUNNER_TEMP 'vccost-prod-portable'
+          New-Item -ItemType Directory -Path $portableDir | Out-Null
+          $portableExe = Join-Path $portableDir (Split-Path $portable -Leaf)
+          Copy-Item -LiteralPath $portable -Destination $portableExe
+          foreach ($case in @(@{ Name = 'setup'; Exe = (Join-Path $installed 'VC Cost.exe') }, @{ Name = 'portable'; Exe = $portableExe })) {
+            $out = Join-Path $env:RUNNER_TEMP ("smoke-production-final-" + $case.Name + ".json")
+            $data = Join-Path $env:RUNNER_TEMP ("production-final-data-" + $case.Name)
+            try {
+              $env:VCCOST_DATA_DIR = $data
+              $env:VCCOST_SMOKE = '1'
+              $env:VCCOST_SMOKE_OUT = $out
+              $env:VCCOST_RESET_AUTH = '1'
+              $app = Start-Process -FilePath $case.Exe -PassThru -Wait -WindowStyle Hidden
+              $result = Get-Content -LiteralPath $out -Raw | ConvertFrom-Json
+              if (-not $result.licenseRequired -or $result.ok) { throw "Cổng cấp phép không chặn $($case.Name)" }
+              if (Test-Path (Join-Path $data 'data\app.db')) { throw "Đã mở dữ liệu khi chưa có giấy phép ở $($case.Name)" }
+              Remove-Item Env:VCCOST_SMOKE, Env:VCCOST_SMOKE_OUT
+              $qa = Start-Process -FilePath $case.Exe -ArgumentList '--qa-check' -PassThru -Wait -WindowStyle Hidden
+              if ($qa.ExitCode -ne 2) { throw "Production $($case.Name) không từ chối --qa-check (exit $($qa.ExitCode))" }
+            } finally {
+              Remove-Item Env:VCCOST_DATA_DIR, Env:VCCOST_SMOKE, Env:VCCOST_SMOKE_OUT, Env:VCCOST_RESET_AUTH -ErrorAction SilentlyContinue
+            }
+          }
+
       - name: SHA-256 bộ cài
         if: env.BUILD_INSTALLERS == 'true'
         shell: pwsh

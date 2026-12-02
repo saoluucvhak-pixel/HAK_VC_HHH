@@ -29,17 +29,24 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
   const rt = { dirs, log, activeTasks: new Set(), draining: false };
   rt.drain = async (timeoutMs = 15000) => {
     rt.draining = true;
-    const deadline = Date.now() + timeoutMs;
-    while (rt.activeTasks.size > 0 && Date.now() < deadline) {
-      await Promise.allSettled([...rt.activeTasks]);
+    if (!rt.activeTasks.size) return;
+    let timer;
+    try {
+      await Promise.race([
+        Promise.allSettled([...rt.activeTasks]),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Còn tác vụ nền đang chạy, không thể đóng phiên ngay')), timeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
     }
-    if (rt.activeTasks.size > 0) throw new Error('Còn tác vụ nền đang chạy, không thể đóng phiên ngay');
   };
   // Phiên đăng nhập (chỉ có ý nghĩa khi bật phân quyền): lưu id người dùng + lần hoạt động cuối; luôn nạp lại từ DB để vai trò/khóa tài khoản có hiệu lực ngay
-  const sess = { id: null, last: 0 };
+  const sess = { id: null, last: 0, credential: null };
   rt.session = {
-    get: () => { if (!sess.id) return null; const u = rt.app && rt.app.auth.user(sess.id); return u && u.trang_thai === 'ACTIVE' ? u : null; },
-    set: (u) => { sess.id = u ? u.id : null; sess.last = Date.now(); },
+    get: () => { if (!sess.id) return null; const u = rt.app && rt.app.auth.user(sess.id); return u && u.trang_thai === 'ACTIVE' && u.mat_khau_hash === sess.credential ? u : null; },
+    set: (u) => { sess.id = u?.id ?? null; sess.credential = u ? rt.app.auth.user(u.id)?.mat_khau_hash : null; sess.last = Date.now(); },
   };
   // PRE_MIGRATION lấy từ kết nối đang mở của migrator (gồm cả dữ liệu còn trong WAL); lỗi → migration không chạy
   const preMigrationBackup = (info) => { const r = rt.backup.preMigration(info); log(`Backup trước migration: ${r.file}`); };

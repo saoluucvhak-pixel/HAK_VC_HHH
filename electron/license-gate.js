@@ -110,6 +110,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
         validate: (d) => validateNewDir(d, registry, hasData(paths.dir) ? [paths.dir] : []) });
       if (!dir) return { canceled: true };
     }
+    if (parent.isDestroyed()) return { canceled: true };
     enrollment.accept(bytes);
     afterAccept(company, dir);
     return { ok: true };
@@ -119,10 +120,14 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
    * mode: 'run' (khởi động, chưa/không còn giấy phép) | 'renew' (cập nhật khi đang dùng) | 'update' (Setup: cập nhật giữ dữ liệu) | 'new' (Setup: cài mới).
    * Mọi mode trừ 'new' phải CÙNG mã số thuế với dữ liệu hiện có; 'new' lấy công ty theo giấy phép (xử lý dữ liệu cũ ở lần mở đầu).
    */
+  let activationOpen = false;
   function activationWindow({ install = false, renew = false, mode = install ? 'update' : renew ? 'renew' : 'run', reason = '', expect = null }) {
+    if (activationOpen) return Promise.resolve(false);
+    activationOpen = true;
     return new Promise((resolve) => {
       let enrollment; let verified = false; let done = false;
       try { enrollment = guard.newEnrollment(); } catch (e) {
+        activationOpen = false;
         dialog.showErrorBox('Kích hoạt HAK', 'Không tạo được mã yêu cầu trên máy này. ' + e.message);
         return resolve(false);
       }
@@ -131,9 +136,9 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
         title: 'Kích hoạt ' + lic.PRODUCT_NAME,
         webPreferences: { preload: path.join(__dirname, 'license-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
       });
-      const mine = (e) => e.sender === win.webContents;
+      const mine = (e) => !done && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame;
       const finish = (ok) => {
-        if (done) return; done = true;
+        if (done) return; done = true; activationOpen = false;
         for (const ch of ['license.info', 'license.copy', 'license.verify', 'license.import', 'license.close']) ipcMain.removeHandler(ch);
         if (!win.isDestroyed()) win.destroy();
         resolve(ok);
@@ -148,7 +153,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
         if (!mine(e)) return { ok: false, error: 'Không hợp lệ' };
         if (!verified) return { ok: false, error: 'Kiểm tra mã trả lời HAKA4 trước khi nạp file.' };
         const r = await dialog.showOpenDialog(win, { title: 'Chọn file .haksetup do HAK cấp', properties: ['openFile'], filters: [{ name: 'File cài đặt HAK (.haksetup)', extensions: ['haksetup'] }] });
-        if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+        if (!mine(e) || !verified || r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
         try {
           const size = fs.statSync(r.filePaths[0]).size;
           if (size <= 0 || size > lic.MAX_FILE_BYTES) throw new lic.LicenseError('File .haksetup không hợp lệ.');
@@ -336,8 +341,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
             const dir = known ? known.dir : (process.env.VCCOST_QA_NEWDIR || getPaths().dir);
             if (!known) { const v = validateNewDir(dir, registry, []); if (!v.ok && !(dir === getPaths().dir && !hasData(dir))) throw new lic.LicenseError(v.error, 'DIR'); }
             en.accept(bytes); afterAccept(company, dir);
-          } else if (mode === 'new') { en.accept(bytes); afterAccept(company, null); }
-          else afterAccept(company, null);
+          } else afterAccept(company, null);
           return 0;
         }
         if (cmd === '--qa-companies') { guard.check(); qaWrite({ ok: true, companies: registry ? api.companies() : [] }); return 0; }   // danh sách công ty + tình trạng giấy phép

@@ -358,7 +358,7 @@ app.whenReady().then(async () => {
     dialog.showErrorBox('VC Cost', `Không khởi động được cơ sở dữ liệu:\n${e && e.message}\n\nThư mục dữ liệu: ${w.dir}`);
     return app.exit(1);
   }
-  const isMainSender = (e) => !!(win && !win.isDestroyed() && e && e.sender === win.webContents && (!e.senderFrame || e.senderFrame === win.webContents.mainFrame));
+  const isMainSender = (e) => !!(win && !win.isDestroyed() && e && e.sender === win.webContents && e.senderFrame && e.senderFrame === win.webContents.mainFrame);
   ipcMain.handle('storage.info', (e) => (isMainSender(e) ? { current: w.dir, default: w.defaultDir, source: w.source, size: dirSize(w.dir) } : null));
   ipcMain.handle('dialog.pickFolder', async (e) => { if (!isMainSender(e)) return null; const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], title: 'Chọn thư mục' }); return r.canceled ? null : r.filePaths[0]; });
   ipcMain.handle('storage.change', async (e, { target, mode }) => {
@@ -389,7 +389,7 @@ app.whenReady().then(async () => {
   });
   // Phục hồi mật khẩu quản trị bằng giấy phép HAK: kênh riêng, không đi qua 'api'/dispatch (xem electron/recovery-ipc.js)
   require('./recovery-ipc').register({
-    ipcMain, dialog, getWindow: () => win, isLicenseValid: () => gate.stillValid(),
+    ipcMain, dialog, getWindow: () => win, getContext: () => rt.closed || rt.draining ? null : rt.app, isLicenseValid: () => gate.stillValid(),
     flow: new (require('../src/licensing/recovery').RecoveryFlow)({ guard: gate.guard, auth: () => rt.app.auth, getBinding: () => rt.app.settings.get('company_binding') }),
     onReset: () => rt.session.set(null),
   });
