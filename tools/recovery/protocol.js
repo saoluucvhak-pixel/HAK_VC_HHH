@@ -49,11 +49,11 @@ function requestWire(state) {
   return 'HAKR1.' + Buffer.from(keyOrder(request)).toString('base64url');
 }
 
-function issue(wire, { privateKey, publicKey, now, authorize, record }) {
+function issue(wire, { privateKey, publicKey, now, authorize, record, makeResponseId = randomUUID }) {
   const request = checkRequest(decode(wire, 'HAKR1', 2).obj);
   if (now < request.startedAt - 60_000 || now >= request.startedAt + 86_400_000 ||
       authorize(request) !== true) fail();
-  const scope = { ...request, issuedAt: now, expiresAt: now + 900_000, requestHash: digest(wire), responseId: randomUUID() };
+  const scope = { ...request, issuedAt: now, expiresAt: now + 900_000, requestHash: digest(wire), responseId: makeResponseId() };
   const bytes = Buffer.from(keyOrder(scope));
   const signed = Buffer.concat([domain, bytes]);
   const signature = sign(null, signed, privateKey);

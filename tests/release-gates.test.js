@@ -141,3 +141,88 @@ test('manifest sao lưu chạy thực, đối chiếu Product, từ chối thi�
   rt.backup.applyRetention();
   assert.ok(fs.existsSync(foreign));
 });
+
+test('HAKR1 QA Install Admin xoay credential nội bộ khi commit và chặn replay sau khi mở lại', async (t) => {
+  const { InstallCredentialRecovery } = require('../tools/recovery/install-credential');
+  const { createHash, timingSafeEqual } = require('node:crypto');
+  const dir = tmp(t);
+  const rt = createRuntime({ dataDir: dir });
+  t.after(() => rt.close());
+  await rt.ready;
+  const { db } = rt.app;
+  const keys = generateKeyPairSync('ed25519');
+  const now = Date.now();
+  const id = 'fixture-admin';
+  const sid = 'S-1-5-21-777-1001';
+  const digest = (key) => createHash('sha256').update(key).digest();
+  const old = require('node:crypto').randomBytes(32).toString('hex');
+  const next = require('node:crypto').randomBytes(32).toString('hex');
+  db.exec('CREATE TABLE test_install_credential(id TEXT PRIMARY KEY, sid TEXT, hash BLOB)');
+  db.run('INSERT INTO test_install_credential VALUES (?,?,?)', [id, sid, digest(old)]);
+  const account = (key) => {
+    const row = db.get('SELECT * FROM test_install_credential WHERE id=?', [key]);
+    if (!row) throw new Error('Sai tài khoản Install Admin');
+    return row;
+  };
+  const flow = () => new InstallCredentialRecovery({
+    db, readBinding: () => ({ installId: 'install-fixture', machineId: 'machine-fixture' }), account,
+    changeCredential: (user, key) => {
+      if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Mã phục hồi không hợp lệ');
+      db.run('UPDATE test_install_credential SET hash=? WHERE id=?', [digest(key), user.id]);
+    },
+    verify: (reply, state) => verifyResponse(reply, state, keys.publicKey, now), now: () => now,
+  });
+  const req = flow().begin(id);
+  assert.throws(() => flow().begin('company-admin'), /Sai tài khoản/);
+  const ledger = [];
+  const reply = issue(requestWire(req), { ...keys, now, authorize: item => item.scope === 'INSTALL_ADMIN', record: row => ledger.push(row) });
+  const grant = flow().verifyResponse(req, reply);
+  flow().reset(req, grant, next, next);
+  assert.equal(ledger[0].scope, 'INSTALL_ADMIN');
+  assert.equal(account(id).sid, sid);
+  assert.equal(timingSafeEqual(account(id).hash, digest(old)), false);
+  assert.equal(timingSafeEqual(account(id).hash, digest(next)), true);
+  assert.throws(() => flow().verifyResponse(req, reply), { code: 'REPLAY' });
+});
+
+test('kiểm vector dùng chung HAKR1 bằng khóa Ed25519 công khai trong fixture', () => {
+  const { createPublicKey } = require('node:crypto');
+  const { keys, cases } = require('./fixtures/hak-recovery-qa-vectors.json');
+  for (const v of cases) {
+    const publicKey = createPublicKey({ key: keys.ed25519, format: 'jwk' });
+    assert.equal(requestWire(v.request), v.requestWire);
+    assert.equal(verifyResponse(v.responseWire, v.request, publicKey, v.now).scope, v.request.scope);
+    assert.throws(() => verifyResponse(v.responseWire, v.request, publicKey, v.now + 900000));
+  }
+});
+
+test('lần mở app sau tiến trình chết giữa restore tự trả lại DB và imports cũ', async (t) => {
+  const { spawnSync } = require('node:child_process');
+  const dir = tmp(t);
+  const target = createRuntime({ dataDir: dir });
+  await target.ready;
+  const src = path.join(target.dirs.imports, 'fixture.xlsx');
+  fs.writeFileSync(src, 'trong bản sao');
+  const backup = target.backup.backupNow().file;
+  fs.writeFileSync(src, 'trước restore');
+  target.app.db.run("INSERT INTO audit_log(action,entity) VALUES ('JUST_BEFORE_RESTORE','qa')");
+  target.close();
+  const child = spawnSync(process.execPath, ['-e', `
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { createRuntime } = require('./src/runtime');
+    const [root, backup] = process.argv.slice(1);
+    const rt = createRuntime({ dataDir: root });
+    const rename = fs.renameSync;
+    fs.renameSync = function(from, to) {
+      rename(from, to);
+      if (path.basename(from) === 'incoming' && to === rt.dirs.imports) process.exit(77);
+    };
+    rt.backup.restore(backup);
+  `, dir, backup], { timeout: 15000, encoding: 'utf8' });
+  assert.equal(child.status, 77, child.error?.message || child.stderr);
+  const restored = createRuntime({ dataDir: dir });
+  t.after(() => restored.close());
+  assert.equal(fs.readFileSync(src, 'utf8'), 'trước restore');
+  assert.equal(restored.app.db.get("SELECT COUNT(*) n FROM audit_log WHERE action='JUST_BEFORE_RESTORE'").n, 1);
+});

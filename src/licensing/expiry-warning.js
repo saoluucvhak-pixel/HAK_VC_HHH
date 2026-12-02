@@ -24,6 +24,9 @@ function expiryWarning(dir, license, now) {
   }
   if (previous && (previous.day >= day || (previous.expiresAt === license.expiresAt && previous.threshold <= threshold))) return null;
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  const dailyClaim = path.join(path.dirname(file), mst + '-' + day + '.claim');
+  try { fs.closeSync(fs.openSync(dailyClaim, 'wx')); }
+  catch (error) { if (error.code === 'EEXIST') return null; throw error; }
   atomicJson(file, { day, expiresAt: license.expiresAt, threshold });
   return { daysLeft, threshold, expiresAt: license.expiresAt };
 }

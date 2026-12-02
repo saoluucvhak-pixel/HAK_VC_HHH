@@ -17,9 +17,9 @@ Quy ước trạng thái:
 | Gate | Phạm vi | Trạng thái | Bằng chứng |
 |---|---|---|---|
 | G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận | **PARTIAL** | Đã ghim chuẩn, RC1 và SHA nguồn, có 48 dòng LC riêng. Ma trận TC/VCHHH/RC vẫn còn các điểm cần đối chiếu bằng chứng. |
-| G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Đã có fault injection journal và Recovery QA. Chưa nghiệm thu Install Admin và đầy đủ các pha registry/clock. |
-| G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | Kết quả fixture V.47 đạt. Thiếu E2E Recovery chính thức và luồng production được cấp giấy phép thật. |
-| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PARTIAL** | Đã kiểm SHA-256 bản gốc. Cần đối chiếu kiểm thử Windows, nâng cấp có giấy phép thật và bằng chứng KCS. |
+| G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Module native Install Admin, journal restore và mốc hạn đã có test. Cần thêm Windows chuẩn và xác thực CredUI thực tế. |
+| G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | HAKR1/HAKRA1 đã chạy E2E QA hai scope với khóa thử. Còn thiếu xác nhận wire/trust chính thức và nghiệm thu policy Windows. |
+| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PARTIAL** | Có kiểm lifecycle chính artifact production từ v0.10.0 với fixture cô lập và khóa ứng dụng. Bước chạy bằng giấy phép production hợp lệ thuộc nghiệm thu riêng. |
 | G4 | CI đúng SHA và tất cả tiêu chí bắt buộc | **BLOCKED** | CI riêng không giải quyết được các điều kiện Recovery, nâng cấp production và KCS còn mở. |
 | G5 | Gộp, tag, ký và phát hành | **BLOCKED** | Chờ đủ bằng chứng và quyền riêng cho từng thao tác production. |
 
@@ -72,13 +72,13 @@ Quy ước trạng thái:
 | TC-41 | License optional rỗng/required thiếu | **PASS** | `tests/capphep-html.mjs` (NhaMay optional; TenCty/DiaChi/MST/SDT required) |
 | TC-42 | Downgrade schema không hỗ trợ → Chặn ghi | **PASS** | `tests/migration.test.js` |
 | TC-43 | Worker timeout khi switch → Không ép thoát | **IMPLEMENTED** | `rt.drain(timeoutMs)` ném lỗi nếu còn tác vụ, không ép thoát khi lỗi đóng DB |
-| TC-44 | Quản trị bản cài không có admin hồ sơ | **BLOCKED** | Install Admin độc lập chưa được phê duyệt phương thức xác thực |
+| TC-44 | Quản trị bản cài không có admin hồ sơ | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-45 | Khác MST đối tác trên phiếu cân → Nhập hợp lệ | **PASS** | `checkBinding` chỉ kiểm tra MST chủ sở hữu DB |
 | TC-46 | Backup auth/clock/license từ gói nghiệp vụ → Không ghi đè clock | **PASS** | `clock.dat` nằm ngoài DB tại `licenseDir` |
 | TC-47 | License hết hạn giữa phiên → Dừng ghi mới | **PASS** | `electron/main.js` kiểm tra `gate.stillValid()` trước mỗi `rt.dispatch` |
 | TC-48 | Fault injection registry commit, audit fail → Không mất dữ liệu | **IMPLEMENTED** | Ghi atomic `.tmp` + `LKG` + `v1.bak` |
 | TC-49 | Quên mật khẩu admin hồ sơ, recovery CapPhep hợp lệ | **PASS** | `tests/recovery.test.js`, `tests/recovery-ui.mjs` |
-| TC-50 | Quên mật khẩu quản trị bản cài | **BLOCKED** | Phụ thuộc Install Admin độc lập & HAKR1 |
+| TC-50 | Quên mật khẩu quản trị bản cài | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-51 | Recovery sai product/install/request/tài khoản/phạm vi | **PASS** | `tests/recovery.test.js` |
 | TC-52 | Recovery hết hạn, giả mạo hoặc phát lại → Dùng 1 lần | **PASS** | `tests/recovery.test.js` |
 | TC-53 | Hủy hoặc crash khi đặt mật khẩu mới → Nhất quán | **PASS** | `RecoveryFlow._clear()`, `db.tx()` |
@@ -95,7 +95,7 @@ Quy ước trạng thái:
 | TC-64 | Installer chạy đồng thời với app | **IMPLEMENTED** | `installer/installer.nsh` kiểm tra app đang chạy |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | `tests/license-gate-company.test.js`, `tests/company-window-ui.mjs` |
 | TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **NOT_RUN** | Thực hiện ở G3 |
-| TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **BLOCKED** | Phụ thuộc Install Admin độc lập |
+| TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | **PASS** | `RegistryCorruptError` fail-closed + `safePath` |
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **NOT_RUN** | Thực hiện ở G4 |
 | TC-70 | Build QA và production phân tách | **PARTIAL** | Có test policy và bước Windows trực tiếp; xem bằng chứng run đúng SHA. |
@@ -125,13 +125,13 @@ Quy ước trạng thái:
 | LC-15 | Hủy/lỗi update giữ license cũ | **PARTIAL** | Fault injection đo hai ranh giới commit của license. Chưa bao phủ mọi pha ghi registry, DPAPI và khôi phục snapshot. |
 | LC-16 | Upgrade thông thường theo policy giữ license | **NOT_RUN** | Nâng cấp trên Windows với license hợp lệ từ v0.10.0 chưa có bằng chứng cho SHA ứng viên. |
 | LC-17 | Cấp lại từng hồ sơ; lỗi một không chặn hồ sơ khác | **PARTIAL** | Luồng nhiều công ty có fixture; cần chạy cấp lại từng hồ sơ với issuer và app đóng gói. |
-| LC-18 | Reset admin công ty thành công, không đổi license | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
-| LC-19 | Reset admin bản cài không mở dữ liệu công ty | **BLOCKED** | Chưa có chính sách Install Admin độc lập và đặc tả HAKR1 tích hợp. |
-| LC-20 | Reset sai scope/MST/account/product/binding/request: từ chối | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
-| LC-21 | Recovery hết hạn, giả mạo, phát lại: từ chối | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
-| LC-22 | Crash/hủy reset: trạng thái nhất quán | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
-| LC-23 | Reset khi lockout/hết hạn: không bypass license | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
-| LC-24 | Reset thu hồi session đích, giữ tài khoản khác | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
+| LC-18 | Reset admin công ty thành công, không đổi license | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-19 | Reset admin bản cài không mở dữ liệu công ty | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-20 | Reset sai scope/MST/account/product/binding/request: từ chối | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-21 | Recovery hết hạn, giả mạo, phát lại: từ chối | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-22 | Crash/hủy reset: trạng thái nhất quán | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-23 | Reset khi lockout/hết hạn: không bypass license | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-24 | Reset thu hồi session đích, giữ tài khoản khác | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
 | LC-25 | Tự khóa, khóa tay, reload: cần xác thực lại | **NOT_RUN** | Điều kiện đầy đủ thuộc License Center; cần ca thử cụ thể trên RC1 đối với điều kiện này. |
 | LC-26 | Re-auth cho reset/export vault/đổi password/batch | **NOT_RUN** | Điều kiện đầy đủ thuộc License Center; cần ca thử cụ thể trên RC1 đối với điều kiện này. |
 | LC-27 | Đổi mật khẩu vault giữ fingerprint, password cũ không mở vault mới | **NOT_RUN** | Điều kiện đầy đủ thuộc License Center; cần ca thử cụ thể trên RC1 đối với điều kiện này. |
@@ -151,8 +151,8 @@ Quy ước trạng thái:
 | LC-41 | Máy cũ offline sau chuyển thiết bị: không tuyên bố vô hiệu tức thì | **PASS** | `docs/CAP_PHEP_HAK_V4.md` ghi giới hạn máy cũ đang offline; không tuyên bố vô hiệu ngay. |
 | LC-42 | Không có chức năng chưa hỗ trợ được báo PASS giả | **PARTIAL** | Đã đồng bộ hồ sơ ứng viên. Vẫn cần KCS kiểm độc lập UI, issuer và tài liệu. |
 | LC-43 | HAKA4 kích hoạt thông thường đưa vào recovery | **BLOCKED** | RC1 không phát HAKR1. Legacy hiện hành dùng HAKA4/.haksetup; chuyển đổi production chờ O04. |
-| LC-44 | Recovery Install Admin dùng phản hồi admin công ty và ngược lại | **BLOCKED** | Chưa có chính sách Install Admin độc lập và đặc tả HAKR1 tích hợp. |
-| LC-45 | Hai yêu cầu recovery cùng lúc, phản hồi cũ, crash sau consume | **PARTIAL** | `tests/recovery-credential.test.js` kiểm phần áp dụng nội bộ. HAKR1 production và test có issuer thực tế còn chờ. |
+| LC-44 | Recovery Install Admin dùng phản hồi admin công ty và ngược lại | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
+| LC-45 | Hai yêu cầu recovery cùng lúc, phản hồi cũ, crash sau consume | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
 | LC-46 | Renewal thất bại ở từng pha ghi license/metadata | **PARTIAL** | Fault injection đo hai ranh giới commit của license. Chưa bao phủ mọi pha ghi registry, DPAPI và khôi phục snapshot. |
 | LC-47 | Issuer và verifier khác phiên bản | **PARTIAL** | `tests/rc1-compatibility.test.mjs`; đối chiếu issuer, verifier và Windows theo run ứng viên. |
 | LC-48 | Thiếu/khôi phục clock trên máy đã kích hoạt | **PASS** | `tests/licensing.test.js`, `tests/company-binding.test.js` hoặc `tests/v33-p0-security.test.js`; chạy test Node với fixture tổng hợp. |
