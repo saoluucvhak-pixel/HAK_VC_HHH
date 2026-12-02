@@ -156,6 +156,7 @@ for (const driver of drivers) {
 
       // (f) file được chọn là bản cũ có thể bị quy tắc lưu giữ dọn khi tạo PRE_RESTORE → được bảo vệ
       const target = path.join(bdir, 'app_2019-01-01T00-00-00_PRE_RESTORE.db'); fs.copyFileSync(good.file, target);
+      fs.copyFileSync(good.file + '.manifest.json', target + '.manifest.json');
       const past = new Date('2019-01-01'); fs.utimesSync(target, past, past);
       for (let i = 0; i < 20; i++) { const f = path.join(bdir, `app_2030-01-01T00-00-${String(i).padStart(2, '0')}_PRE_RESTORE.db`); fs.copyFileSync(good.file, f); }
       rt.backup.restore(target);

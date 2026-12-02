@@ -427,12 +427,15 @@ const App = (() => {
     ['DANH MỤC', [['cat:xe', '🚛', 'Xe'], ['cat:don_vi_van_chuyen', '🏢', 'Đơn vị vận chuyển'], ['cat:hop_dong', '📑', 'Hợp đồng vận chuyển'], ['cat:dia_diem', '📍', 'Địa điểm'], ['cat:tuyen_van_chuyen', '🛣', 'Tuyến'], ['cat:dot_van_chuyen', '🚢', 'Đợt / Tàu']]],
     ['HỆ THỐNG', [['alerts', '🔔', 'Trung tâm cảnh báo', 'alerts'], ['batches', '🕘', 'Lịch sử import'], ['audit', '📜', 'Audit log'], ['backup', '💾', 'Backup'], ['users', '👥', 'Người dùng & phân quyền'], ['settings', '⚙️', 'Cài đặt']]],
   ];
+  window.vcApi?.license?.onNotice?.((notice) => {
+    if (notice.expired) toast('Giấy phép đã hết hạn. Đóng và mở lại VC Cost để gia hạn.', true);
+    else toast(`Giấy phép còn ${notice.daysLeft} ngày. Liên hệ HAK để gia hạn.`);
+  });
   function renderNav() {
     const sb = clear(document.getElementById('sidebar'));
     const lic = info && info.license;
     sb.append(h('div', { class: 'brand' }, h('i', {}, '🚚'), h('div', {}, h('b', {}, 'VC Cost'), h('small', {}, 'Chi phí vận chuyển · Offline'),
-      lic ? h('small', { 'data-company': '1', title: 'Công ty theo giấy phép HAK' }, lic.company.ten) : null,
-      lic && lic.daysLeft <= 14 ? h('small', { class: 'lic-warn', role: 'status' }, `Giấy phép còn ${lic.daysLeft} ngày`) : null)));
+      lic ? h('small', { 'data-company': '1', title: 'Công ty theo giấy phép HAK' }, lic.company.ten) : null)));
     for (const [group, items] of NAV) {
       sb.append(h('div', { class: 'nav-group' }, group));
       for (const [id, ic, label, bk] of items) {

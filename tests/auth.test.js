@@ -26,6 +26,7 @@ test('khôi phục dữ liệu yêu cầu đăng nhập lại, kể cả khi hai
     await withAdmin(target);
     const localBackup = path.join(target.dirs.backups, 'other-data.db');
     fs.copyFileSync(snapshot.data.file, localBackup);
+    fs.copyFileSync(snapshot.data.file + '.manifest.json', localBackup + '.manifest.json');
     const restored = await call(target, 'backup.restore', { file: localBackup });
     assert.equal(restored.ok, true, restored.error);
     assert.equal((await call(target, 'auth.status')).data.user, null);

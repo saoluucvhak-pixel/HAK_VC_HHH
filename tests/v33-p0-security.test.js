@@ -154,6 +154,7 @@ test('V3.3 Backup/Restore: chặn khác MST (TC-11), xác nhận khác databaseI
     const bakB = rtB.backup.backupNow('MANUAL', 'B').file;
     const bakA_in_A = path.join(rtA.dirs.backups, path.basename(bakB));
     fs.copyFileSync(bakB, bakA_in_A);
+    fs.copyFileSync(bakB + '.manifest.json', bakA_in_A + '.manifest.json');
 
     // 1. Khôi phục DB của B vào A (khác MST) → bị từ chối!
     assert.throws(() => rtA.backup.restore(bakA_in_A), /Không thể khôi phục bản sao lưu của MST 0300000002 vào dữ liệu của MST 0300000001/);
@@ -171,6 +172,7 @@ test('V3.3 Backup/Restore: chặn khác MST (TC-11), xác nhận khác databaseI
     const bakA2 = rtA2.backup.backupNow('MANUAL', 'A2').file;
     const bakA2_in_A = path.join(rtA.dirs.backups, path.basename(bakA2));
     fs.copyFileSync(bakA2, bakA2_in_A);
+    fs.copyFileSync(bakA2 + '.manifest.json', bakA2_in_A + '.manifest.json');
     assert.throws(() => rtA.backup.restore(bakA2_in_A), (err) => err.name === 'ConfirmRequired');
     // Có xác nhận thì cho phép
     const okRes = rtA.backup.restore(bakA2_in_A, { confirmDifferentDb: true });

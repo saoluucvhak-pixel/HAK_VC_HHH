@@ -39,6 +39,10 @@ jobs:
       - name: Cài gói (tải Electron + module native)
         run: npm ci
 
+      - name: Biên dịch lớp xác thực Install Admin cho Windows
+        shell: powershell
+        run: ./electron/install-admin-windows.ps1 -CompileOnly
+
       - name: "Test (Windows - đường dẫn, CRLF, node:sqlite)"
         run: npm test
 
@@ -168,6 +172,13 @@ jobs:
               Remove-Item Env:VCCOST_DATA_DIR, Env:VCCOST_SMOKE, Env:VCCOST_SMOKE_OUT, Env:VCCOST_RESET_AUTH -ErrorAction SilentlyContinue
             }
           }
+
+      - name: Kiểm vòng đời từ bộ cài chính thức v0.10.0
+        if: env.BUILD_INSTALLERS == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/accept-production-upgrade.ps1 -DistDir dist
 
       - name: SHA-256 bộ cài
         if: env.BUILD_INSTALLERS == 'true'

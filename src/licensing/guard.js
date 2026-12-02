@@ -107,7 +107,7 @@ class LicenseGuard {
   summary() {
     if (!this.stillValid()) return null;
     const { expiresAt, issuedAt, company } = this.verified;
-    return { company, expiresAt, issuedAt, daysLeft: Math.max(0, Math.ceil((expiresAt - this.now()) / 86400)) };
+    return { company, expiresAt, issuedAt, daysLeft: require('./expiry-warning').remainingDays(expiresAt, this.now()) };
   }
 
   newEnrollment() {

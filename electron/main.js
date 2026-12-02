@@ -11,6 +11,7 @@ const path = require('path');
 const fs = require('fs');
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
 const { saveFilters } = require('./save-filters');
+const { recoverRestore } = require('../src/database/backupRestoreJournal');
 const { createRuntime } = require('../src/runtime');
 const { isInside } = require('../src/utils/safePath');
 
@@ -220,10 +221,10 @@ function runSmoke() {
  *  2. Sổ có từ 2 công ty → hỏi mở công ty nào (chuyển giấy phép đã lưu của công ty đó); có nút thêm công ty/cấp lại giấy phép.
  *  3. Công ty của giấy phép chưa có thư mục: dùng thư mục hiện tại nếu chưa thuộc công ty khác, ngược lại mở màn "Tạo dữ liệu mới".
  */
-async function chooseCompany(gate, { pickCompany, askNewDir, interactive }) {
+async function chooseCompany(gate, { pickCompany, askNewDir, interactive, installAdmin }) {
   const dbOf = (d) => path.join(d, 'data', 'app.db');
   { const w0 = where(); const id = readDataIdentity(dbOf(w0.dir));
-    if (id.binding && !registry.get(id.binding.mst) && !registry.ownerOf(w0.dir)) { try { registry.upsert({ mst: id.binding.mst, ten: id.binding.ten, dir: w0.dir }); } catch { /* sổ là phần phụ */ } } }
+    if (id.binding && canonicalMstKey(id.binding.mst) === canonicalMstKey(gate.company()?.ma_so_thue) && !registry.get(id.binding.mst) && !registry.ownerOf(w0.dir)) { try { registry.upsert({ mst: id.binding.mst, ten: id.binding.ten, dir: w0.dir }); } catch { /* sổ là phần phụ */ } } }
   gate.sync();
   while (interactive) {
     const items = gate.companies();
@@ -232,7 +233,17 @@ async function chooseCompany(gate, { pickCompany, askNewDir, interactive }) {
     if (!pick) return false;
     if (pick.add) { await gate.addCompany(); continue; }
     if (pick.renew) { await gate.renewCompany(pick.renew); continue; }
-    if (pick.remove) { const r = gate.forget(pick.remove); if (!r.ok) dialog.showErrorBox('VC Cost', r.error); else dialog.showMessageBoxSync({ type: 'info', title: 'VC Cost', message: 'Đã xóa công ty khỏi danh sách.', detail: 'Thư mục dữ liệu KHÔNG bị xóa:\n' + r.dir + '\nMuốn dùng lại, kích hoạt giấy phép của công ty rồi chọn lại thư mục này.' }); continue; }
+    if (pick.remove) {
+      try {
+        const original = registry.get(pick.remove);
+        const context = () => !!original && registry.get(pick.remove)?.dir === original.dir;
+        const commit = await installAdmin.stepUp('REMOVE_PROFILE', pick.remove, context);
+        const r = gate.forget(pick.remove, commit);
+        if (!r.ok) throw new Error(r.error);
+        dialog.showMessageBoxSync({ type: 'info', title: 'VC Cost', message: 'Đã gỡ hồ sơ khỏi danh sách.', detail: r.dir });
+      } catch (e) { dialog.showErrorBox('VC Cost', e.message); }
+      continue;
+    }
     const cur = gate.company();
     if (!cur || canonicalMstKey(cur.ma_so_thue) !== pick.key) {
       const r = gate.switchTo(pick.key);
@@ -264,17 +275,37 @@ app.whenReady().then(async () => {
   // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
   // Bản kiểm thử có thể đặt riêng thư mục sổ công ty (VCCOST_REGISTRY_DIR); bản phát hành luôn dùng thư mục cố định của app.
   const qaBuild = require('../src/licensing').loadPolicy().qa;
-  registry = new CompanyRegistry((qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: getAppData() }).bootstrapDir);
+  const bootstrapDir = (qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: getAppData() }).bootstrapDir;
+  registry = new CompanyRegistry(bootstrapDir);
+  const installAdmin = require('./install-admin').createInstallAdmin(bootstrapDir, dialog);
+  const recoverInstallAdmin = async (context) => {
+    const selected = await dialog.showOpenDialog({
+      title: 'Chọn tệp phục hồi riêng của quản trị bản cài', properties: ['openFile'],
+      filters: [{ name: 'Tệp phục hồi Install Admin', extensions: ['hakrecovery'] }],
+    });
+    if (selected.canceled || !context()) return false;
+    const file = selected.filePaths[0];
+    if (!file || fs.statSync(file).size > 4096) throw new Error('Tệp phục hồi không hợp lệ');
+    await installAdmin.recover(JSON.parse(fs.readFileSync(file, 'utf8')), context);
+    return true;
+  };
   const { askNewDir, pickCompany } = require('./company-window');
   const gate = require('./license-gate').create(app, {
     getDataDbFile: () => path.join(where().dir, 'data', 'app.db'),
-    registry, askNewDir,
+    registry, askNewDir, installAdmin,
     getPaths: () => { const x = where(); return { dir: x.dir, defaultDir: x.defaultDir, source: x.source }; },
   });
   const argv = process.argv.slice(1);
   let qa = gate.qaCommand(argv);
   if (qa === null) qa = await gate.qaCommandAsync(argv);   // lệnh kiểm thử cần CSDL (chỉ bản có khóa thử)
   if (qa !== null) return app.exit(qa);
+  if (argv.includes('--recover-install-admin')) {
+    try {
+      if (!(await recoverInstallAdmin(() => true))) return app.exit(1);
+      dialog.showMessageBoxSync({ type: 'info', message: 'Đã đăng ký lại tài khoản Windows cho Install Admin.' });
+      return app.exit(0);
+    } catch (e) { dialog.showErrorBox('Install Admin', e.message); return app.exit(1); }
+  }
   if (argv.includes('--enroll-install')) return app.exit(await gate.enrollInstall(((argv.find((a) => a.startsWith('--mode=')) || '').slice(7)) === 'new' ? 'new' : 'update'));   // do bộ cài Setup gọi (--mode=new|update), không mở app
   if (process.env.VCCOST_SMOKE) {
     const lc = gate.check();   // smoke không có đường vòng: phải có giấy phép hợp lệ như người dùng thật
@@ -284,7 +315,7 @@ app.whenReady().then(async () => {
   // ---- Chọn dữ liệu của công ty nào (sổ công ty). Biến môi trường VCCOST_DATA_DIR cố định thư mục → bỏ qua bước này.
   if (where().source !== 'ENV') {
     try {
-      const chosen = await chooseCompany(gate, { pickCompany, askNewDir, interactive: !process.env.VCCOST_SMOKE });
+      const chosen = await chooseCompany(gate, { pickCompany, askNewDir, installAdmin, interactive: !process.env.VCCOST_SMOKE });
       if (!chosen) return app.exit(0);
     } catch (e) {
       if (e instanceof RegistryCorruptError || e.code === 'RECOVERY_REQUIRED') {
@@ -302,7 +333,15 @@ app.whenReady().then(async () => {
     if (r === 0) return app.quit();
     const pick = dialog.showOpenDialogSync({ title: 'Chọn thư mục chứa dữ liệu công ty', properties: ['openDirectory'] });
     if (!pick || !pick[0] || !loc.hasData(pick[0])) { dialog.showErrorBox('VC Cost', 'Thư mục này không chứa dữ liệu VC Cost (thiếu data/app.db).'); return app.exit(1); }
-    try { const c = gate.company(); registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir: pick[0] }); } catch (e) { dialog.showErrorBox('VC Cost', e.message); return app.exit(1); }
+    try {
+      const c = gate.company();
+      const mst = canonicalMstKey(c?.ma_so_thue);
+      const context = () => !!mst && canonicalMstKey(gate.company()?.ma_so_thue) === mst
+        && canonicalMstKey(readDataIdentity(path.join(pick[0], 'data', 'app.db')).binding?.mst) === mst;
+      const commit = await installAdmin.stepUp('REATTACH_PROFILE', mst, context);
+      commit('REATTACH_PROFILE', mst);
+      registry.upsert({ mst, ten: c.ten, dir: pick[0] });
+    } catch (e) { dialog.showErrorBox('VC Cost', e.message); return app.exit(1); }
     return relaunch();
   }
   if (w.missing) {
@@ -317,7 +356,14 @@ app.whenReady().then(async () => {
   //   * Dữ liệu cũ nhập tay (chưa gắn giấy phép) có MST khác giấy phép: CẢNH BÁO trước khi gắn (có thể MST nhập tay cũ bị sai).
   {
     const { startupDecision, readDataIdentity, canonicalMstKey } = require('../src/licensing/binding');
-    const identity = readDataIdentity(path.join(w.dir, 'data', 'app.db'));
+    const db = path.join(w.dir, 'data', 'app.db');
+    try { recoverRestore(db, path.join(w.dir, 'imports')); }
+    catch (e) {
+      if (process.env.VCCOST_SMOKE) return smokeFinish(false, { error: e.message });
+      dialog.showErrorBox('VC Cost — Cần xử lý bản khôi phục', e.message);
+      return app.exit(1);
+    }
+    const identity = readDataIdentity(db);
     const dec = startupDecision(identity, gate.company());
     if (dec.action === 'corrupt') {
       if (process.env.VCCOST_SMOKE) return smokeFinish(false, { corruptDb: true, error: dec.message });
@@ -373,18 +419,25 @@ app.whenReady().then(async () => {
     const v = loc.validateTarget({ current: w.dir, target: target_, mode: m });
     if (!v.ok) return v;
     let closed = false;
+    let ownsDrain = false;
     try {
       const currentApp = rt.app;
+      const context = () => isMainSender(e) && rt.app === currentApp && !rt.closed && gate.stillValid() && canChangeStorage();
+      const mst = canonicalMstKey(gate.company()?.ma_so_thue);
+      const authorize = !qaBuild ? await installAdmin.stepUp('MOVE_PROFILE', mst, context) : null;
+      if (!context() || rt.draining) throw new Error('Phiên làm việc đã thay đổi');
+      ownsDrain = true;
       await rt.drain();
       if (!isMainSender(e) || rt.app !== currentApp || rt.closed || !gate.stillValid() || !canChangeStorage()) {
         throw new Error('Phiên làm việc hoặc giấy phép đã thay đổi. Hãy thử lại.');
       }
+      if (authorize) authorize('MOVE_PROFILE', mst);
       if (m === 'COPY') { rt.backup.backupNow('MANUAL', 'Trước khi đổi thư mục lưu trữ'); rt.close(); closed = true; loc.copyData(w.dir, target_); }
       if (w.source === 'COMPANY') { const c = gate.company(); registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir: path.resolve(target_) }); }   // thư mục của RIÊNG công ty này
       else loc.writeCustom(w.bootstrapDir, target === null ? null : path.resolve(target_));
     } catch (err) {
       if (closed) setTimeout(relaunch, 800);  // DB đã đóng: mở lại app với thư mục hiện hành
-      else rt.draining = false;
+      else if (ownsDrain) rt.draining = false;
       return { ok: false, error: err.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') };
     }
     setTimeout(relaunch, 600);
@@ -395,7 +448,14 @@ app.whenReady().then(async () => {
     if (!isMainSender(e)) return { ok: false, error: 'Không hợp lệ' };
     const u = rt.session.get();
     if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới cập nhật được giấy phép' };
-    return { ok: await gate.renew() };
+    const session = rt.session.get()?.id;
+    return { ok: await gate.renew(() => isMainSender(e) && !rt.closed && !rt.draining && rt.session.get()?.id === session && (!rt.app.auth.enabled() || rt.session.get()?.vai_tro === 'ADMIN')) };
+  });
+  ipcMain.handle('install-admin.recover', async (e) => {
+    const context = () => isMainSender(e) && !rt.closed && !rt.draining;
+    if (!context()) return { ok: false, error: 'Không hợp lệ' };
+    try { return { ok: await recoverInstallAdmin(context) }; }
+    catch (error) { return { ok: false, error: error.message }; }
   });
   // Phục hồi mật khẩu quản trị bằng giấy phép HAK: kênh riêng, không đi qua 'api'/dispatch (xem electron/recovery-ipc.js)
   require('./recovery-ipc').register({
@@ -424,6 +484,24 @@ app.whenReady().then(async () => {
   ipcMain.handle('shell.showItem', (e, p) => { if (isMainSender(e)) shell.showItemInFolder(p); });
   createWindow();
   if (process.env.VCCOST_SMOKE) runSmoke();
+  else {
+    const { expiryWarning } = require('../src/licensing/expiry-warning');
+    let previouslyValid = gate.stillValid();
+    const notifyLicense = () => {
+      if (!win || win.isDestroyed() || win.webContents.isLoading()) return;
+      const valid = gate.stillValid();
+      try {
+        if (valid) {
+          const notice = expiryWarning(path.dirname(gate.guard.clockFile), gate.guard.summary(), gate.guard.now());
+          if (notice) win.webContents.send('license.notice', notice);
+        } else if (previouslyValid) win.webContents.send('license.notice', { expired: true });
+      } catch (error) { rt.log('Không lưu được cảnh báo giấy phép: ' + error.code); }
+      previouslyValid = valid;
+    };
+    win.webContents.on('did-finish-load', () => setTimeout(notifyLicense, 150));
+    const timer = setInterval(notifyLicense, 60_000);
+    win.once('closed', () => clearInterval(timer));
+  }
 });
 
 app.commandLine.appendSwitch('lang', 'vi'); // ô chọn ngày hiển thị dd/mm/yyyy

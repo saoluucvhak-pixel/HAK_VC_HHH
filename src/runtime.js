@@ -9,6 +9,7 @@ const path = require('path');
 const { createApp, SEED_DIR } = require('./app');
 const { createHandlers } = require('./ipc/handlers');
 const { loadInitialData, isFreshDb } = require('./services/InitialDataService');
+const { recoverRestore } = require('./database/backupRestoreJournal');
 const { BackupService } = require('./services/BackupService');
 const { permissionFor, roleAllows } = require('./utils/permissions');
 const { bindIfNeeded, ensureDatabaseId } = require('./licensing/binding');
@@ -22,6 +23,7 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
     imports: path.join(dataDir, 'imports'),
     logs: path.join(dataDir, 'logs'),
   };
+  recoverRestore(dirs.db, dirs.imports);
   for (const d of [path.dirname(dirs.db), dirs.backups, dirs.exports, dirs.imports, dirs.logs]) fs.mkdirSync(d, { recursive: true });
   const logFile = path.join(dirs.logs, `app_${new Date().toISOString().slice(0, 10)}.log`);
   const log = (msg) => fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${msg}\n`);
@@ -70,7 +72,7 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
     rt.handlers = createHandlers(rt.app, { exportsDir: dirs.exports, importsDir: dirs.imports, seedDir: SEED_DIR, backup: rt.backup, session: rt.session, log, version, dataDir, licenseInfo, renderPdf: (...a) => { const f = rt.renderPdf || renderPdf; if (!f) throw new Error('Xuất PDF chưa khả dụng trong môi trường này'); return f(...a); } });
     log(`Mở DB (${rt.app.db.driver}), migration: ${JSON.stringify(rt.app.db.migration)}`);
   };
-  rt.backup = new BackupService({ getDb: () => rt.app.db, dbFile: dirs.db, backupsDir: dirs.backups, importsDir: dirs.imports, settings: { get: (k) => rt.app.settings.get(k), set: (k, v) => rt.app.settings.set(k, v) }, reopen: () => open() });
+  rt.backup = new BackupService({ appVersion: version, getDb: () => rt.app.db, dbFile: dirs.db, backupsDir: dirs.backups, importsDir: dirs.imports, settings: { get: (k) => rt.app.settings.get(k), set: (k, v) => rt.app.settings.set(k, v) }, reopen: () => open() });
   open();
   // Nạp dữ liệu ban đầu (đọc Excel bất đồng bộ) rồi sao lưu tự động; dispatch đợi `rt.ready` xong mới xử lý yêu cầu đầu tiên.
   rt.ready = (async () => {

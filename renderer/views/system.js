@@ -118,7 +118,7 @@
       const OTHER = [['dai_dien', 'Người đại diện ký'], ['chuc_vu', 'Chức danh', 'Giám đốc'], ['nguoi_lap', 'Kế toán / người lập biểu'], ['xung_ho', 'Xưng hô (Ông/Bà)'], ['email', 'Email'], ['noi_ky', 'Địa danh ghi trên chứng từ', 'Quảng Ngãi']];
       const cf = {}; const cmk = ([k, label, ph]) => { cf[k] = h('input', { value: co[k] || '', placeholder: ph || '' }); return h('label', { class: 'field' }, label, cf[k]); };
       const saveCompany = h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-company', onclick: async () => { await call('settings.set', { key: 'company', value: Object.fromEntries(Object.entries(cf).map(([k, el]) => [k, el.value.trim()])) }, 'Đã lưu thông tin công ty'); } }, 'Lưu'));
-      const fmtDay = (sec) => new Date(sec * 1000).toLocaleDateString('vi-VN');
+      const fmtDay = (sec) => new Date(sec * 1000).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
       const canRenew = !!(window.vcApi && window.vcApi.license && window.vcApi.license.renew);
       // 1) Thông tin pháp lý: lấy từ giấy phép HAK (đánh dấu *), không có ô sửa; đổi = đề nghị HAK cấp lại rồi cập nhật
       const licenseCard = lic ? h('div', { class: 'card', 'data-license-card': '1' }, h('h3', {}, 'Thông tin pháp lý (từ giấy phép HAK)'),
@@ -126,7 +126,6 @@
         h('dl', { class: 'legal-info', style: { display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', margin: '0 0 10px' } },
           ...LEGAL.flatMap(([k, label]) => [h('dt', { class: 'muted' }, label + ' *'), h('dd', { 'data-legal': k, style: { margin: 0, fontWeight: 600 } }, co[k] || '—')])),
         h('p', { class: 'muted' }, `Giấy phép có hiệu lực đến ${fmtDay(lic.expiresAt)} (còn ${lic.daysLeft} ngày).`),
-        lic.daysLeft <= 14 ? h('p', { class: 'tag red', role: 'status' }, `Giấy phép còn ${lic.daysLeft} ngày — hãy xin HAK gia hạn.`) : null,
         canRenew ? h('div', { class: 'row end' }, h('button', { class: 'btn', 'data-act': 'renew-license', onclick: async () => {
           const r = await window.vcApi.license.renew();
           if (!r.ok) { if (r.error) App.toast(r.error, true); return; }
@@ -179,7 +178,15 @@
         ['pricing', 'Tính cước & bảng kê', [priceCard, roundingCard]],
         ['company', 'Thông tin công ty', [licenseCard, companyCard].filter(Boolean)],
         ['storage', 'Dữ liệu & sao lưu', [await storageCard(), backupCard]],
-        ['account', 'Tài khoản & đăng nhập', [App.accountModeCard(App.auth, async () => { await App.refreshInfo(); App.reload(); })]],
+        ['account', 'Tài khoản & đăng nhập', [App.accountModeCard(App.auth, async () => { await App.refreshInfo(); App.reload(); }),
+          window.vcApi?.installAdmin ? h('section', { class: 'card' },
+            h('h3', {}, 'Quản trị bản cài'),
+            h('p', { class: 'muted' }, 'Dùng tệp phục hồi đã lưu khi tài khoản Windows đăng ký không còn sử dụng được.'),
+            h('button', { class: 'btn ghost', onclick: async () => {
+              const r = await window.vcApi.installAdmin.recover();
+              if (r.ok) App.toast('Đã đăng ký lại quản trị bản cài');
+              else if (r.error) App.toast(r.error, true);
+            } }, 'Phục hồi quản trị bản cài')) : null].filter(Boolean)],
         ['system', 'Hệ thống', [systemCard]],
       ];
       const tabs = h('div', { class: 'settings-tabs', role: 'tablist', 'aria-label': 'Nhóm cài đặt' });

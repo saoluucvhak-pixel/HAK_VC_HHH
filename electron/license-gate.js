@@ -37,7 +37,7 @@ function osProtector() {
  * registry: sổ công ty (src/licensing/registry.js) — mỗi công ty một thư mục dữ liệu + một bản giấy phép; null = không dùng sổ.
  * getPaths(): { dir, defaultDir, source } thư mục dữ liệu hiện hành; askNewDir(): mở màn "tạo dữ liệu mới" (electron/company-window.js).
  */
-function create(app, { policyFile, getDataDbFile = () => null, registry = null, getPaths = () => null, askNewDir = null } = {}) {
+function create(app, { policyFile, getDataDbFile = () => null, registry = null, getPaths = () => null, askNewDir = null, installAdmin = null } = {}) {
   const policy = lic.loadPolicy(policyFile);
   const guard = new lic.LicenseGuard({ file: path.join(licenseDir(app, policy), 'license.haklic'), protector: osProtector(), publicKey: policy.publicKey, identity: () => lic.readIds() });
   const pendingQa = guard.file + '.pending-qa';
@@ -95,7 +95,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
   }
 
   /** Nạp giấy phép có chọn thư mục dữ liệu. { ok } | { canceled } | ném LicenseError. */
-  async function acceptInteractive(enrollment, bytes, mode, parent, expect = null) {
+  async function acceptInteractive(enrollment, bytes, mode, parent, expect, isCurrent) {
     const company = parseCompany(enrollment.verifyFile(bytes).config);
     if (expect && canonicalMstKey(company.ma_so_thue) !== expect.key) {   // cấp lại cho một công ty cụ thể: không nhận giấy phép của công ty khác
       throw new lic.LicenseError(`Giấy phép này thuộc công ty MST ${company.ma_so_thue} (${company.ten}). Cần giấy phép của ${expect.ten || 'công ty đã chọn'} (MST ${expect.mst}). Nhờ HAK cấp lại đúng công ty.`, 'MST');
@@ -110,7 +110,18 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
         validate: (d) => validateNewDir(d, registry, hasData(paths.dir) ? [paths.dir] : []) });
       if (!dir) return { canceled: true };
     }
-    if (parent.isDestroyed()) return { canceled: true };
+    if (!isCurrent()) return { canceled: true };
+    if (installAdmin && !policy.qa) {
+      const target = canonicalMstKey(company.ma_so_thue);
+      const action = registry?.get(target) ? 'RENEW_PROFILE' : 'ADD_PROFILE';
+      const commit = await installAdmin.stepUp(action, target, isCurrent);
+      const current = decideTarget(company, mode);
+      if (current.error || current.dir !== t.dir || current.needDir !== t.needDir
+          || (current.needDir && !validateNewDir(dir, registry, hasData(getPaths().dir) ? [getPaths().dir] : []).ok)) {
+        throw new lic.LicenseError('Hồ sơ đã thay đổi trong khi xác thực', 'CONTEXT');
+      }
+      commit(action, target);
+    }
     enrollment.accept(bytes);
     afterAccept(company, dir);
     return { ok: true };
@@ -121,11 +132,11 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
    * Mọi mode trừ 'new' phải CÙNG mã số thuế với dữ liệu hiện có; 'new' lấy công ty theo giấy phép (xử lý dữ liệu cũ ở lần mở đầu).
    */
   let activationOpen = false;
-  function activationWindow({ install = false, renew = false, mode = install ? 'update' : renew ? 'renew' : 'run', reason = '', expect = null }) {
-    if (activationOpen) return Promise.resolve(false);
+  function activationWindow({ install = false, renew = false, mode = install ? 'update' : renew ? 'renew' : 'run', reason = '', expect = null, caller = () => true }) {
+    if (activationOpen || !caller()) return Promise.resolve(false);
     activationOpen = true;
     return new Promise((resolve) => {
-      let enrollment; let verified = false; let done = false;
+      let enrollment; let verified = false; let done = false; let importing = false;
       try { enrollment = guard.newEnrollment(); } catch (e) {
         activationOpen = false;
         dialog.showErrorBox('Kích hoạt HAK', 'Không tạo được mã yêu cầu trên máy này. ' + e.message);
@@ -151,15 +162,19 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
       });
       ipcMain.handle('license.import', async (e) => {
         if (!mine(e)) return { ok: false, error: 'Không hợp lệ' };
+        if (importing) return { ok: false, error: 'Đang nạp giấy phép' };
         if (!verified) return { ok: false, error: 'Kiểm tra mã trả lời HAKA4 trước khi nạp file.' };
-        const r = await dialog.showOpenDialog(win, { title: 'Chọn file .haksetup do HAK cấp', properties: ['openFile'], filters: [{ name: 'File cài đặt HAK (.haksetup)', extensions: ['haksetup'] }] });
-        if (!mine(e) || !verified || r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+        importing = true;
+        const isCurrent = () => mine(e) && verified && caller();
         try {
+          const r = await dialog.showOpenDialog(win, { title: 'Chọn file .haksetup do HAK cấp', properties: ['openFile'], filters: [{ name: 'File cài đặt HAK (.haksetup)', extensions: ['haksetup'] }] });
+          if (!isCurrent() || r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
           const size = fs.statSync(r.filePaths[0]).size;
           if (size <= 0 || size > lic.MAX_FILE_BYTES) throw new lic.LicenseError('File .haksetup không hợp lệ.');
-          const res = await acceptInteractive(enrollment, fs.readFileSync(r.filePaths[0]), mode, win, expect);
+          const res = await acceptInteractive(enrollment, fs.readFileSync(r.filePaths[0]), mode, win, expect, isCurrent);
           if (res.canceled) return { ok: false, canceled: true, error: 'Chưa tạo dữ liệu mới nên giấy phép chưa được dùng. Nạp lại file khi sẵn sàng.' };
         } catch (err) { return { ok: false, error: err instanceof lic.LicenseError ? err.message : 'Không nạp được file: ' + err.message }; }
+        finally { importing = false; }
         setTimeout(() => finish(true), 600);
         return { ok: true };
       });
@@ -207,11 +222,15 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
     },
 
     /** Xóa công ty khỏi sổ (KHÔNG xóa thư mục dữ liệu): đánh dấu tombstone trong sổ và bỏ giấy phép đã lưu. Không xóa công ty đang dùng giấy phép này. */
-    forget(key) {
+    forget(key, authorize = null) {
       const k = canonicalMstKey(key); const c = registry.list().find((x) => x.key === k);
       if (!c) return { ok: false, error: 'Công ty không có trong danh sách.' };
       const active = guard.company();
       if (active && canonicalMstKey(active.ma_so_thue) === k) return { ok: false, error: 'Đây là công ty đang dùng giấy phép hiện tại. Mở công ty khác trước, rồi mới xóa công ty này khỏi danh sách.' };
+      if (installAdmin && !policy.qa) {
+        if (!authorize) return { ok: false, error: 'Cần xác thực quản trị bản cài' };
+        authorize('REMOVE_PROFILE', k);
+      }
       registry.remove(k);
       try { fs.unlinkSync(store.fileOf(k)); } catch { /* chưa có */ }
       return { ok: true, dir: c.dir };
@@ -225,9 +244,9 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
     },
 
     /** Cấp lại/cập nhật giấy phép khi đang dùng (đổi công ty, gia hạn): yêu cầu MỚI; thất bại hoặc hủy thì giữ giấy phép cũ. */
-    async renew() {
+    async renew(caller = () => true) {
       const before = guard.verified;
-      const ok = await activationWindow({ install: false, renew: true });
+      const ok = await activationWindow({ install: false, renew: true, caller });
       if (!ok) { guard.verified = before; return false; }
       return guard.check().ok;
     },

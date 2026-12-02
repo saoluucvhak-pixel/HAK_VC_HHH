@@ -2,6 +2,10 @@
 
 ## Ứng viên nghiệm thu V3.3 (phiên bản nguồn 0.10.0)
 
+- Bản sao lưu có tệp đi kèm `.db.manifest.json`. Khi chuyển máy, giữ cả hai tệp cùng tên gốc.
+- Install Admin xác thực lại qua Windows CredUI trước khi thay đổi hồ sơ. Lần đầu, đăng ký SID của tài khoản sở hữu thư mục bản cài và lưu tệp phục hồi riêng.
+- Cảnh báo hết hạn theo ngày Việt Nam ở các mốc 30, 15, 7, 3 và 1 ngày cho từng hồ sơ. Recovery HAKR1/HAKRA1 dùng khóa thử trong QA.
+
 - Kiểm tra lại ngữ cảnh yêu cầu sau khi chọn tệp kích hoạt hoặc phục hồi.
 - Journal kiểm tra trạng thái ghi gia hạn khi mở lại app sau sự cố và chặn phát lại phản hồi.
 - Khôi phục dữ liệu nghiệp vụ ở hồ sơ có MST giữ tài khoản, khóa đăng nhập và định danh của hồ sơ đang dùng.
