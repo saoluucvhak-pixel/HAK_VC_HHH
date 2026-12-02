@@ -8,6 +8,12 @@ import { _electron as electron } from 'playwright-core';
 
 const [exe, key] = process.argv.slice(2);
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-launcher-e2e-'));
+const windows = process.platform === 'win32';
+const exePath = path.resolve(exe);
+// Electron/Chromium nạp DLL của thư mục đang chạy. Dùng bản sao QA để tiến trình thử
+// bị ngắt giữa chừng không khóa đầu vào của lần đóng gói tiếp theo.
+const runtimeExe = windows ? path.join(root, 'app', path.basename(exePath)) : exePath;
+if (windows) fs.cpSync(path.dirname(exePath), path.dirname(runtimeExe), { recursive: true });
 const env = { ...process.env, APPDATA: path.join(root, 'appdata'), VCCOST_LICENSE_DIR: path.join(root, 'lic'),
   VCCOST_REGISTRY_DIR: path.join(root, 'registry') };
 delete env.VCCOST_DATA_DIR;
@@ -17,7 +23,11 @@ let sequence = 0;
 let launches = 0;
 const watchdog = setTimeout(() => {
   console.error('Timeout toàn bộ ca Launcher; đã mở', launches, 'tiến trình');
-  if (session) session.process().kill();
+  const pid = session?.process().pid;
+  if (pid && windows) {
+    try { execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { timeout: 10_000, windowsHide: true, stdio: 'ignore' }); }
+    catch { session.process().kill(); }
+  } else if (pid) session.process().kill();
   process.exit(1);
 }, 300_000);
 const A = '0300000011';
@@ -38,7 +48,7 @@ async function waitView(file, selector) {
 
 async function launch() {
   console.log('Launcher QA: bắt đầu tiến trình ' + (++launches));
-  const application = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  const application = await electron.launch({ executablePath: runtimeExe, env, timeout: 45_000 });
   console.log('Launcher QA: đã kết nối Electron ' + launches);
   return application;
 }
@@ -56,12 +66,16 @@ async function activation(mst, dirty = false) {
   await page.fill('#response', fs.readFileSync(path.join(out, 'phan-hoi.txt'), 'utf8'));
   await page.click('#verify');
   await page.waitForSelector('#import:enabled');
-  await page.click('#import');
+  console.log('Launcher QA: mã hợp lệ ' + mst);
+  // Sự kiện click thật của nút khởi chạy IPC rồi mở cửa sổ modal. Không giữ
+  // thao tác CDP ở cửa sổ cha vừa bị Win32 vô hiệu hóa để chờ modal đóng.
+  await page.locator('#import').evaluate(button => button.click());
   if (dirty) {
     const create = await waitView('company.html', '#dir');
+    console.log('Launcher QA: chọn thư mục ' + mst);
     await create.fill('#dir', path.join(root, 'company-' + mst));
     await create.check('#confirm');
-    await create.click('#create');
+    await create.locator('#create').evaluate(button => button.click());
   }
 }
 
