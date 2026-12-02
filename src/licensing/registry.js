@@ -70,6 +70,7 @@ class CompanyRegistry {
         ten: String(c.ten || '').slice(0, 200),
         mst: resolvedMst,
         databaseId: dbId || crypto.randomUUID(),
+        databaseIdBound: !!dbId,
         dir: path.resolve(c.dir),
         status: 'ACTIVE',
         addedAt: c.addedAt || new Date().toISOString(),
@@ -134,6 +135,7 @@ class CompanyRegistry {
         mst: c.mst || key,
         ten: c.ten || '',
         databaseId: c.databaseId || null,
+        databaseIdBound: c.databaseIdBound === true,
         dir: c.dir,
         status: c.status || 'ACTIVE',
         addedAt: c.addedAt || null,
@@ -182,10 +184,12 @@ class CompanyRegistry {
     }
     const data = this._read();
     const old = data.companies[key] || {};
+    if (databaseId && old.databaseIdBound && databaseId !== old.databaseId) throw new Error('Mã cơ sở dữ liệu khác hồ sơ đã đăng ký');
     data.companies[key] = {
       ten: String(ten || old.ten || '').slice(0, 200),
       mst: key,
-      databaseId: old.databaseId || databaseId || crypto.randomUUID(),
+      databaseId: databaseId || old.databaseId || crypto.randomUUID(),
+      databaseIdBound: !!databaseId || old.databaseIdBound === true,
       dir: path.resolve(dir),
       status: 'ACTIVE',
       addedAt: old.addedAt || now().toISOString(),

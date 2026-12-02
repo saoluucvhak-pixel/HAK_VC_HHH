@@ -39,6 +39,14 @@ jobs:
       - name: Cài gói (tải Electron + module native)
         run: npm ci
 
+      - name: Thiết lập Electron và Chromium theo lockfile
+        shell: pwsh
+        run: |
+          node -e "console.log(require('electron/package.json').version, require('electron'))"
+          if ($LASTEXITCODE -ne 0) { throw 'Không tải được Electron đã ghim' }
+          node node_modules/playwright-core/cli.js install --no-shell chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Không tải được Chromium đúng revision Playwright' }
+
       - name: Biên dịch lớp xác thực Install Admin cho Windows
         shell: powershell
         run: ./electron/install-admin-windows.ps1 -CompileOnly
@@ -65,6 +73,10 @@ jobs:
           node scripts/qa-licensing.js "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
           if ($LASTEXITCODE -ne 0) { throw 'Nghiệm thu cấp phép thất bại' }
 
+      - name: Nghiệm thu Launcher và kích hoạt qua giao diện Electron
+        shell: pwsh
+        run: node tests/ux-launcher-electron.mjs "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
+
       - name: Kích hoạt bản kiểm thử trên runner (để smoke và nghiệm thu bộ cài mở được app)
         shell: pwsh
         run: node scripts/qa-enroll.js "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
@@ -72,9 +84,6 @@ jobs:
       - name: Kiểm thử giao diện trên Windows
         shell: pwsh
         run: |
-          $browserPaths = @('C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', 'C:\Program Files\Google\Chrome\Application\chrome.exe')
-          $env:CHROMIUM_PATH = $browserPaths | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          if (-not $env:CHROMIUM_PATH) { throw 'Thiếu trình duyệt cho kiểm thử giao diện' }
           $env:EXCEL_TEMPLATE_SCREENSHOTS = Join-Path $env:RUNNER_TEMP 'excel-screenshots'
           npm run test:ui
           if ($LASTEXITCODE -ne 0) { throw 'Kiểm thử giao diện thất bại' }
@@ -187,6 +196,11 @@ jobs:
           $lines = Get-ChildItem dist -Filter 'VC-Cost-*.exe' | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
           $lines | Set-Content dist\SHA256SUMS.txt -Encoding ascii
           $lines
+          $versions = node -p "JSON.stringify({ app:require('./package.json').version,electron:require('electron/package.json').version,playwright:require('playwright-core/package.json').version,builder:require('electron-builder/package.json').version })" | ConvertFrom-Json
+          @{ sourceSha = (git rev-parse HEAD); workflowRun = $env:GITHUB_RUN_ID; attempt = $env:GITHUB_RUN_ATTEMPT;
+             sourceRef = $env:GITHUB_REF; runner = $env:RUNNER_OS; architecture = $env:RUNNER_ARCH;
+             kind = 'production-candidate'; node = (node --version); versions = $versions; checksums = @($lines) } |
+            ConvertTo-Json -Depth 4 | Set-Content dist/BUILD_INFO.json -Encoding utf8
           "### SHA-256 bộ cài`n``````n$($lines -join "`n")`n``````" | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Đính kèm bộ cài
@@ -198,6 +212,7 @@ jobs:
             dist/VC-Cost-*-Setup.exe
             dist/VC-Cost-*-Portable.exe
             dist/SHA256SUMS.txt
+            dist/BUILD_INFO.json
           retention-days: 14
 
       - name: Đính kèm kết quả nghiệm thu

@@ -6,7 +6,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 const errors = [];
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 700, height: 700 } });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
@@ -48,7 +48,7 @@ await page.screenshot({ path: process.env.ACTIVATION_SCREENSHOT || '/tmp/activat
 
 await page.goto(url + '?install');
 await page.waitForFunction(() => document.getElementById('request').value);
-check((await page.textContent('#subtitle')).includes('mỗi lần cài cần HAK phê duyệt lại'), 'chế độ Setup nói rõ cần duyệt lại');
+check((await page.textContent('#subtitle')).includes('cần giấy phép hợp lệ cho hồ sơ'), 'chế độ Setup nói rõ điều kiện khi phải kích hoạt');
 
 await browser.close();
 if (errors.length) { console.error('Activation UI FAIL:\n' + errors.join('\n')); process.exit(1); }

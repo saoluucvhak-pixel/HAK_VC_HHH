@@ -11,7 +11,7 @@ const { parseCompany } = require('../src/licensing/company');
 const HTML = path.resolve('docs/hak-capphep/HAK-CapPhep-MoiApp.html');
 const machine = L.fingerprint(() => ({ machine: 'G', serial: 'S' }));
 async function issue(product, company) {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
   try {
     const ctx = await browser.newContext({ acceptDownloads: true }); const page = await ctx.newPage();
     await page.goto('file://' + HTML);

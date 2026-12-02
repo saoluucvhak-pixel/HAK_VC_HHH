@@ -16,7 +16,7 @@
 
   if (info.mode === 'pick') {
     document.title = 'VC Cost — Chọn công ty';
-    let chosen = (info.items.find((i) => i.last && i.license.ok && i.dirExists) || info.items.find((i) => i.license.ok && i.dirExists) || {}).key || null;
+    let chosen = (info.items.find((i) => i.active && i.license.ok && i.dirExists) || info.items.find((i) => i.last && i.license.ok && i.dirExists) || info.items.find((i) => i.license.ok && i.dirExists) || {}).key || null;
     const removeBtn = (it) => {
       const b = btn('Xóa khỏi danh sách', async () => {
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Bấm lại để xác nhận (không xóa dữ liệu)'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Xóa khỏi danh sách'; }, 5000); return; }
@@ -38,14 +38,13 @@
         el('label', {}, radio, el('span', {},
           el('div', { class: 'co-name' }, it.ten || it.mst, it.active ? ' (đang dùng giấy phép này)' : ''),
           el('div', { class: 'co-meta' }, 'MST ' + it.mst),
-          el('div', { class: 'co-meta' }, 'Dữ liệu: ' + it.dir),
           el('div', { class: it.license.ok ? 'co-meta' : 'co-warn' }, licenseText(it.license) + (it.dirExists ? '' : ' — không tìm thấy thư mục dữ liệu (ổ đĩa/USB chưa cắm?)')))),
         el('div', { class: 'co-actions' },
           btn('Cấp lại giấy phép…', () => api.submit({ renew: it.key }), it.license.ok ? 'btn ghost' : 'btn', { 'data-renew': it.key, 'aria-label': 'Cấp lại giấy phép cho ' + (it.ten || it.mst) }),
           it.active ? null : removeBtn(it))));
     }
     open.disabled = !chosen;
-    root.append(el('h1', {}, 'Chọn công ty'), el('p', { class: 'muted' }, 'Máy này có dữ liệu của nhiều công ty. Chọn công ty muốn mở; mỗi công ty dùng thư mục dữ liệu và giấy phép HAK riêng.'),
+    root.append(el('h1', {}, 'Chọn công ty'), el('p', { class: 'muted' }, 'Chọn công ty muốn mở. Mỗi công ty có dữ liệu và giấy phép HAK riêng.'),
       list, status,
       el('div', { class: 'foot' },
         btn('Thêm công ty / cấp lại giấy phép…', () => api.submit({ add: true }), 'btn ghost', { id: 'add' }),

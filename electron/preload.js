@@ -6,11 +6,12 @@ contextBridge.exposeInMainWorld('vcApi', {
   openFile: (opts) => ipcRenderer.invoke('dialog.openFile', opts || {}),
   saveExport: (info) => ipcRenderer.invoke('dialog.saveExport', info),
   showItem: (p) => ipcRenderer.invoke('shell.showItem', p),
+  companyChange: () => ipcRenderer.invoke('company.change'),
   storageInfo: () => ipcRenderer.invoke('storage.info'),
   pickFolder: () => ipcRenderer.invoke('dialog.pickFolder'),
   changeStorage: (o) => ipcRenderer.invoke('storage.change', o),
   license: {
-    renew: () => ipcRenderer.invoke('license.renew'),
+    renew: (password) => ipcRenderer.invoke('license.renew', { password }),
     onNotice: (listener) => ipcRenderer.on('license.notice', (_event, notice) => listener(notice)),
   },   // cấp lại/cập nhật giấy phép (kênh riêng, không qua 'api')
   installAdmin: { recover: () => ipcRenderer.invoke('install-admin.recover') },

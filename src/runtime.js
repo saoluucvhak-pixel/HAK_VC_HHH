@@ -119,7 +119,7 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
     rt.activeTasks.add(taskPromise);
     try { return await taskPromise; } finally { rt.activeTasks.delete(taskPromise); }
   };
-  rt.close = () => { rt.closed = true; if (rt.autoTimer) clearInterval(rt.autoTimer); rt.autoTimer = null; rt.app.close(); };
+  rt.close = () => { if (rt.closed) return; rt.closed = true; if (rt.autoTimer) clearInterval(rt.autoTimer); rt.autoTimer = null; rt.app.close(); };
   return rt;
 }
 

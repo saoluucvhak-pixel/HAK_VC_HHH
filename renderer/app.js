@@ -202,6 +202,33 @@ const App = (() => {
     setTimeout(() => inp.focus(), 30);
   });
 
+  const passwordBox = (title) => new Promise((resolve) => {
+    const input = h('input', { type: 'password', autocomplete: 'current-password', maxlength: 128 });
+    modal({ title, body: h('label', { class: 'field' }, 'Mật khẩu của quản trị đang đăng nhập', input), actions: [
+      { label: 'Hủy', primary: false },
+      { label: 'Xác thực', onClick: () => { if (!input.value) return false; resolve(input.value); input.value = ''; } },
+    ], onClose: () => { input.value = ''; resolve(null); } });
+    setTimeout(() => input.focus(), 30);
+  });
+  const companyDrafts = new Set();
+  const companyDraft = (host, handler) => companyDrafts.add({ host, handler });
+  async function changeCompany() {
+    if (modalStack.length) return toast('Hoàn tất hoặc đóng hộp thoại hiện tại trước khi đổi công ty.', true);
+    for (const item of companyDrafts) {
+      if (!item.host.isConnected) { companyDrafts.delete(item); continue; }
+      const draft = item.handler();
+      if (!draft) continue;
+      const choice = await new Promise(resolve => modal({
+        title: 'Dữ liệu chưa lưu', body: h('p', {}, draft.description), onClose: () => resolve('cancel'),
+        actions: [{ label: 'Hủy', primary: false }, { label: 'Bỏ', primary: false, onClick: () => resolve('discard') },
+          ...(draft.save ? [{ label: 'Lưu', onClick: () => resolve('save') }] : [])],
+      }));
+      if (choice === 'cancel' || (choice === 'save' && !(await draft.save()))) return;
+    }
+    const reply = await window.vcApi.companyChange();
+    if (!reply.ok) toast(reply.error, true);
+  }
+
   const exportTemplate = async (channel, args = {}) => {
     const choice = await promptBox('Tải file mẫu Excel', 'Số dòng nhập liệu (1–5000)', '500');
     if (choice == null) return;
@@ -447,6 +474,7 @@ const App = (() => {
           h('span', { class: 'ic' }, ic), label, n ? h('span', { class: 'badge' + (bk === 'alerts' ? ' red' : '') }, n) : null));
       }
     }
+    if (window.vcApi?.companyChange) sb.append(h('button', { class: 'theme-toggle', 'data-act': 'change-company', onclick: changeCompany }, 'Đổi công ty'));
     sb.append(h('button', { class: 'theme-toggle', 'data-act': 'theme', title: 'Đổi giao diện: theo hệ thống → sáng → tối', onclick: cycleTheme }, 'Giao diện: ' + THEMES[themePref()]));
     if (auth.enabled && auth.user) sb.append(h('div', { class: 'user-chip', 'data-user': auth.user.ten_dang_nhap }, h('b', {}, auth.user.ho_ten), h('small', {}, auth.roles[auth.user.vai_tro] || auth.user.vai_tro), h('button', { class: 'btn ghost sm', 'data-act': 'logout', onclick: logout }, 'Đăng xuất')));
     sb.append(h('div', { class: 'foot' }, info ? `v${info.version} · ${info.counts.phieu} phiếu · ${info.counts.xe} xe` : ''));
@@ -544,5 +572,5 @@ const App = (() => {
     }
   });
 
-  return { h, clear, bindNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, toast, modal, confirmBox, promptBox, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
+  return { h, clear, bindNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
 })();

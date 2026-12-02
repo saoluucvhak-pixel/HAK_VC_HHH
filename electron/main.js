@@ -228,7 +228,7 @@ async function chooseCompany(gate, { pickCompany, askNewDir, interactive, instal
   gate.sync();
   while (interactive) {
     const items = gate.companies();
-    if (items.length < 2) break;
+    if (!items.length) break;
     const pick = await pickCompany({ items });
     if (!pick) return false;
     if (pick.add) { await gate.addCompany(); continue; }
@@ -310,7 +310,13 @@ app.whenReady().then(async () => {
   if (process.env.VCCOST_SMOKE) {
     const lc = gate.check();   // smoke không có đường vòng: phải có giấy phép hợp lệ như người dùng thật
     if (!lc.ok) return smokeFinish(false, { licenseRequired: true, error: lc.reason });
-  } else if (!(await gate.ensure())) return app.exit(0);
+  } else {
+    const checked = gate.check();
+    let hasProfiles;
+    try { hasProfiles = where().source !== 'ENV' && registry.list().length > 0; }
+    catch (error) { dialog.showErrorBox('VC Cost — Cần khôi phục sổ công ty', error.message); return app.exit(1); }
+    if (!checked.ok && !hasProfiles && !(await gate.ensure())) return app.exit(0);
+  }
   { const note = gate.hardwareNote(); if (note && !process.env.VCCOST_SMOKE) dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost — không đọc được serial phần cứng', message: 'Không đọc được số serial phần cứng nhiều lần liên tiếp', detail: note, buttons: ['Đã hiểu'] }); }
   // ---- Chọn dữ liệu của công ty nào (sổ công ty). Biến môi trường VCCOST_DATA_DIR cố định thư mục → bỏ qua bước này.
   if (where().source !== 'ENV') {
@@ -364,7 +370,12 @@ app.whenReady().then(async () => {
       return app.exit(1);
     }
     const identity = readDataIdentity(db);
+    const expected = registry.get(gate.company()?.ma_so_thue);
     const dec = startupDecision(identity, gate.company());
+    if (w.source === 'COMPANY' && expected?.databaseIdBound && identity.databaseId !== expected.databaseId) {
+      dec.action = 'conflict';
+      dec.message = 'Mã cơ sở dữ liệu khác hồ sơ đã đăng ký.';
+    }
     if (dec.action === 'corrupt') {
       if (process.env.VCCOST_SMOKE) return smokeFinish(false, { corruptDb: true, error: dec.message });
       dialog.showErrorBox('VC Cost — Lỗi cơ sở dữ liệu', dec.message + '\n\nỨng dụng từ chối mở hoặc tạo CSDL trắng để bảo vệ dữ liệu.');
@@ -372,19 +383,8 @@ app.whenReady().then(async () => {
     }
     if (dec.action !== 'ok') {
       if (process.env.VCCOST_SMOKE) return smokeFinish(false, { companyMismatch: true, error: dec.message });
-      const legacy = dec.action === 'legacy';
-      const r = dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost', message: legacy ? 'MST trong giấy phép khác thông tin công ty cũ trong dữ liệu' : 'Dữ liệu hiện có thuộc công ty khác với giấy phép',
-        detail: dec.message + '\n\n' + (legacy ? 'Chọn “Vẫn dùng giấy phép này” nếu MST nhập tay cũ bị sai. Chọn “Dùng dữ liệu mới” để giữ dữ liệu cũ riêng và bắt đầu dữ liệu mới cho công ty trong giấy phép.' : 'Dùng dữ liệu MỚI cho công ty trong giấy phép? Dữ liệu cũ KHÔNG bị xóa: thư mục được đổi tên và giữ nguyên.'),
-        buttons: legacy ? ['Thoát', 'Dùng dữ liệu mới', 'Vẫn dùng giấy phép này'] : ['Thoát', 'Dùng dữ liệu mới'], defaultId: 0, cancelId: 0 });
-      if (r === 0) return app.quit();
-      if (!(legacy && r === 2)) {   // “Dùng dữ liệu mới”: đổi tên thư mục dữ liệu cũ, giữ nguyên
-        try {
-          const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-          fs.renameSync(w.dir, `${w.dir}-MST${canonicalMstKey((identity.binding || identity.legacy || {}).mst)}-${stamp}`);
-        } catch (e) { dialog.showErrorBox('VC Cost', `Không đổi tên được thư mục dữ liệu cũ:\n${e.message}\n\nĐóng mọi cửa sổ đang mở dữ liệu rồi thử lại.`); return app.exit(1); }
-        return relaunch();
-      }
-      // “Vẫn dùng giấy phép này”: tiếp tục; runtime sẽ gắn dữ liệu với MST của giấy phép (bindIfNeeded)
+      dialog.showErrorBox('VC Cost — Không mở được hồ sơ', dec.message + '\nChọn lại hồ sơ đã đăng ký hoặc dùng luồng đăng ký lại.');
+      return app.exit(1);
     }
   }
   const renderPdf = async (html) => {
@@ -403,6 +403,13 @@ app.whenReady().then(async () => {
     if (process.env.VCCOST_SMOKE) return smokeFail('createRuntime: ' + (e && e.stack || e));
     dialog.showErrorBox('VC Cost', `Không khởi động được cơ sở dữ liệu:\n${e && e.message}\n\nThư mục dữ liệu: ${w.dir}`);
     return app.exit(1);
+  }
+  if (w.source === 'COMPANY') {
+    const company = gate.company();
+    const databaseId = rt.app.settings.get('database_id');
+    if (company && typeof databaseId === 'string' && !registry.get(company.ma_so_thue)?.databaseIdBound) {
+      registry.upsert({ mst: company.ma_so_thue, ten: company.ten, dir: w.dir, databaseId });
+    }
   }
   const isMainSender = (e) => !!(win && !win.isDestroyed() && e && e.sender === win.webContents && e.senderFrame && e.senderFrame === win.webContents.mainFrame);
   ipcMain.handle('storage.info', (e) => (isMainSender(e) ? { current: w.dir, default: w.defaultDir, source: w.source, size: dirSize(w.dir) } : null));
@@ -443,13 +450,27 @@ app.whenReady().then(async () => {
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
   });
-  // Cấp lại/cập nhật giấy phép khi đang dùng (đổi công ty, gia hạn). Khi bật tài khoản chỉ quản trị mới được gọi.
-  ipcMain.handle('license.renew', async (e) => {
+  const profileContext = (e) => {
+    const currentApp = rt.app;
+    const accountMode = currentApp.auth.enabled();
+    const account = rt.session.get();
+    const current = () => isMainSender(e) && rt.app === currentApp && !rt.closed && !rt.draining
+      && !currentApp.auth.setupRequired() && currentApp.auth.enabled() === accountMode
+      && (!accountMode || (account?.id === rt.session.get()?.id && rt.session.get()?.vai_tro === 'ADMIN'));
+    return { accountMode, account, current };
+  };
+  const verifyCompanyAdmin = (account, password) => {
+    if (typeof password !== 'string' || !password || password.length > 128) throw new Error('Nhập lại mật khẩu quản trị công ty');
+    rt.app.auth.login(account.ten_dang_nhap, password);
+  };
+  ipcMain.handle('license.renew', async (e, { password } = {}) => {
     if (!isMainSender(e)) return { ok: false, error: 'Không hợp lệ' };
-    const u = rt.session.get();
-    if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới cập nhật được giấy phép' };
-    const session = rt.session.get()?.id;
-    return { ok: await gate.renew(() => isMainSender(e) && !rt.closed && !rt.draining && rt.session.get()?.id === session && (!rt.app.auth.enabled() || rt.session.get()?.vai_tro === 'ADMIN')) };
+    const { accountMode, account, current } = profileContext(e);
+    if (!current()) return { ok: false, error: 'Cần quản trị hiện hành của hồ sơ' };
+    try {
+      if (accountMode) verifyCompanyAdmin(account, password);
+      return { ok: await gate.renew(current, { companyAuthorized: accountMode }) };
+    } catch (error) { return { ok: false, error: error.message }; }
   });
   ipcMain.handle('install-admin.recover', async (e) => {
     const context = () => isMainSender(e) && !rt.closed && !rt.draining;
@@ -463,9 +484,37 @@ app.whenReady().then(async () => {
     flow: new (require('../src/licensing/recovery').RecoveryFlow)({ guard: gate.guard, auth: () => rt.app.auth, getBinding: () => rt.app.settings.get('company_binding') }),
     onReset: () => rt.session.set(null),
   });
-  ipcMain.handle('api', (e, channel, args) => {
+  ipcMain.handle('api', async (e, channel, args) => {
     if (!isMainSender(e)) return { ok: false, type: 'Forbidden', error: 'Nguồn gọi IPC không hợp lệ' };
-    return gate.stillValid() ? rt.dispatch(channel, args) : { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' };
+    if (!gate.stillValid()) return { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' };
+    if (channel !== 'backup.restore') return rt.dispatch(channel, args);
+    const { accountMode, account, current } = profileContext(e);
+    const canRestore = () => current() && gate.stillValid();
+    if (!canRestore()) return { ok: false, type: 'Forbidden', error: 'Cần quản trị hiện hành của hồ sơ' };
+    try {
+      const file = typeof args?.file === 'string' ? args.file : '';
+      if (!file) throw new Error('Chọn bản sao lưu hợp lệ');
+      if (accountMode) verifyCompanyAdmin(account, args?.password);
+      else {
+        const commit = await installAdmin.stepUp('RESTORE_PROFILE', file, canRestore);
+        commit('RESTORE_PROFILE', file);
+      }
+      if (!canRestore()) throw new Error('Hồ sơ hoặc phiên đăng nhập đã thay đổi');
+      return await rt.dispatch(channel, { file, xac_nhan: args?.xac_nhan });
+    } catch (error) { return { ok: false, type: 'ValidationError', error: error.message }; }
+  });
+  ipcMain.handle('company.change', async (e) => {
+    if (!isMainSender(e) || rt.closed || rt.draining || w.source === 'ENV') return { ok: false, error: 'Chưa thể đổi công ty' };
+    try {
+      await rt.drain();
+      rt.session.set(null);
+      rt.close();
+      setTimeout(relaunch, 0);
+      return { ok: true };
+    } catch (error) {
+      if (!rt.closed) rt.draining = false;
+      return { ok: false, error: error.message };
+    }
   });
   ipcMain.handle('dialog.openFile', async (e, { filters } = {}) => {
     if (!isMainSender(e)) return null;
@@ -505,4 +554,9 @@ app.whenReady().then(async () => {
 });
 
 app.commandLine.appendSwitch('lang', 'vi'); // ô chọn ngày hiển thị dd/mm/yyyy
-app.on('window-all-closed', () => { if (rt) rt.close(); app.quit(); });
+app.on('window-all-closed', () => {
+  // Launcher và kích hoạt được thay cửa sổ trong cùng vòng khởi động.
+  if (!win) return;
+  if (rt) rt.close();
+  app.quit();
+});

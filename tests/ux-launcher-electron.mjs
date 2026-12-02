@@ -1,0 +1,100 @@
+// E2E Windows trong app đóng gói với issuer QA. Chỉ hộp thoại chọn file được điền bởi harness.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { _electron as electron } from 'playwright-core';
+
+const [exe, key] = process.argv.slice(2);
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-launcher-e2e-'));
+const env = { ...process.env, APPDATA: path.join(root, 'appdata'), VCCOST_LICENSE_DIR: path.join(root, 'lic'),
+  VCCOST_REGISTRY_DIR: path.join(root, 'registry') };
+delete env.VCCOST_DATA_DIR;
+delete env.VCCOST_SMOKE;
+let session;
+let sequence = 0;
+const A = '0300000011';
+const B = '0300000022';
+const C = '0300000033';
+
+async function waitView(file, selector) {
+  // Các cửa sổ Electron có vòng đời riêng; Playwright có thể bắt gặp cửa sổ mới ở about:blank.
+  const until = Date.now() + 40_000;
+  while (Date.now() < until) {
+    const page = session.windows().find(item => item.url().split('?')[0].endsWith('/' + file));
+    if (page && await page.locator(selector).count()) return page;
+    await new Promise(resolve => setTimeout(resolve, 125));
+  }
+  throw new Error('Không mở được ' + file + ' tại ' + selector);
+}
+
+async function activation(mst, dirty = false) {
+  const page = await waitView('activation.html', '#request');
+  await page.waitForFunction(() => document.querySelector('#request').value.startsWith('HAK4.'));
+  const request = await page.locator('#request').inputValue();
+  const out = path.join(root, 'issue-' + (++sequence));
+  execFileSync(process.execPath, ['tools/qa-license.js', 'issue', '--key', key, '--request', request, '--out', out, '--mst', mst, '--ten', 'Công ty QA ' + mst]);
+  await session.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+  }, path.join(out, 'HAK-CaiDat.haksetup'));
+  await page.fill('#response', fs.readFileSync(path.join(out, 'phan-hoi.txt'), 'utf8'));
+  await page.click('#verify');
+  await page.waitForSelector('#import:enabled');
+  await page.click('#import');
+  if (dirty) {
+    const create = await waitView('company.html', '#dir');
+    await create.fill('#dir', path.join(root, 'company-' + mst));
+    await create.check('#confirm');
+    await create.click('#create');
+  }
+}
+
+async function openCompany(mst) {
+  const launcher = await waitView('company.html', '#open');
+  await launcher.locator('input[name=company][value="' + mst + '"]').check();
+  await launcher.click('#open');
+  return waitView('index.html', '#sidebar');
+}
+
+try {
+  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  await activation(A);
+  for (const mst of [B, C]) {
+    const launcher = await waitView('company.html', '#open');
+    await launcher.click('#add');
+    await activation(mst, true);
+  }
+  const a = await openCompany(A);
+  await a.locator('[data-act=skip-account-setup]').click();
+  await a.waitForSelector('[data-nav=dashboard]');
+  assert.match(await a.locator('[data-company]').textContent(), new RegExp(A));
+  assert.equal(await a.locator('[data-login]').count(), 0);
+  await session.close();
+
+  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  const b = await openCompany(B);
+  await b.waitForSelector('[data-act=skip-account-setup]');
+  await b.locator('[data-act=start-account-setup]').click();
+  await b.getByLabel('Tên đăng nhập quản trị').fill('admin_b');
+  await b.getByLabel('Họ và tên (khi tạo mới)').fill('Quản trị QA');
+  await b.getByLabel('Mật khẩu', { exact: true }).fill('Qa-profile-password-01');
+  await b.getByLabel('Nhập lại mật khẩu').fill('Qa-profile-password-01');
+  await b.getByRole('button', { name: 'Lưu và bật đăng nhập' }).click();
+  await b.waitForSelector('[data-nav=dashboard]');
+  await session.close();
+
+  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  const again = await openCompany(B);
+  await again.waitForSelector('[data-login]');
+  assert.equal((await again.evaluate(() => window.vcApi.invoke('app.info'))).type, 'AuthRequired');
+  await again.locator('input[name=ten]').fill('admin_b');
+  await again.locator('input[name=mk]').fill('Qa-profile-password-01');
+  await again.locator('[data-act=login]').click();
+  await again.waitForSelector('[data-nav=dashboard]');
+  assert.match(await again.locator('[data-company]').textContent(), new RegExp(B));
+  console.log('E2E Electron: License issuer QA qua màn kích hoạt A/B/C, Launcher và chế độ single/account');
+} finally {
+  await session?.close().catch(() => {});
+  fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+}

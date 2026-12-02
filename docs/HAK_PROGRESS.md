@@ -37,3 +37,9 @@
 | Backup/restore (LC-P11) | Đã tích hợp Manifest V2, SHA-256, kiểm Product/MST/ID, staging/journal và kiểm gián đoạn giữa tiến trình thật. | Nghiệm thu trên hệ thống tệp/máy đích và các tình huống lỗi ổ đĩa. |
 | LC-P05 | Đồng hồ giả lập kiểm đủ mốc 30/15/7/3/1 theo ngày Việt Nam, theo MST đầy đủ, không lặp trong ngày và dừng khi hết hạn. | Kiểm tay banner khi app chạy qua thời điểm hết hạn. |
 | G4/G5 | Chưa có kết quả KCS độc lập. Phiên bản ứng viên vẫn 0.10.0. | KCS kiểm đúng hash/SHA, quyết định phiên bản dự kiến 0.11.0 và quyền gộp, ký, tạo tag, phát hành khi đủ điều kiện. |
+
+## UX-01 và AUTO-ENV
+
+Nguồn chuẩn nhánh `handoff/v33-consolidated-20261202` tại `23d3366688d2cb9041cf10a4a5effbd773a454e5`. Kiểm thử UI chạy Chromium do Playwright trong lockfile quản lý. Runner Windows cài Electron và Chromium theo dự án, chạy UI native với issuer QA, rồi đóng gói lại bằng khóa công khai production. Artifact ứng viên có `BUILD_INFO.json` kèm SHA, phiên bản công cụ và checksum.
+
+Launcher luôn yêu cầu chọn hồ sơ, kể cả khi chỉ có một công ty. Chọn hồ sơ đã đăng ký không yêu cầu Install Admin. Setup update kiểm license, MST và databaseId đã ghim. Tài khoản quản trị công ty xác thực lại để gia hạn và restore trên hồ sơ đang mở; chế độ single dùng Install Admin cho thao tác này. Màn đổi công ty chờ tác vụ nền, đóng cơ sở dữ liệu, thu hồi phiên và mở lại Launcher. Hai luồng nhập và sửa mẫu Excel có xử lý bản nháp khi đổi.

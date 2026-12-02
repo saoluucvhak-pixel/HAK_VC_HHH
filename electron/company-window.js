@@ -17,7 +17,7 @@ function openWindow({ parent = null, title, height = 620, payload, validate = nu
       title, parent: parent && !parent.isDestroyed() ? parent : undefined, modal: !!parent,
       webPreferences: { preload: path.join(__dirname, 'company-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
-    const mine = (e) => e.sender === win.webContents;
+    const mine = (e) => !done && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame;
     const finish = (value) => {
       if (done) return; done = true;
       for (const ch of CHANNELS) ipcMain.removeHandler(ch);
@@ -28,13 +28,14 @@ function openWindow({ parent = null, title, height = 620, payload, validate = nu
     ipcMain.handle('company.pickFolder', async (e, start) => {
       if (!mine(e)) return null;
       const r = await dialog.showOpenDialog(win, { title: 'Chọn thư mục lưu dữ liệu', defaultPath: typeof start === 'string' && start ? start : undefined, properties: ['openDirectory', 'createDirectory'] });
-      return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+      return !mine(e) || r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
     });
     ipcMain.handle('company.validate', (e, dir) => (mine(e) && validate ? validate(String(dir || '')) : { ok: false, error: 'Không hợp lệ' }));
     ipcMain.handle('company.submit', async (e, data) => {
       if (!mine(e)) return { ok: false, error: 'Không hợp lệ' };
       try {
         const r = await onSubmit(data || {});
+        if (!mine(e)) return { ok: false, error: 'Phiên chọn công ty đã đóng' };
         if (r.ok) { setTimeout(() => finish(r.value), 300); return { ok: true }; }
         return { ok: false, error: r.error };
       } catch (err) { return { ok: false, error: err.message }; }
@@ -68,7 +69,7 @@ function askNewDir({ parent, company, reason, message, suggested, validate }) {
 function pickCompany({ items }) {
   return openWindow({
     title: 'VC Cost — Chọn công ty', height: 640,
-    payload: { mode: 'pick', items },
+    payload: { mode: 'pick', items: items.map(({ key, ten, mst, last, active, dirExists, license }) => ({ key, ten, mst, last, active, dirExists, license })) },
     onSubmit: (d) => {
       if (d.add) return { ok: true, value: { add: true } };
       if (d.renew || d.remove) {

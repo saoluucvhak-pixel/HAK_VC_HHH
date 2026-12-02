@@ -17,7 +17,7 @@ try {
   const port = catalog.create('dia_diem', { ma: 'CANG-THU', ten: 'Cảng chạy thử', loai: 'CANG' });
   const dot = catalog.create('dot_van_chuyen', { ma_dot: 'THU-10', tu_ngay: '2026-10-01',
     den_ngay: '2026-10-31', noi_giao_id: port.id, trang_thai: 'MO' });
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1380 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
