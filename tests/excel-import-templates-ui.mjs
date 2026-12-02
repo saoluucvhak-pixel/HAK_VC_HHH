@@ -17,7 +17,7 @@ try {
   const port = catalog.create('dia_diem', { ma: 'CANG-THU', ten: 'Cảng chạy thử', loai: 'CANG' });
   const dot = catalog.create('dot_van_chuyen', { ma_dot: 'THU-10', tu_ngay: '2026-10-01',
     den_ngay: '2026-10-31', noi_giao_id: port.id, trang_thai: 'MO' });
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1380 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -86,6 +86,21 @@ try {
   await trial.getByText('00007', { exact: true }).waitFor();
   assert.match(await trial.innerText(), /2 phiếu · 27\.500 kg/);
   assert.match(await trial.innerText(), /Chênh lệch .*500 kg/);
+  await page.evaluate(async () => {
+    window.__switches = 0;
+    window.vcApi = {
+      invoke: async (name, args) => (await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(args || {}) })).json(),
+      companyChange: async () => { window.__switches++; return { ok: true }; },
+    };
+    await App.refreshInfo();
+  });
+  await page.locator('[data-act=change-company]').click();
+  await page.getByRole('heading', { name: 'Dữ liệu chưa lưu' }).waitFor();
+  assert.equal(await page.locator('.modal').getByRole('button', { name: 'Lưu', exact: true }).count(), 1);
+  await page.locator('.modal').getByRole('button', { name: 'Hủy', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.__switches), 0);
+  await page.evaluate(async () => { delete window.vcApi; await App.refreshInfo(); });
+
   await editor.getByRole('button', { name: 'Lưu mẫu' }).click();
   await card.getByRole('button', { name: 'Đặt mặc định' }).click();
   await card.locator('[data-template-default]').getByText('Phiếu cân nhà cung cấp A').waitFor();

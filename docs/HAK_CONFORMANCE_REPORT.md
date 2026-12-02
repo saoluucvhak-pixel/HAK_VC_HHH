@@ -1,48 +1,34 @@
-# HAK CONFORMANCE REPORT — HAK_VC_HHH (MASTER STANDARD V3.3)
+# HAK CONFORMANCE REPORT — HAK_VC_HHH
 
-**Ứng dụng**: VC Cost (`HAK_VC_HHH`) · `Product ID`: `com.hakgroup.vccost` · `App ID`: `vn.hak.vccost`  
-**Base Checkpoint**: `main` @ `5ac235da234a45b5e202ef5d99a40a7152d9355d` (Production `v0.10.0`)  
-**Nhánh triển khai**: `feat/v33-implementation-and-acceptance`  
-**Bộ chuẩn áp dụng**: Group Master Standard V3.3, License Master Standard V1.1, Development Master Standard V1.0, Phụ lục VC_HHH.
+## Nguồn và phạm vi
 
----
+- Baseline `main` `adfe936741d74f0def1fdcfb2f0f618e2c53005c`. Bộ tiêu chuẩn tại `dfe0458dd7e3ac5540c29a03162bc7689af9b2da`.
+- Nhánh `codex/v33-licensing-acceptance`, phiên bản `0.10.0`. [CI và Windows của PR #57](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/57/checks).
+- RC1 ghim SHA-256 `6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9`. SHA-256 của 32 byte khóa Ed25519 từ JWK chính thức khớp fingerprint `d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a`.
+- Tải lại bộ cài production v0.10.0 và kiểm bằng `sha256sum -c SHA256SUMS.txt`. Setup `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`. Portable `06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593`. [Release v0.10.0](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.10.0).
 
-## 1. Tóm tắt Rà soát Mã nguồn, Lịch sử PR & CI
-- **Lịch sử PR gần nhất trên `main` (`5ac235da`)**:
-  - PR #40 (`82afa7f`): Ổn định nhập Excel & phát hành `0.8.11`.
-  - PR #41 (`b1d6f72`): `tai_xe` (schema 10), gợi ý đợt & nơi đến, sao lưu phụ SHA-256 (`0.8.14`).
-  - PR #51–#54 (`73915f3` → `5ac235d`): Đa công ty, sổ công ty `v1`, `company-window.js`, `license-gate.js`, phát hành `v0.10.0` (CI Run `46375936411`, Windows `46375936409`, Release `46378756142`).
-- **Phát hiện Gap P0 tại baseline `5ac235da` và Khắc phục đã triển khai**:
-  1. `mstCore` (10 số đầu) gộp trụ sở và chi nhánh → **Đã sửa** sang canonical MST đầy đủ (`normalizeMst` hỗ trợ `13 số → 10-3`, giữ số `0` đầu, tách biệt chi nhánh).
-  2. `CompanyRegistry` v1 thiếu `databaseId`, xóa cứng entry khi gỡ, trả sổ trống khi file hỏng → **Đã nâng cấp lên v2** (`databaseId` UUID, tombstone `REMOVED`, `v1 → v2` migration + `v1.bak`, `LKG`, `RegistryCorruptError` fail-closed).
-  3. `VCCOST_RESET_AUTH=1` reachable ở production runtime & lockout lưu trên RAM → **Đã sửa** (`allowEnvAuthReset = false` khi chạy Electron production; `AuthService` lưu bền `auth_lockout` trong SQLite, fail-closed nếu hỏng).
-  4. Một số `ipcMain.handle` trong `electron/main.js` chưa kiểm tra `event.sender` / `mainFrame` → **Đã bổ sung** `isMainSender(e)` cho 100% kênh IPC Main; thêm `rt.drain()`.
-  5. `lastSeen` clock chỉ nằm riêng trong từng `.haklic` → **Đã bổ sung** `clock.dat` chung toàn app (DPAPI encrypted, fail-closed khi mất/hỏng sau `clockBound`) và `renewal-journal.json`.
-  6. `BackupService.restore` chưa chặn restore khác MST hoặc khác `databaseId` cùng MST → **Đã bổ sung** kiểm tra `company_binding.mst` (chặn cứng) và `database_id` (`ConfirmRequired`).
+Product ID `com.hakgroup.vccost`, App ID `vn.hak.vccost` và bốn vai trò ADMIN, NHAP, DUYET, XEM. So sánh nghiệp vụ bằng `npm run validate -- tests/fixtures/sample-v47.xlsx /tmp/hak-v33-v47` đạt mọi chỉ tiêu đối chiếu.
 
----
+Ma trận LC-01 đến LC-48, TC, VCHHH và RC nằm trong [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md). Nhật ký kỹ thuật ở [HAK_PROGRESS.md](HAK_PROGRESS.md). Chỉ chấp nhận bằng chứng đóng gói trên đúng SHA được ghi trong workflow.
 
-## 2. Báo cáo Tương thích License Center V2.0 RC1
-- Kiểm thử bằng Chromium (Edge) thật giữa `HAK_LICENSE_CENTER_V2.0_RC1.html` và verifier thật của `HAK_VC_HHH` (`tests/rc1-compatibility.test.mjs`) với khóa giả lập:
-  - **Kích hoạt (`activation`) & Gia hạn (`renewal`)**: Khớp 100% HAK V4 (`HAK4` / `HAKA4` / `.haksetup`), giữ binding MST.
-  - **Sổ phát hành (`#historyRows`)**: Ghi nhận chính xác lịch sử phát hành.
-  - **Negative tests**: Từ chối ký product ngoài danh mục (`LC-04`), từ chối sai product (`com.hakgroup.dgvc`), sai máy, sai chữ ký/khóa, sai chi nhánh/MST, hết hạn (`EXPIRED`).
-  - **Recovery HAKR1**: Hiển thị rõ `BLOCKED — HAKR1 chưa có đặc tả chính thức`, không cấp quyền reset bằng HAKA4 thường.
+## Gate nghiệm thu
 
----
+| Gate | Phạm vi | Trạng thái | Bằng chứng |
+|---|---|---|---|
+| G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận | **PARTIAL** | Đã ghim chuẩn, RC1 và SHA nguồn, có 48 dòng LC riêng. Ma trận TC/VCHHH/RC vẫn còn các điểm cần đối chiếu bằng chứng. |
+| G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Đã có fault injection journal và Recovery QA. Chưa nghiệm thu Install Admin và đầy đủ các pha registry/clock. |
+| G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | Kết quả fixture V.47 đạt. Thiếu E2E Recovery chính thức và luồng production được cấp giấy phép thật. |
+| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PARTIAL** | Đã kiểm SHA-256 bản gốc. Cần đối chiếu kiểm thử Windows, nâng cấp có giấy phép thật và bằng chứng KCS. |
+| G4 | CI đúng SHA và tất cả tiêu chí bắt buộc | **BLOCKED** | CI riêng không giải quyết được các điều kiện Recovery, nâng cấp production và KCS còn mở. |
+| G5 | Gộp, tag, ký và phát hành | **BLOCKED** | Chờ đủ bằng chứng và quyền riêng cho từng thao tác production. |
 
-## 3. Danh sách Gap Còn Mở / Blockers / Ngoại lệ
-1. **HAKR1 Recovery Protocol (`RC-01`..`RC-60`)**: `BLOCKED` — chưa có đặc tả chính thức được phê duyệt, không triển khai production.
-2. **Install Admin độc lập (`TC-44`, `TC-50`, `TC-67`)**: `DEFERRED` — chờ chủ dự án phê duyệt phương thức xác thực riêng.
-3. **Quyền chốt kỳ (`lock.create`, `lock.unlock`)**: Giữ nguyên tại vai trò `DUYET` (theo yêu cầu không tự thay đổi quyền nghiệp vụ); giữ nguyên 4 vai trò `ADMIN`, `NHAP`, `DUYET`, `XEM`.
-4. **Google Sheets / OAuth (`TC-25`, `LC-12`)**: `N/A` — `HAK_VC_HHH` là ứng dụng offline hoàn toàn, không kết nối mạng.
+## Kết quả còn phụ thuộc
 
----
-
-## 4. Điều kiện Phát hành & Trạng thái Nghiệm thu G0–G5
-- **G0 (Manifest & Baseline)**: **PASS** — Snapshot toàn cây, baseline `5ac235da` và rà soát PR #40–#54 hoàn tất.
-- **G1 (Unit/Integration/Security)**: **PASS** — `npm test` (`node:sqlite` & `better-sqlite3`), `v33-p0-security.test.js` (5/5), `v33-e2e-real.test.js` (2/2).
-- **G2 (E2E RC1, Đa công ty & Nghiệp vụ VC_HHH)**: **PASS** — `test:rc1`, `test:capphep` (6/6), `test:ui` (6/6 scripts Edge), `validate-sample.js` (100%), `qa-licensing.js` trên `VC Cost.exe` (12 nhóm ca, 0 lỗi).
-- **G3 (Windows Setup/Portable & Nâng cấp từ `v0.10.0`)**: **PASS** — Build production (`ASAR QA = 0`, `--qa-check` exit 2), SHA-256 Setup (`10cfe544...`) & Portable (`67682a0e...`), nâng cấp thực tế từ `v0.10.0` chính thức trong sandbox bảo toàn 100% dữ liệu/tài khoản/mẫu Excel và migrate `v1 → v2`.
-- **G4 (Full CI đúng HEAD SHA)**: **PASS** — Full CI cục bộ & GitHub Actions trên `8e8f3934f1677c62a477e9bc5c39079a9a10ef3e` (`CI` Run `46776009818`, `Windows build` PR Run `46776009750`, `Windows build` Installers Run `46778193024` / Job `143109098236` `completed/success`, 0 skip).
-- **G5 (Merge/Tag/Release)**: **APPROVED FOR PR #56 MERGE** — Thực hiện gộp PR #56 vào `main` khi CI xanh theo chỉ đạo bàn giao bộ cài; không tự tăng phiên bản.
+| Tiêu chí | Trạng thái và bằng chứng | Điều kiện cần |
+|---|---|---|
+| HAKR1, LC-18..24, LC-43..45 | Issuer/verifier QA dùng chữ ký Ed25519 riêng, kiểm hai scope và commit/consume thực tế. Fixture vector công khai có trong repo. | Liên thông với License Center chính thức, wire/trust policy và cutover O04. |
+| Install Admin, LC-19/44 | SID riêng, đăng ký chủ sở hữu, CredUI, cấp quyền giới hạn cho mỗi thao tác, nhật ký và phục hồi bằng tệp riêng. | Nghiệm thu tương tác với tài khoản Windows thật trên máy được phép và phương thức đăng nhập thực dùng, đặc biệt môi trường chỉ dùng Hello hoặc smart card. |
+| TC-08/14/58, LC-16/46, VCHHH-35 | Hash hai artifact gốc đạt. Fault injection xác nhận trạng thái giấy phép cũ/mới khi tiến trình dừng trước/sau lần ghi. Chưa chứng minh mọi pha ghi clock, registry hoặc nâng cấp ứng dụng với license production. | Cấp license thật cho request đúng máy bởi người có thẩm quyền, chạy hai đường nâng cấp và giữ bằng chứng trước/sau cho từng hồ sơ. |
+| Backup/restore (LC-P11) | Đã tích hợp Manifest V2, SHA-256, kiểm Product/MST/ID, staging/journal và kiểm gián đoạn giữa tiến trình thật. | Nghiệm thu trên hệ thống tệp/máy đích và các tình huống lỗi ổ đĩa. |
+| LC-P05 | Đồng hồ giả lập kiểm đủ mốc 30/15/7/3/1 theo ngày Việt Nam, theo MST đầy đủ, không lặp trong ngày và dừng khi hết hạn. | Kiểm tay banner khi app chạy qua thời điểm hết hạn. |
+| G4/G5 | Chưa có kết quả KCS độc lập. Phiên bản ứng viên vẫn 0.10.0. | KCS kiểm đúng hash/SHA, quyết định phiên bản dự kiến 0.11.0 và quyền gộp, ký, tạo tag, phát hành khi đủ điều kiện. |

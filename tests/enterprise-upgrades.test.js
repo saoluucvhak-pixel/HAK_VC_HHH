@@ -70,7 +70,8 @@ test('enterprise upgrades: secondary backup mirroring', async () => {
   const snap = bk.backupNow('MANUAL', 'Test backup with mirror');
   
   const files = fs.readdirSync(tmpSecondary);
-  assert.equal(files.length, 1);
+  assert.equal(files.length, 2);
+  assert.ok(files.some(file => file.endsWith('.db.manifest.json')));
   assert.equal(files[0], path.basename(snap.file));
 
   assert.equal(snap.secondary.sha256, snap.sha256);

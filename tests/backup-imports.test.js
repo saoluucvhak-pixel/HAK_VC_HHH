@@ -43,6 +43,7 @@ test('backup đầy đủ mang tệp nguồn sang máy khác, kiểm băm và ro
 
     const damaged = path.join(target.dirs.backups, 'damaged.db');
     fs.copyFileSync(delivered.path, damaged);
+    fs.copyFileSync(delivered.path + '.manifest.json', damaged + '.manifest.json');
     const db = openFile(damaged, target.app.db.driver, { readOnly: false });
     try { db.exec("UPDATE vc_backup_imports SET sha256='invalid'"); } finally { db.close(); }
     assert.throws(() => target.backup.restore(damaged), /SHA-256/);

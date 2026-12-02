@@ -39,6 +39,18 @@ jobs:
       - name: Cài gói (tải Electron + module native)
         run: npm ci
 
+      - name: Thiết lập Electron và Chromium theo lockfile
+        shell: pwsh
+        run: |
+          node -e "console.log(require('electron/package.json').version, require('electron'))"
+          if ($LASTEXITCODE -ne 0) { throw 'Không tải được Electron đã ghim' }
+          node node_modules/playwright-core/cli.js install --no-shell chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Không tải được Chromium đúng revision Playwright' }
+
+      - name: Biên dịch lớp xác thực Install Admin cho Windows
+        shell: powershell
+        run: ./electron/install-admin-windows.ps1 -CompileOnly
+
       - name: "Test (Windows - đường dẫn, CRLF, node:sqlite)"
         run: npm test
 
@@ -61,6 +73,13 @@ jobs:
           node scripts/qa-licensing.js "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
           if ($LASTEXITCODE -ne 0) { throw 'Nghiệm thu cấp phép thất bại' }
 
+      - name: Nghiệm thu Launcher và kích hoạt qua giao diện Electron
+        id: native_launcher
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: pwsh
+        run: node tests/ux-launcher-electron.mjs "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
+
       - name: Kích hoạt bản kiểm thử trên runner (để smoke và nghiệm thu bộ cài mở được app)
         shell: pwsh
         run: node scripts/qa-enroll.js "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
@@ -68,9 +87,6 @@ jobs:
       - name: Kiểm thử giao diện trên Windows
         shell: pwsh
         run: |
-          $browserPaths = @('C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', 'C:\Program Files\Google\Chrome\Application\chrome.exe')
-          $env:CHROMIUM_PATH = $browserPaths | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-          if (-not $env:CHROMIUM_PATH) { throw 'Thiếu trình duyệt cho kiểm thử giao diện' }
           $env:EXCEL_TEMPLATE_SCREENSHOTS = Join-Path $env:RUNNER_TEMP 'excel-screenshots'
           npm run test:ui
           if ($LASTEXITCODE -ne 0) { throw 'Kiểm thử giao diện thất bại' }
@@ -136,6 +152,46 @@ jobs:
           if ($p.ExitCode -eq 0 -or -not $r.licenseRequired) { throw 'Bản phát hành với khóa chính thức phải khóa app khi chỉ có giấy phép của khóa thử' }
           Write-Host 'Bản phát hành: dùng khóa chính thức, từ chối giấy phép của khóa thử, không có lệnh kiểm thử.'
 
+      - name: Kiểm tra cổng cấp phép trên Setup và Portable cuối cùng
+        if: env.BUILD_INSTALLERS == 'true'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist -Filter 'VC-Cost-*-Setup.exe' | Select-Object -First 1).FullName
+          $portable = (Get-ChildItem dist -Filter 'VC-Cost-*-Portable.exe' | Select-Object -First 1).FullName
+          $installed = Join-Path $env:RUNNER_TEMP 'vccost-prod-final'
+          $install = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$installed" -PassThru -Wait -WindowStyle Hidden
+          if ($install.ExitCode -ne 0) { throw 'Cài Setup production không thành công' }
+          $portableDir = Join-Path $env:RUNNER_TEMP 'vccost-prod-portable'
+          New-Item -ItemType Directory -Path $portableDir | Out-Null
+          $portableExe = Join-Path $portableDir (Split-Path $portable -Leaf)
+          Copy-Item -LiteralPath $portable -Destination $portableExe
+          foreach ($case in @(@{ Name = 'setup'; Exe = (Join-Path $installed 'VC Cost.exe') }, @{ Name = 'portable'; Exe = $portableExe })) {
+            $out = Join-Path $env:RUNNER_TEMP ("smoke-production-final-" + $case.Name + ".json")
+            $data = Join-Path $env:RUNNER_TEMP ("production-final-data-" + $case.Name)
+            try {
+              $env:VCCOST_DATA_DIR = $data
+              $env:VCCOST_SMOKE = '1'
+              $env:VCCOST_SMOKE_OUT = $out
+              $env:VCCOST_RESET_AUTH = '1'
+              $app = Start-Process -FilePath $case.Exe -PassThru -Wait -WindowStyle Hidden
+              $result = Get-Content -LiteralPath $out -Raw | ConvertFrom-Json
+              if (-not $result.licenseRequired -or $result.ok) { throw "Cổng cấp phép không chặn $($case.Name)" }
+              if (Test-Path (Join-Path $data 'data\app.db')) { throw "Đã mở dữ liệu khi chưa có giấy phép ở $($case.Name)" }
+              Remove-Item Env:VCCOST_SMOKE, Env:VCCOST_SMOKE_OUT
+              $qa = Start-Process -FilePath $case.Exe -ArgumentList '--qa-check' -PassThru -Wait -WindowStyle Hidden
+              if ($qa.ExitCode -ne 2) { throw "Production $($case.Name) không từ chối --qa-check (exit $($qa.ExitCode))" }
+            } finally {
+              Remove-Item Env:VCCOST_DATA_DIR, Env:VCCOST_SMOKE, Env:VCCOST_SMOKE_OUT, Env:VCCOST_RESET_AUTH -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: Kiểm vòng đời từ bộ cài chính thức v0.10.0
+        if: env.BUILD_INSTALLERS == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/accept-production-upgrade.ps1 -DistDir dist
+
       - name: SHA-256 bộ cài
         if: env.BUILD_INSTALLERS == 'true'
         shell: pwsh
@@ -143,6 +199,11 @@ jobs:
           $lines = Get-ChildItem dist -Filter 'VC-Cost-*.exe' | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
           $lines | Set-Content dist\SHA256SUMS.txt -Encoding ascii
           $lines
+          $versions = node -p "JSON.stringify({ app:require('./package.json').version,electron:require('electron/package.json').version,playwright:require('playwright-core/package.json').version,builder:require('electron-builder/package.json').version })" | ConvertFrom-Json
+          @{ sourceSha = (git rev-parse HEAD); workflowRun = $env:GITHUB_RUN_ID; attempt = $env:GITHUB_RUN_ATTEMPT;
+             sourceRef = $env:GITHUB_REF; runner = $env:RUNNER_OS; architecture = $env:RUNNER_ARCH;
+             kind = 'production-candidate'; node = (node --version); versions = $versions; checksums = @($lines) } |
+            ConvertTo-Json -Depth 4 | Set-Content dist/BUILD_INFO.json -Encoding utf8
           "### SHA-256 bộ cài`n``````n$($lines -join "`n")`n``````" | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Đính kèm bộ cài
@@ -154,6 +215,7 @@ jobs:
             dist/VC-Cost-*-Setup.exe
             dist/VC-Cost-*-Portable.exe
             dist/SHA256SUMS.txt
+            dist/BUILD_INFO.json
           retention-days: 14
 
       - name: Đính kèm kết quả nghiệm thu
@@ -163,3 +225,8 @@ jobs:
           name: acceptance-results
           path: ${{ runner.temp }}/smoke-*.json
           if-no-files-found: ignore
+
+      - name: Xác nhận kết quả nghiệm thu Launcher
+        if: always() && steps.native_launcher.outcome == 'failure'
+        shell: pwsh
+        run: throw 'Nghiệm thu Launcher không đạt. Các bước độc lập đã chạy để thu thập bằng chứng.'

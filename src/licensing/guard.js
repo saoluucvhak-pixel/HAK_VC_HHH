@@ -14,6 +14,8 @@ const machineId = require('./machine');
 const { parseCompany } = require('./company');
 
 const MAX_STORED_BYTES = protocol.MAX_FILE_BYTES * 2;
+const MAX_JOURNAL_BYTES = 4096;
+const digest = (bytes) => bytes === null ? null : crypto.createHash('sha256').update(bytes).digest('hex');
 const CLOCK_SKEW = 36 * 3600;     // đồng hồ lùi quá 36 giờ so với lần kiểm tra trước = nghi chỉnh lùi giờ
 const CLOCK_WRITE_EVERY = 3600;   // cập nhật mốc giờ tối thiểu mỗi 1 giờ
 
@@ -22,7 +24,7 @@ class LicenseGuard {
     if (!file || !protector || !publicKey) throw new Error('LicenseGuard thiếu cấu hình');
     const baseDir = path.basename(path.dirname(file)) === 'licenses' ? path.dirname(path.dirname(file)) : path.dirname(file);
     const resolvedClockFile = clockFile || path.join(baseDir, 'clock.dat');
-    const journalFile = path.join(baseDir, 'renewal-journal.json');
+    const journalFile = file + '.renewal-journal.json';
     Object.assign(this, { file, clockFile: resolvedClockFile, journalFile, protector, publicKey, machineFn: machine, identity, now, product });
     this.verified = null;
   }
@@ -60,7 +62,10 @@ class LicenseGuard {
   /** Đọc + kiểm tra giấy phép đã lưu. Không ném lỗi: { ok, reason, expiresAt }. */
   check() {
     try {
-      const stored = this._read();
+      this._recoverRenewal();
+      const before = this._licenseBytes();
+      if (!before) throw new protocol.LicenseError('Chưa kích hoạt VC Cost trên máy này.', 'MISSING');
+      const stored = this._read(before);
       const clock = this._readClock();
       if (stored.clockBound && !clock.exists) {
         throw new protocol.LicenseError('Thiếu tệp đồng hồ bảo mật trên máy đã kích hoạt. Cần khôi phục đồng hồ hoặc kích hoạt lại qua HAK.', 'CLOCK');
@@ -85,8 +90,7 @@ class LicenseGuard {
       this.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
       if (now - last > CLOCK_WRITE_EVERY || !clock.exists) {
         try {
-          const nextSeen = this._writeClock(Math.max(now, last));
-          this._write({ ...stored, lastSeen: nextSeen, clockBound: true });
+          this._commitRenewal(before, { ...stored, lastSeen: Math.max(now, last), clockBound: true });
         } catch { /* giữ verified nếu chỉ lỗi IO không nghiêm trọng ở bước ghi định kỳ */ }
       }
       return { ok: true, expiresAt: opened.expiresAt, company };
@@ -103,7 +107,7 @@ class LicenseGuard {
   summary() {
     if (!this.stillValid()) return null;
     const { expiresAt, issuedAt, company } = this.verified;
-    return { company, expiresAt, issuedAt, daysLeft: Math.max(0, Math.ceil((expiresAt - this.now()) / 86400)) };
+    return { company, expiresAt, issuedAt, daysLeft: require('./expiry-warning').remainingDays(expiresAt, this.now()) };
   }
 
   newEnrollment() {
@@ -125,47 +129,107 @@ class LicenseGuard {
         const opened = protocol.openSetup(fileBytes, self.publicKey, session, machine, { product: self.product, now: self.now() });
         const company = parseCompany(opened.config);
         const now = self.now();
-        // Renewal journal: ghi vết trước khi ghi đè file giấy phép
-        const jDir = path.dirname(self.journalFile);
-        fs.mkdirSync(jDir, { recursive: true });
-        fs.writeFileSync(self.journalFile, JSON.stringify({ v: 1, phase: 'COMMITTING', mst: company.ma_so_thue, at: now }));
-        try {
-          const clockSeen = self._writeClock(now);
-          self._write({
-            v: 1,
-            session,
-            authorization: Buffer.from(fileBytes).toString('base64'),
-            ids: ids || undefined,
-            lastSeen: clockSeen,
-            clockBound: true,
-          });
-          // Xác minh đọc lại trước khi xóa journal
-          self._read();
-          self.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
-          return { expiresAt: opened.expiresAt, company };
-        } finally {
-          try { fs.unlinkSync(self.journalFile); } catch { /* đã dọn */ }
-        }
+        const request = digest(Buffer.from(session.wire));
+        self._recoverRenewal();
+        const before = self._licenseBytes();
+        const previous = before && self._read(before);
+        const used = new Set(previous?.usedRequests || []);
+        if (previous) used.add(digest(Buffer.from(previous.session.wire)));
+        if (used.has(request)) throw new protocol.LicenseError('Yêu cầu kích hoạt này đã được sử dụng.', 'REPLAY');
+        used.add(request);
+        const next = {
+          v: 1, session, authorization: Buffer.from(fileBytes).toString('base64'), ids: ids || undefined,
+          lastSeen: Math.max(now, self._readClock().lastSeen), clockBound: true, usedRequests: [...used],
+        };
+        self._commitRenewal(before, next);
+        self.verified = { expiresAt: opened.expiresAt, issuedAt: opened.issuedAt, company };
+        return { expiresAt: opened.expiresAt, company };
       },
     };
   }
 
-  _read() {
-    const stat = fs.statSync(this.file);
-    if (stat.size <= 0 || stat.size > MAX_STORED_BYTES) throw new protocol.LicenseError('Giấy phép đã lưu không hợp lệ.');
-    const text = this.protector.decrypt(fs.readFileSync(this.file)).toString('utf8');
+  _licenseBytes() {
+    try {
+      const size = fs.statSync(this.file).size;
+      if (size <= 0 || size > MAX_STORED_BYTES) throw new protocol.LicenseError('Giấy phép đã lưu không hợp lệ.');
+      return fs.readFileSync(this.file);
+    } catch (e) {
+      if (e.code === 'ENOENT') return null;
+      throw e;
+    }
+  }
+
+  _recoverRenewal() {
+    let journal;
+    try {
+      if (fs.statSync(this.journalFile).size > MAX_JOURNAL_BYTES) throw new Error('journal quá lớn');
+      journal = JSON.parse(this.protector.decrypt(fs.readFileSync(this.journalFile)).toString('utf8'));
+    } catch (e) {
+      if (e.code === 'ENOENT') return;
+      throw new protocol.LicenseError('Nhật ký gia hạn không hợp lệ.', 'RENEWAL_JOURNAL');
+    }
+    const hash = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+    if (journal?.v !== 2 || journal.file !== path.basename(this.file) || !Number.isInteger(journal.pid) || journal.pid <= 0
+        || !(journal.before === null || hash(journal.before)) || !hash(journal.after)) {
+      throw new protocol.LicenseError('Nhật ký gia hạn không khớp hồ sơ giấy phép.', 'RENEWAL_JOURNAL');
+    }
+    let active = true;
+    try { process.kill(journal.pid, 0); } catch (e) {
+      if (e.code === 'ESRCH') active = false;
+    }
+    if (active) throw new protocol.LicenseError('Đang có tiến trình gia hạn giấy phép.', 'RENEWAL_BUSY');
+    const actual = digest(this._licenseBytes());
+    if (actual !== journal.before && actual !== journal.after) {
+      throw new protocol.LicenseError('Không xác định được trạng thái gia hạn. Cần kiểm tra hồ sơ giấy phép.', 'RENEWAL_JOURNAL');
+    }
+    fs.unlinkSync(this.journalFile);
+  }
+
+  _commitRenewal(before, data) {
+    const nextBytes = this.protector.encrypt(Buffer.from(JSON.stringify(data), 'utf8'));
+    if (nextBytes.length > MAX_STORED_BYTES) throw new protocol.LicenseError('Hồ sơ giấy phép vượt quá giới hạn lưu trữ.', 'RENEWAL_SIZE');
+    const journal = { v: 2, pid: process.pid, file: path.basename(this.file), before: digest(before), after: digest(nextBytes) };
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const protectedJournal = this.protector.encrypt(Buffer.from(JSON.stringify(journal), 'utf8'));
+    const fd = fs.openSync(this.journalFile, 'wx');
+    let written = false;
+    try {
+      try { fs.writeFileSync(fd, protectedJournal); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+      if (digest(this._licenseBytes()) !== journal.before) throw new protocol.LicenseError('Giấy phép đã thay đổi. Hãy tạo yêu cầu mới.', 'RENEWAL_BUSY');
+      this._writeClock(data.lastSeen);
+      this._writeLicenseBytes(nextBytes);
+      written = true;
+      if (digest(this._licenseBytes()) !== journal.after) throw new protocol.LicenseError('Không xác minh được giấy phép sau khi ghi.', 'RENEWAL_JOURNAL');
+    } catch (error) {
+      if (written) {
+        if (before) this._writeLicenseBytes(before);
+        else fs.unlinkSync(this.file);
+      }
+      fs.unlinkSync(this.journalFile);
+      throw error;
+    }
+    // Tệp giấy phép đã commit. Nếu dọn journal lỗi, để lần mở sau xác minh theo hash.
+    try { fs.unlinkSync(this.journalFile); } catch { /* dọn khi khởi động lại */ }
+  }
+
+  _read(bytes = this._licenseBytes()) {
+    if (!bytes) throw new protocol.LicenseError('Chưa kích hoạt VC Cost trên máy này.', 'MISSING');
+    const text = this.protector.decrypt(bytes).toString('utf8');
     const stored = JSON.parse(text);
     if (!stored || !stored.session || typeof stored.session.wire !== 'string' || typeof stored.session.secret !== 'string' || typeof stored.authorization !== 'string')
       throw new protocol.LicenseError('Cần mã phản hồi cho lần cài này.');
     return stored;
   }
 
-  _write(data) {
+  _write(data) { this._writeLicenseBytes(this.protector.encrypt(Buffer.from(JSON.stringify(data), 'utf8'))); }
+
+  _writeLicenseBytes(bytes) {
     const dir = path.dirname(this.file);
     fs.mkdirSync(dir, { recursive: true });
     const tmp = path.join(dir, `.${crypto.randomBytes(6).toString('hex')}.tmp`);
     try {
-      fs.writeFileSync(tmp, this.protector.encrypt(Buffer.from(JSON.stringify(data), 'utf8')));
+      const fd = fs.openSync(tmp, 'wx');
+      try { fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
       fs.renameSync(tmp, this.file);
     } finally { try { fs.unlinkSync(tmp); } catch { /* đã đổi tên */ } }
   }

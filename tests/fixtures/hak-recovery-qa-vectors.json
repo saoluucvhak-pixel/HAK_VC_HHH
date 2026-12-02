@@ -1,0 +1,45 @@
+{
+  "keys": {
+    "ed25519": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "OoInv9IsY_McuBvxeXWteQmgRzfDBOWjtw3seVBFlkU"
+    }
+  },
+  "cases": [
+    {
+      "now": 1796194800000,
+      "request": {
+        "scope": "COMPANY_ADMIN",
+        "product": "com.hakgroup.vccost",
+        "mst": "0300000001-002",
+        "companyId": "0300000001-002",
+        "databaseId": "fixture-db",
+        "installId": "fixture-install",
+        "machineId": "fixture-machine",
+        "accountId": "fixture-admin",
+        "requestId": "fixture-request-0",
+        "startedAt": 1796194800000
+      },
+      "requestWire": "HAKR1.eyJhY2NvdW50SWQiOiJmaXh0dXJlLWFkbWluIiwiY29tcGFueUlkIjoiMDMwMDAwMDAwMS0wMDIiLCJkYXRhYmFzZUlkIjoiZml4dHVyZS1kYiIsImluc3RhbGxJZCI6ImZpeHR1cmUtaW5zdGFsbCIsIm1hY2hpbmVJZCI6ImZpeHR1cmUtbWFjaGluZSIsIm1zdCI6IjAzMDAwMDAwMDEtMDAyIiwicHJvZHVjdCI6ImNvbS5oYWtncm91cC52Y2Nvc3QiLCJwdXJwb3NlIjoiUkVTRVRfQURNSU5fUEFTU1dPUkQiLCJyZXF1ZXN0SWQiOiJmaXh0dXJlLXJlcXVlc3QtMCIsInNjb3BlIjoiQ09NUEFOWV9BRE1JTiIsInN0YXJ0ZWRBdCI6MTc5NjE5NDgwMDAwMCwidmVyc2lvbiI6MX0",
+      "responseWire": "HAKRA1.eyJhY2NvdW50SWQiOiJmaXh0dXJlLWFkbWluIiwiY29tcGFueUlkIjoiMDMwMDAwMDAwMS0wMDIiLCJkYXRhYmFzZUlkIjoiZml4dHVyZS1kYiIsImV4cGlyZXNBdCI6MTc5NjE5NTcwMDAwMCwiaW5zdGFsbElkIjoiZml4dHVyZS1pbnN0YWxsIiwiaXNzdWVkQXQiOjE3OTYxOTQ4MDAwMDAsIm1hY2hpbmVJZCI6ImZpeHR1cmUtbWFjaGluZSIsIm1zdCI6IjAzMDAwMDAwMDEtMDAyIiwicHJvZHVjdCI6ImNvbS5oYWtncm91cC52Y2Nvc3QiLCJwdXJwb3NlIjoiUkVTRVRfQURNSU5fUEFTU1dPUkQiLCJyZXF1ZXN0SGFzaCI6IjAxNmI3NzQxMzE4ODIyNjAzMDQxYWZkYzk4MzBiNjYwODE1ODI2Y2M3ZjBkMTZiZjVhZGMzNDE1YzQ3ZjUxZDEiLCJyZXF1ZXN0SWQiOiJmaXh0dXJlLXJlcXVlc3QtMCIsInJlc3BvbnNlSWQiOiJmaXh0dXJlLXJlc3BvbnNlLTAiLCJzY29wZSI6IkNPTVBBTllfQURNSU4iLCJzdGFydGVkQXQiOjE3OTYxOTQ4MDAwMDAsInZlcnNpb24iOjF9.bhxVBEDfqQTTS494-eGDf87E0jW_uTPl_r5xkTiY08adZsANz-LI7dsKWsL2gNUaXe5AJFWDQv0CspUWv9NDAQ"
+    },
+    {
+      "now": 1796194800000,
+      "request": {
+        "scope": "INSTALL_ADMIN",
+        "product": "com.hakgroup.vccost",
+        "mst": null,
+        "companyId": null,
+        "databaseId": null,
+        "installId": "fixture-install",
+        "machineId": "fixture-machine",
+        "accountId": "fixture-admin",
+        "requestId": "fixture-request-1",
+        "startedAt": 1796194800000
+      },
+      "requestWire": "HAKR1.eyJhY2NvdW50SWQiOiJmaXh0dXJlLWFkbWluIiwiY29tcGFueUlkIjpudWxsLCJkYXRhYmFzZUlkIjpudWxsLCJpbnN0YWxsSWQiOiJmaXh0dXJlLWluc3RhbGwiLCJtYWNoaW5lSWQiOiJmaXh0dXJlLW1hY2hpbmUiLCJtc3QiOm51bGwsInByb2R1Y3QiOiJjb20uaGFrZ3JvdXAudmNjb3N0IiwicHVycG9zZSI6IlJFU0VUX0FETUlOX1BBU1NXT1JEIiwicmVxdWVzdElkIjoiZml4dHVyZS1yZXF1ZXN0LTEiLCJzY29wZSI6IklOU1RBTExfQURNSU4iLCJzdGFydGVkQXQiOjE3OTYxOTQ4MDAwMDAsInZlcnNpb24iOjF9",
+      "responseWire": "HAKRA1.eyJhY2NvdW50SWQiOiJmaXh0dXJlLWFkbWluIiwiY29tcGFueUlkIjpudWxsLCJkYXRhYmFzZUlkIjpudWxsLCJleHBpcmVzQXQiOjE3OTYxOTU3MDAwMDAsImluc3RhbGxJZCI6ImZpeHR1cmUtaW5zdGFsbCIsImlzc3VlZEF0IjoxNzk2MTk0ODAwMDAwLCJtYWNoaW5lSWQiOiJmaXh0dXJlLW1hY2hpbmUiLCJtc3QiOm51bGwsInByb2R1Y3QiOiJjb20uaGFrZ3JvdXAudmNjb3N0IiwicHVycG9zZSI6IlJFU0VUX0FETUlOX1BBU1NXT1JEIiwicmVxdWVzdEhhc2giOiJlYzVjZTNjMzkxYzM3NWYwZTllM2NhMTdiMGE5OWVkZGI2Nzc1ZDc1OGViZjA1MDdlOWVjZmQyZmRkZTBhZTNjIiwicmVxdWVzdElkIjoiZml4dHVyZS1yZXF1ZXN0LTEiLCJyZXNwb25zZUlkIjoiZml4dHVyZS1yZXNwb25zZS0xIiwic2NvcGUiOiJJTlNUQUxMX0FETUlOIiwic3RhcnRlZEF0IjoxNzk2MTk0ODAwMDAwLCJ2ZXJzaW9uIjoxfQ.TRf1NTxIa_cFVQnm825Yfem4V5bB6wdTPtV_lCAT6esbmKCg1Dl0VuNZMv4V4WclsdUnImmoLV98HQTYGrw-Bg"
+    }
+  ]
+}

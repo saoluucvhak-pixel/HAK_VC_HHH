@@ -17,7 +17,7 @@ function openWindow({ parent = null, title, height = 620, payload, validate = nu
       title, parent: parent && !parent.isDestroyed() ? parent : undefined, modal: !!parent,
       webPreferences: { preload: path.join(__dirname, 'company-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
-    const mine = (e) => e.sender === win.webContents;
+    const mine = (e) => !done && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame;
     const finish = (value) => {
       if (done) return; done = true;
       for (const ch of CHANNELS) ipcMain.removeHandler(ch);
@@ -28,13 +28,14 @@ function openWindow({ parent = null, title, height = 620, payload, validate = nu
     ipcMain.handle('company.pickFolder', async (e, start) => {
       if (!mine(e)) return null;
       const r = await dialog.showOpenDialog(win, { title: 'Chọn thư mục lưu dữ liệu', defaultPath: typeof start === 'string' && start ? start : undefined, properties: ['openDirectory', 'createDirectory'] });
-      return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+      return !mine(e) || r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
     });
     ipcMain.handle('company.validate', (e, dir) => (mine(e) && validate ? validate(String(dir || '')) : { ok: false, error: 'Không hợp lệ' }));
     ipcMain.handle('company.submit', async (e, data) => {
       if (!mine(e)) return { ok: false, error: 'Không hợp lệ' };
       try {
         const r = await onSubmit(data || {});
+        if (!mine(e)) return { ok: false, error: 'Phiên chọn công ty đã đóng' };
         if (r.ok) { setTimeout(() => finish(r.value), 300); return { ok: true }; }
         return { ok: false, error: r.error };
       } catch (err) { return { ok: false, error: err.message }; }
@@ -68,14 +69,18 @@ function askNewDir({ parent, company, reason, message, suggested, validate }) {
 function pickCompany({ items }) {
   return openWindow({
     title: 'VC Cost — Chọn công ty', height: 640,
-    payload: { mode: 'pick', items },
+    payload: { mode: 'pick', items: items.map(({ key, ten, mst, last, active, dirExists, accountMode, license }) => ({ key, ten, mst, last, active, dirExists, accountMode, license })) },
     onSubmit: (d) => {
       if (d.add) return { ok: true, value: { add: true } };
       if (d.renew || d.remove) {
         const it = items.find((x) => x.key === (d.renew || d.remove));
         if (!it) return { ok: false, error: 'Công ty không có trong danh sách.' };
         if (d.remove && it.active) return { ok: false, error: 'Đây là công ty đang dùng giấy phép hiện tại. Mở công ty khác trước, rồi mới xóa công ty này khỏi danh sách.' };
-        return { ok: true, value: d.renew ? { renew: it.key } : { remove: it.key } };
+        const credentials = { user: d.user, password: d.password };
+        if (it.accountMode === 'account' && (typeof d.user !== 'string' || !d.user || typeof d.password !== 'string' || !d.password)) {
+          return { ok: false, error: 'Nhập tài khoản quản trị công ty.' };
+        }
+        return { ok: true, value: { ...(d.renew ? { renew: it.key } : { remove: it.key }), credentials } };
       }
       const it = items.find((x) => x.key === d.key);
       if (!it) return { ok: false, error: 'Chọn một công ty trong danh sách.' };
@@ -86,4 +91,12 @@ function pickCompany({ items }) {
   });
 }
 
-module.exports = { askNewDir, pickCompany };
+function askProfileAdmin(company) {
+  return openWindow({
+    title: 'Xác thực quyền quản trị công ty', height: 430,
+    payload: { mode: 'auth', company: { ten: company.ten, mst: company.mst } },
+    onSubmit: ({ user, password }) => typeof user === 'string' && user && typeof password === 'string' && password
+      ? { ok: true, value: { user, password } } : { ok: false, error: 'Nhập đủ tài khoản và mật khẩu' },
+  });
+}
+module.exports = { askNewDir, pickCompany, askProfileAdmin };

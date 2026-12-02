@@ -13,6 +13,29 @@
       const defaultName = () => templateName(config?.templates.find((item) => item.id === config.defaultId));
       const S = { step: 1, open: null, info: null, mapping: {}, sheet: null, headerRow: 0, headerRows: 1, templateId: null, strict: false, fallbackUnit: '', dotId: '', noiDenId: '', prev: null, filter: null, result: null, readAfterTotal: false };
       const root = h('div', {});
+      let committing = false;
+      async function saveImport() {
+        if (committing || !S.prev || !S.open || S.step !== 3) return false;
+        const c = S.prev.counts;
+        if (!c || c.new + c.conflict === 0) return false;
+        if (!(await App.confirmBox('Xác nhận import', `Ghi ${c.new} phiếu mới và chuyển ${c.conflict} dòng xung đột sang “Cần kiểm tra”. Hệ thống sẽ sao lưu trước khi ghi.`, 'Import'))) return false;
+        committing = true;
+        const progress = makeProgressBar('Đang sao lưu và ghi phiếu vào cơ sở dữ liệu…');
+        root.prepend(progress.el);
+        try {
+          const result = await call('import.commit', { token: S.open.token });
+          if (!result) return false;
+          S.result = result;
+          S.step = 4;
+          if (result.copyWarning) App.toast(result.copyWarning, true);
+          draw();
+          return true;
+        } finally { committing = false; progress.remove(); }
+      }
+      App.companyDraft(root, () => S.open && S.step < 4 ? {
+        description: 'Lô nhập phiếu cân này chưa ghi vào cơ sở dữ liệu.',
+        save: S.step === 3 && !committing ? saveImport : null,
+      } : null);
       const steps = () => h('div', { class: 'steps' }, ['1. Chọn file', '2. Sheet & cột', '3. Xem trước', '4. Kết quả'].map((t, i) => h('div', { class: 'step ' + (S.step === i + 1 ? 'on' : S.step > i + 1 ? 'done' : '') }, t)));
       const draw = () => { App.clear(root).append(steps()); ({ 1: s1, 2: s2, 3: s3, 4: s4 })[S.step](); };
 
@@ -348,23 +371,7 @@
         h('p', { class: 'muted' }, `Hiển thị ${d.rows.length}/${d.total} dòng.`)),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => { S.step = 2; draw(); } }, '‹ Quay lại'),
           (c.error + c.conflict + c.unknownVehicle + c.unknownLocation + c.noPrice + c.multiplePrice) > 0 ? h('button', { class: 'btn ghost', 'data-act': 'issues', title: 'Excel liệt kê từng dòng cần xử lý kèm lý do và cách xử lý — sửa rồi import lại, dòng đã đúng không bị trùng', onclick: () => App.exportXlsx('import.issuesXlsx', { token: S.open.token }) }, '⬇ Tải các dòng cần xử lý (Excel)') : null,
-          h('button', { class: 'btn', 'data-act': 'commit', disabled: c.new + c.conflict === 0, onclick: async () => {
-            if (!(await App.confirmBox('Xác nhận import', `Ghi ${c.new} phiếu mới. ${c.conflict} dòng trùng khóa sẽ vào "Cần kiểm tra"${c.pendingAlready ? `, ${c.pendingAlready} dòng đã chờ kiểm tra từ lô trước (không mở thêm)` : ''}, ${c.exact + c.inFile} dòng trùng bị bỏ qua, ${c.error} dòng lỗi không được ghi. Hệ thống sẽ tự backup trước khi ghi.`, 'Import'))) return;
-            const prog = makeProgressBar('Bước 1/4: Tạo bản sao lưu an toàn trước khi ghi…');
-            root.prepend(prog.el);
-            try {
-              await new Promise((res) => setTimeout(res, 40));
-              prog.update(2, 'Bước 2/4: Kiểm tra toàn vẹn các phiếu cân…');
-              await new Promise((res) => setTimeout(res, 40));
-              prog.update(3, 'Bước 3/4: Ghi nhận dữ liệu vào CSDL (Transaction)…');
-              const r = await call('import.commit', { token: S.open.token });
-              if (!r) return;
-              prog.update(4, 'Bước 4/4: Hoàn tất import!');
-              S.result = r; S.step = 4; if (r.copyWarning) App.toast(r.copyWarning, true); draw();
-            } finally {
-              prog.remove();
-            }
-          } }, `Import ${c.new} phiếu mới`)));
+          h('button', { class: 'btn', 'data-act': 'commit', disabled: c.new + c.conflict === 0, onclick: saveImport }, `Import ${c.new} phiếu mới`)));
       }
 
       async function s4() {

@@ -43,6 +43,7 @@ jobs:
           VER="${TAG#v}"
           info=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
           concl=$(jq -r .conclusion <<<"$info"); ev=$(jq -r .event <<<"$info"); sha=$(jq -r .head_sha <<<"$info"); name=$(jq -r .name <<<"$info")
+          attempt=$(jq -er '.run_attempt | numbers' <<<"$info")
           echo "run: $name / $ev / $concl / $sha"
           [ "$name" = "Windows build" ] || { echo "Không phải run Windows build"; exit 1; }
           [ "$concl" = "success" ] || { echo "Run chưa xanh ($concl) — không phát hành"; exit 1; }
@@ -60,6 +61,7 @@ jobs:
           cp "$NOTES" "$RUNNER_TEMP/notes-src.md"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "attempt=$attempt" >> "$GITHUB_OUTPUT"
 
       - name: Tải bộ cài đã nghiệm thu
         env: { GH_TOKEN: '${{ github.token }}', RUN_ID: '${{ inputs.run_id }}' }
@@ -68,15 +70,25 @@ jobs:
           mkdir -p assets && gh run download "$RUN_ID" -n vc-cost-installers -D assets
           ls -la assets
 
-      - name: Kiểm tra SHA-256 và tên tệp khớp phiên bản
-        env: { VER: '${{ steps.run.outputs.ver }}' }
+      - name: Đối chiếu BUILD_INFO, phiên bản và SHA-256
+        env:
+          VER: ${{ steps.run.outputs.ver }}
+          SHA: ${{ steps.run.outputs.sha }}
+          ATTEMPT: ${{ steps.run.outputs.attempt }}
+          RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
           cd assets
-          cat SHA256SUMS.txt
-          sha256sum -c SHA256SUMS.txt
           [ -f "VC-Cost-$VER-Setup.exe" ] && [ -f "VC-Cost-$VER-Portable.exe" ] || { echo "Thiếu VC-Cost-$VER-Setup.exe / -Portable.exe (bộ cài không đúng phiên bản $VER)"; exit 1; }
           [ "$(ls VC-Cost-*-Setup.exe | wc -l)" = 1 ] && [ "$(ls VC-Cost-*-Portable.exe | wc -l)" = 1 ] || { echo "Có nhiều hơn một bộ cài"; exit 1; }
+          checksums=$(sha256sum -- "VC-Cost-$VER-Setup.exe" "VC-Cost-$VER-Portable.exe" | LC_ALL=C sort)
+          recorded=$(tr -d '\r' < SHA256SUMS.txt | LC_ALL=C sort)
+          [ "$checksums" = "$recorded" ] || { echo "SHA-256 của hai bộ cài không khớp"; exit 1; }
+          jq -e --arg sha "$SHA" --arg run "$RUN_ID" --arg attempt "$ATTEMPT" --arg version "$VER" --arg sums "$checksums" '
+            .sourceSha == $sha and .workflowRun == $run and .attempt == $attempt and .versions.app == $version
+            and .runner == "Windows" and .kind == "production-candidate"
+            and ((.checksums | sort) == ($sums | split("\n")))
+          ' BUILD_INFO.json >/dev/null || { echo "BUILD_INFO.json không khớp bộ cài hoặc lượt nghiệm thu"; exit 1; }
 
       - name: Tạo tag và Release
         env:
@@ -87,6 +99,6 @@ jobs:
         run: |
           set -euo pipefail
           { cat "$RUNNER_TEMP/notes-src.md"; echo; echo '## SHA-256'; echo '```'; cat assets/SHA256SUMS.txt; echo '```'; echo; echo "Commit: $SHA · build + nghiệm thu: run $RUN_ID"; } > notes.md
-          gh release create "$TAG" assets/VC-Cost-*-Setup.exe assets/VC-Cost-*-Portable.exe assets/SHA256SUMS.txt \
+          gh release create "$TAG" assets/VC-Cost-*-Setup.exe assets/VC-Cost-*-Portable.exe assets/SHA256SUMS.txt assets/BUILD_INFO.json \
             --target "$SHA" --title "VC Cost $TAG" --notes-file notes.md --latest
           gh release view "$TAG" --json tagName,targetCommitish,assets --jq '{tag: .tagName, target: .targetCommitish, files: [.assets[] | {name, size}]}'

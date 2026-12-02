@@ -9,7 +9,7 @@ const srv = await start({ port: 0 });
 const port = srv.server.address().port;
 const errors = [];
 const check = (ok, msg) => { if (!ok) errors.push(msg); };
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/401|403/.test(m.text())) errors.push('console: ' + m.text()); });

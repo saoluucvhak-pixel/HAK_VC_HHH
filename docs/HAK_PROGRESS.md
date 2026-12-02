@@ -1,69 +1,45 @@
-# HAK PROGRESS — HAK_VC_HHH (VC Cost)
+# HAK PROGRESS — HAK_VC_HHH
 
-**Mục tiêu**: Hoàn thiện HAK_VC_HHH theo **HAK Master Standard V3.3** (Group V3.3, License V1.1, Development V1.0, phụ lục VC_HHH), đối chiếu 215 tiêu chí và nghiệm thu G0–G5.
+## Nguồn và phiên bản
 
----
+- Baseline `main` `adfe936741d74f0def1fdcfb2f0f618e2c53005c`. Bộ tiêu chuẩn tại `dfe0458dd7e3ac5540c29a03162bc7689af9b2da`.
+- Nhánh `codex/v33-licensing-acceptance`, phiên bản `0.10.0`. [CI và Windows của PR #57](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/57/checks).
+- RC1 ghim SHA-256 `6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9`. SHA-256 của 32 byte khóa Ed25519 từ JWK chính thức khớp fingerprint `d30874bfa60984599b21222284e9b1a14bcd41146f947771531b99b3cf07b34a`.
+- Tải lại bộ cài production v0.10.0 và kiểm bằng `sha256sum -c SHA256SUMS.txt`. Setup `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`. Portable `06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593`. [Release v0.10.0](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.10.0).
 
-## 1. Thông tin Checkpoint & Nhánh làm việc
-- **Base branch**: `main` @ `5ac235da234a45b5e202ef5d99a40a7152d9355d` (Production `v0.10.0`).
-- **Tài liệu nguồn**: `handoff/vchhh-v33-acceptance-20261201` @ `ce86f8c0838287e4f5518116ddc134b5a27f55cb`.
-- **Work branch**: `feat/v33-implementation-and-acceptance`.
-- **Quyền hạn**: Được phép triển khai trên nhánh riêng, chạy kiểm thử/build cục bộ và cập nhật hồ sơ lên GitHub; **KHÔNG** tự ý merge vào `main`, tag, hoặc phát hành release khi chưa đủ điều kiện và phê duyệt.
+## Thay đổi kiểm chứng được
 
----
+- Main kiểm đúng cửa sổ và frame, kiểm lại phiên/ngữ cảnh sau hộp thoại mở tệp. Hủy hoặc tạo yêu cầu mới vô hiệu kết quả hộp thoại cũ. File phục hồi được đọc với giới hạn kích thước.
+- Journal gia hạn đánh dấu nội dung license trước/sau trong cùng phạm vi tệp, khôi phục theo trạng thái đã ghi thực tế. Bộ test dừng tiến trình ở hai ranh giới commit, mở lại bằng tiến trình mới và kiểm từ chối phát lại.
+- Khi tác vụ chưa trả về đúng hạn, thao tác chuyển thư mục dừng và phiên đang dùng nhận tác vụ trở lại. Phiên xác thực mất hiệu lực nếu thông tin đăng nhập đã thay đổi.
+- Issuer và verifier Ed25519 QA trao đổi HAKR1/HAKRA1 cho hai scope. Grant đổi credential và consume cùng giao dịch SQLite. Production vẫn chạy luồng đã được phê duyệt trước đó.
+- Restore nghiệp vụ ở hồ sơ có MST giữ cấu hình phân quyền, tài khoản, lockout, định danh và journal Recovery từ hồ sơ đang mở. Dữ liệu được chuẩn bị và kiểm toàn vẹn trước khi thay thế.
+- CI Windows có bước chạy trực tiếp Setup đã cài và Portable cuối cùng trong hồ sơ cô lập, kiểm yêu cầu license, chặn `--qa-check` và không ghi database từ đường thử.
 
-## 2. Kết quả Baseline (tại `5ac235da`)
-| Hạng mục | Lệnh | Kết quả | Ghi chú |
+## Gate nghiệm thu
+
+| Gate | Phạm vi | Trạng thái | Bằng chứng |
 |---|---|---|---|
-| Unit / Integration (`npm test`) | `node --test tests/*.test.js` | 320 PASS / 2 FAIL | 2 fail do timing (`soon + 3s`) và `license-gate.test.js` đọc nhầm `%LOCALAPPDATA%` thật trên máy dev (đã sửa cô lập) |
-| CapPhep HTML (`test:capphep`) | `node tests/capphep-html.mjs` | PASS (6/6) | Chạy với Edge Chromium |
-| UI E2E (`test:ui`) | `npm run test:ui` | PASS (6/6 scripts) | `ui-smoke`, `excel-import-templates-ui`, `activation-ui`, `recovery-ui`, `company-ui`, `company-window-ui` |
+| G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận | **PARTIAL** | Đã ghim chuẩn, RC1 và SHA nguồn, có 48 dòng LC riêng. Ma trận TC/VCHHH/RC vẫn còn các điểm cần đối chiếu bằng chứng. |
+| G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Đã có fault injection journal và Recovery QA. Chưa nghiệm thu Install Admin và đầy đủ các pha registry/clock. |
+| G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | Kết quả fixture V.47 đạt. Thiếu E2E Recovery chính thức và luồng production được cấp giấy phép thật. |
+| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PARTIAL** | Đã kiểm SHA-256 bản gốc. Cần đối chiếu kiểm thử Windows, nâng cấp có giấy phép thật và bằng chứng KCS. |
+| G4 | CI đúng SHA và tất cả tiêu chí bắt buộc | **BLOCKED** | CI riêng không giải quyết được các điều kiện Recovery, nâng cấp production và KCS còn mở. |
+| G5 | Gộp, tag, ký và phát hành | **BLOCKED** | Chờ đủ bằng chứng và quyền riêng cho từng thao tác production. |
 
----
+## Phụ thuộc còn mở
 
-## 3. Các nâng cấp P0 đã triển khai theo V3.3
-1. **Canonical MST & Registry v2 (`src/licensing/binding.js`, `registry.js`, `electron/license-gate.js`, `electron/main.js`)**:
-   - Chuẩn hóa `normalizeMst` hỗ trợ 13 số liền → `10-3`, giữ số `0` đầu; bỏ `mstCore` gộp chi nhánh, tách biệt hoàn toàn trụ sở và chi nhánh.
-   - Nâng cấp `CompanyRegistry` lên `v: 2` với `databaseId` (UUID v4), `tombstone` (`REMOVED`), ghi atomic + `LKG`, migration `v1 → v2` (sao lưu `.v1.bak`), fail-closed khi sổ hỏng (`RECOVERY_REQUIRED`).
-   - Preflight chỉ đọc (`readDataIdentity`) phân biệt `MISSING` vs `CORRUPT` trước khi mở/migrate DB.
-2. **Bảo mật Xác thực & Main IPC (`AuthService.js`, `runtime.js`, `electron/main.js`)**:
-   - **Durable Lockout**: lưu bộ đếm sai mật khẩu bền vững trong `settings.auth_lockout`, fail-closed nếu hỏng.
-   - **Chặn Bypass Production**: vô hiệu hóa `VCCOST_RESET_AUTH=1` khi `allowEnvAuthReset === false` (mặc định tắt trong bản Electron production `policy.qa === false`).
-   - **IPC Main Guard**: thêm `isMainSender` (kiểm tra `win.webContents` & `mainFrame`) cho tất cả kênh `ipcMain.handle`.
-   - **Task Drain**: thêm `rt.activeTasks` và `rt.drain()` trước khi chuyển thư mục / đóng phiên.
-3. **Đồng hồ chung & Journal gia hạn (`src/licensing/guard.js`)**:
-   - Chuyển high-water clock sang tệp dùng chung toàn app `clock.dat` (DPAPI encrypted), fail-closed (`CLOCK`) nếu bị xóa hoặc hỏng sau khi kích hoạt (`clockBound`).
-   - Thêm `renewal-journal.json` bảo vệ giao dịch ghi license mới.
-4. **Backup/Restore & Mẫu nhập Excel (`BackupService.js`, `system.js`)**:
-   - Kiểm tra `company_binding.mst` (chặn restore khác MST) và `database_id` (yêu cầu `ConfirmRequired` khi khác DB cùng MST).
-   - Xác minh `import-templates.js` & `importTemplate.js` đạt chuẩn VCHHH-03..VCHHH-11 (không lưu file Excel mẫu).
-5. **Kiểm thử tương thích License Center V2.0 RC1**:
-   - Đã tạo `tests/rc1-compatibility.test.mjs` kiểm thử E2E bằng khóa giả lập với `HAK_LICENSE_CENTER_V2.0_RC1.html` → **PASS**.
-   - Đã tạo `tests/v33-p0-security.test.js` kiểm chứng 5 nhóm P0 V3.3 → **PASS (5/5)**.
+| Tiêu chí | Trạng thái và bằng chứng | Điều kiện cần |
+|---|---|---|
+| HAKR1, LC-18..24, LC-43..45 | Issuer/verifier QA dùng chữ ký Ed25519 riêng, kiểm hai scope và commit/consume thực tế. Fixture vector công khai có trong repo. | Liên thông với License Center chính thức, wire/trust policy và cutover O04. |
+| Install Admin, LC-19/44 | SID riêng, đăng ký chủ sở hữu, CredUI, cấp quyền giới hạn cho mỗi thao tác, nhật ký và phục hồi bằng tệp riêng. | Nghiệm thu tương tác với tài khoản Windows thật trên máy được phép và phương thức đăng nhập thực dùng, đặc biệt môi trường chỉ dùng Hello hoặc smart card. |
+| TC-08/14/58, LC-16/46, VCHHH-35 | Hash hai artifact gốc đạt. Fault injection xác nhận trạng thái giấy phép cũ/mới khi tiến trình dừng trước/sau lần ghi. Chưa chứng minh mọi pha ghi clock, registry hoặc nâng cấp ứng dụng với license production. | Cấp license thật cho request đúng máy bởi người có thẩm quyền, chạy hai đường nâng cấp và giữ bằng chứng trước/sau cho từng hồ sơ. |
+| Backup/restore (LC-P11) | Đã tích hợp Manifest V2, SHA-256, kiểm Product/MST/ID, staging/journal và kiểm gián đoạn giữa tiến trình thật. | Nghiệm thu trên hệ thống tệp/máy đích và các tình huống lỗi ổ đĩa. |
+| LC-P05 | Đồng hồ giả lập kiểm đủ mốc 30/15/7/3/1 theo ngày Việt Nam, theo MST đầy đủ, không lặp trong ngày và dừng khi hết hạn. | Kiểm tay banner khi app chạy qua thời điểm hết hạn. |
+| G4/G5 | Chưa có kết quả KCS độc lập. Phiên bản ứng viên vẫn 0.10.0. | KCS kiểm đúng hash/SHA, quyết định phiên bản dự kiến 0.11.0 và quyền gộp, ký, tạo tag, phát hành khi đủ điều kiện. |
 
----
+## UX-01 và AUTO-ENV
 
-## 4. Kết quả Kiểm thử & Đóng gói Candidate trên máy Windows (đã xác minh thực tế)
-- **`npm test` (`node --test tests/*.test.js` với `node:sqlite` và `VCCOST_DRIVER=better-sqlite3`)**: **PASS 100%** (327/327 trên `30c17b7` + bổ sung `tests/v33-e2e-real.test.js` 2/2 PASS cho luồng A→B→C→A và Mẫu nhập Excel config-only/dedup/rollback).
-- **`npm run validate` (`sample-v47.xlsx`)**: **KHỚP 100%** mọi chỉ tiêu kế toán (`5.512.904.418,24 đ`).
-- **`npm run test:capphep`** (Edge Chromium): **PASS 6/6**.
-- **`npm run test:rc1`** (`tests/rc1-compatibility.test.mjs`, Edge Chromium): **RC1 COMPATIBILITY E2E OK** (kích hoạt, gia hạn, sổ phát hành, từ chối sai khóa/máy/product/MST/hết hạn, HAKR1 `BLOCKED`).
-- **`npm run test:ui`** (Edge Chromium): **PASS 6/6 scripts** (`ui-smoke`, `excel-import-templates-ui`, `activation-ui`, `recovery-ui`, `company-ui`, `company-window-ui`).
-- **`scripts/qa-licensing.js` trên bản đóng gói thật `VC Cost.exe`** (bản QA tạm có `policy.qa.json`, đã xóa ngay sau kiểm thử): **ĐẠT: 12 nhóm ca, 0 lỗi** (kích hoạt, từ chối sai app/máy/yêu cầu cũ/hết hạn/tamper, cấp lại cùng/khác MST, phục hồi mật khẩu, cài mới, đa công ty A↔B, xóa khỏi sổ không xóa dữ liệu).
-- **Đóng gói bộ cài Candidate Production (`npm run dist:win`, không có `policy.qa.json`)**:
-  - `VC-Cost-0.10.0-Setup.exe` (`127,793,177` bytes) — SHA-256: `10cfe54455f43e0fe480672fe310e99b8e10cb8b475c42a9696db4c4e9f512b1`.
-  - `VC-Cost-0.10.0-Portable.exe` (`115,612,235` bytes) — SHA-256: `67682a0e1b7830937040ec2da3df001f3122fe42c1915495c7c0ddd15bd1eea0`.
-  - `win-unpacked\VC Cost.exe` (`250,093,056` bytes) — SHA-256: `eccbec019fd9a2a2f11eb9fbf0c6023bfe882434b77fb4bccbe5a03acc252955`.
-  - Kiểm tra tách QA/Production: `ASAR QA files = 0`, `VC Cost.exe --qa-check` trả `exit 2`.
-- **Nghiệm thu nâng cấp thực tế từ `v0.10.0` chính thức (trong sandbox cô lập)**:
-  - Tải `VC-Cost-0.10.0-Setup.exe` (`8c0080...`) & `VC-Cost-0.10.0-Portable.exe` (`06dabb...`) từ Release `v0.10.0`, xác minh `SHA256SUMS.txt` khớp 100%.
-  - Cài `v0.10.0` Setup (`/S /D=<sandbox>`), seed dữ liệu (`UPG-001`, `Mau Upgrade`, `admin_upg`, `vccost-companies.json` v1) → nâng cấp đè bằng candidate `VC-Cost-0.10.0-Setup.exe /S` → SHA-256 `VC Cost.exe` khớp `eccbec01...`, giữ nguyên auth (`authEnforced=True`), phiếu cân, mẫu Excel, migration `v1 → v2` (`vccost-companies.json.v1.bak` + `databaseId`).
-  - Smoke check candidate `VC-Cost-0.10.0-Portable.exe` (`ok=True`, `driver=better-sqlite3`) và `Uninstall VC Cost.exe /S` (gỡ sạch app, giữ nguyên `app.db`).
+Nguồn chuẩn nhánh `handoff/v33-consolidated-20261202` tại `23d3366688d2cb9041cf10a4a5effbd773a454e5`. Kiểm thử UI chạy Chromium do Playwright trong lockfile quản lý. Runner Windows cài Electron và Chromium theo dự án, chạy UI native với issuer QA, rồi đóng gói lại bằng khóa công khai production. Artifact ứng viên có `BUILD_INFO.json` kèm SHA, phiên bản công cụ và checksum.
 
-## 5. Trạng thái Cổng Nghiệm thu & Blockers
-- **G0 / G1 / G2 / G3 / G4**: **PASS** — Đầy đủ bằng chứng E2E thật, `better-sqlite3` (`329/329 PASS`), UI (`6/6`), RC1, `qa-licensing.js` (`12 nhóm ca, 0 lỗi`), nâng cấp thực tế từ `v0.10.0`, và full GitHub Actions CI trên HEAD `8e8f3934f1677c62a477e9bc5c39079a9a10ef3e`:
-  - `CI` Run `46776009818` (`completed/success`)
-  - `Windows build` PR Run `46776009750` (`completed/success`)
-  - `Windows build` (`installers=true`) Run `46778193024` / Job `143109098236` (`completed/success`, 0 skip, artifacts: `vc-cost-installers`, `acceptance-results`, `excel-template-screenshot`, `smoke-result`).
-- **G5**: **SẴN SÀNG GỘP PR #56** theo phê duyệt của người dùng sau khi CI xanh trên commit cuối; HAKR1 Recovery Production giữ `BLOCKED` (chưa có đặc tả chính thức); Install Admin độc lập giữ `DEFERRED`.
-- **Gate G5 (Merge/Tag/Release)**: Thuộc thẩm quyền chủ repo, không tự thực hiện.
+Launcher luôn yêu cầu chọn hồ sơ, kể cả khi chỉ có một công ty. Chọn hồ sơ đã đăng ký không yêu cầu Install Admin. Setup update kiểm license, MST và databaseId đã ghim. Tài khoản quản trị công ty xác thực lại để gia hạn và restore trên hồ sơ đang mở; chế độ single dùng Install Admin cho thao tác này. Màn đổi công ty chờ tác vụ nền, đóng cơ sở dữ liệu, thu hồi phiên và mở lại Launcher. Hai luồng nhập và sửa mẫu Excel có xử lý bản nháp khi đổi.

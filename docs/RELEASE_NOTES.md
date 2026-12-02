@@ -1,5 +1,17 @@
 # VC Cost 0.10.0 — schema SQLite 10 (không đổi)
 
+## Ứng viên nghiệm thu V3.3 (phiên bản nguồn 0.10.0)
+
+- Bản sao lưu có tệp đi kèm `.db.manifest.json`. Khi chuyển máy, giữ cả hai tệp cùng tên gốc.
+- Install Admin xác thực lại qua Windows CredUI trước khi thay đổi hồ sơ. Lần đầu, đăng ký SID của tài khoản sở hữu thư mục bản cài và lưu tệp phục hồi riêng.
+- Cảnh báo hết hạn theo ngày Việt Nam ở các mốc 30, 15, 7, 3 và 1 ngày cho từng hồ sơ. Recovery HAKR1/HAKRA1 dùng khóa thử trong QA.
+
+- Kiểm tra lại ngữ cảnh yêu cầu sau khi chọn tệp kích hoạt hoặc phục hồi.
+- Journal kiểm tra trạng thái ghi gia hạn khi mở lại app sau sự cố và chặn phát lại phản hồi.
+- Khôi phục dữ liệu nghiệp vụ ở hồ sơ có MST giữ tài khoản, khóa đăng nhập và định danh của hồ sơ đang dùng.
+- Giấy phép HAK V4 giữ giao thức và trust policy hiện hành. HAKR1 production cùng bản nâng cấp có giấy phép thật đang chờ nghiệm thu.
+- Kết quả từng gate và bằng chứng ứng viên nằm trong [HAK_PROGRESS.md](HAK_PROGRESS.md).
+
 - **Nhiều công ty trên một máy**: mỗi công ty (theo mã số thuế) có thư mục dữ liệu riêng và giấy phép HAK riêng. Đường dẫn dữ liệu được ghi nhớ khi kích hoạt giấy phép; giấy phép từng công ty được giữ riêng nên đổi công ty không cần HAK cấp lại.
 - **Mở app chọn công ty**: máy có từ 2 công ty thì hiện màn chọn (hạn giấy phép, thư mục dữ liệu). Trên từng dòng có **Cấp lại giấy phép…** (chỉ nhận giấy phép đúng công ty đó) và **Xóa khỏi danh sách** (không xóa dữ liệu).
 - **Giấy phép khác công ty của dữ liệu hiện có** (hoặc **Cài mới**): màn **Tạo dữ liệu mới** theo đúng thông tin giấy phép, chọn thư mục lưu và tích xác nhận đúng công ty. Dữ liệu cũ không bị đổi tên hay xóa.

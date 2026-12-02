@@ -21,8 +21,8 @@ const protector = {
 };
 
 async function run() {
-  const execPath = process.env.CHROMIUM_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-  const browser = await chromium.launch({ executablePath: execPath, args: ['--no-sandbox'] });
+  const execPath = process.env.CHROMIUM_PATH;
+  const browser = await chromium.launch({ executablePath: execPath, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-rc1-'));
   try {
     const ctx = await browser.newContext({ acceptDownloads: true });
