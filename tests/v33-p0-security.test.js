@@ -219,6 +219,8 @@ test('V3.3 drain trả lỗi đúng hạn nếu tác vụ không hoàn thành', 
     await rt.ready;
     rt.activeTasks.add(hung);
     await assert.rejects(rt.drain(10), /tác vụ/i);
+    assert.equal(rt.draining, false);
+    assert.equal((await rt.dispatch('app.info', {})).ok, true);
   } finally {
     rt.activeTasks.delete(hung);
     rt.close();

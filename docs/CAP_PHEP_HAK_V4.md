@@ -20,6 +20,8 @@ Lần đầu dùng giấy phép trên một bộ dữ liệu, MST của công ty
 
 MST là trường **bắt buộc** của giấy phép (10 hoặc 13 số, tự bỏ khoảng trắng/dấu chấm). Hạn chế đã biết: khôi phục bản sao lưu của công ty khác vào app đang mở chưa bị chặn tự động (lần mở kế tiếp mới bị phát hiện).
 
+Khi chuyển giấy phép sang máy mới, máy cũ đang offline có thể tiếp tục dùng giấy phép cũ đến hạn. Việc cấp lại không thu hồi ngay giấy phép trên máy cũ.
+
 ## Nhiều công ty trên một máy (sổ công ty)
 - Mỗi công ty (10 số đầu của MST) có **một thư mục dữ liệu riêng** và **một bản giấy phép riêng**. Khi kích hoạt xong, đường dẫn dữ liệu được ghi vào `vccost-companies.json` (cạnh `vccost-location.json`: `%APPDATA%\VCCost` hoặc thư mục Portable) và bản giấy phép vào `%LOCALAPPDATA%\HAK\VCCost\licenses\<MST>.haklic` (DPAPI).
 - **Mở app**: máy có từ 2 công ty → màn “Chọn công ty” (chọn sẵn công ty mở gần nhất). Chọn công ty khác thì dùng giấy phép đã lưu của công ty đó (kiểm tra lại chữ ký, máy, hạn) — không cần HAK cấp lại; giấy phép hết hạn thì công ty đó không mở được cho tới khi cấp lại (“Thêm công ty / cấp lại giấy phép…”). Thư mục dữ liệu không còn (USB…) thì không tạo dữ liệu trắng.

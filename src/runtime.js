@@ -38,6 +38,9 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
           timer = setTimeout(() => reject(new Error('Còn tác vụ nền đang chạy, không thể đóng phiên ngay')), timeoutMs);
         }),
       ]);
+    } catch (error) {
+      rt.draining = false;
+      throw error;
     } finally {
       clearTimeout(timer);
     }

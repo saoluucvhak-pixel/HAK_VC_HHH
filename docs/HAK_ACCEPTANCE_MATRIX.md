@@ -72,13 +72,13 @@ Quy ước trạng thái:
 | TC-41 | License optional rỗng/required thiếu | **PASS** | `tests/capphep-html.mjs` (NhaMay optional; TenCty/DiaChi/MST/SDT required) |
 | TC-42 | Downgrade schema không hỗ trợ → Chặn ghi | **PASS** | `tests/migration.test.js` |
 | TC-43 | Worker timeout khi switch → Không ép thoát | **IMPLEMENTED** | `rt.drain(timeoutMs)` ném lỗi nếu còn tác vụ, không ép thoát khi lỗi đóng DB |
-| TC-44 | Quản trị bản cài không có admin hồ sơ | **DEFERRED** | Install Admin độc lập chưa được phê duyệt phương thức xác thực |
+| TC-44 | Quản trị bản cài không có admin hồ sơ | **BLOCKED** | Install Admin độc lập chưa được phê duyệt phương thức xác thực |
 | TC-45 | Khác MST đối tác trên phiếu cân → Nhập hợp lệ | **PASS** | `checkBinding` chỉ kiểm tra MST chủ sở hữu DB |
 | TC-46 | Backup auth/clock/license từ gói nghiệp vụ → Không ghi đè clock | **PASS** | `clock.dat` nằm ngoài DB tại `licenseDir` |
 | TC-47 | License hết hạn giữa phiên → Dừng ghi mới | **PASS** | `electron/main.js` kiểm tra `gate.stillValid()` trước mỗi `rt.dispatch` |
 | TC-48 | Fault injection registry commit, audit fail → Không mất dữ liệu | **IMPLEMENTED** | Ghi atomic `.tmp` + `LKG` + `v1.bak` |
 | TC-49 | Quên mật khẩu admin hồ sơ, recovery CapPhep hợp lệ | **PASS** | `tests/recovery.test.js`, `tests/recovery-ui.mjs` |
-| TC-50 | Quên mật khẩu quản trị bản cài | **DEFERRED** | Phụ thuộc Install Admin độc lập & HAKR1 |
+| TC-50 | Quên mật khẩu quản trị bản cài | **BLOCKED** | Phụ thuộc Install Admin độc lập & HAKR1 |
 | TC-51 | Recovery sai product/install/request/tài khoản/phạm vi | **PASS** | `tests/recovery.test.js` |
 | TC-52 | Recovery hết hạn, giả mạo hoặc phát lại → Dùng 1 lần | **PASS** | `tests/recovery.test.js` |
 | TC-53 | Hủy hoặc crash khi đặt mật khẩu mới → Nhất quán | **PASS** | `RecoveryFlow._clear()`, `db.tx()` |
@@ -95,7 +95,7 @@ Quy ước trạng thái:
 | TC-64 | Installer chạy đồng thời với app | **IMPLEMENTED** | `installer/installer.nsh` kiểm tra app đang chạy |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | `tests/license-gate-company.test.js`, `tests/company-window-ui.mjs` |
 | TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **NOT_RUN** | Thực hiện ở G3 |
-| TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **DEFERRED** | Phụ thuộc Install Admin độc lập |
+| TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **BLOCKED** | Phụ thuộc Install Admin độc lập |
 | TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | **PASS** | `RegistryCorruptError` fail-closed + `safePath` |
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **NOT_RUN** | Thực hiện ở G4 |
 | TC-70 | Build QA và production phân tách | **PARTIAL** | Có test policy và bước Windows trực tiếp; xem bằng chứng run đúng SHA. |

@@ -363,8 +363,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('dialog.pickFolder', async (e) => { if (!isMainSender(e)) return null; const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], title: 'Chọn thư mục' }); return r.canceled ? null : r.filePaths[0]; });
   ipcMain.handle('storage.change', async (e, { target, mode }) => {
     if (!isMainSender(e)) return { ok: false, error: 'Không hợp lệ' };
+    if (rt.closed || rt.draining) return { ok: false, error: 'Ứng dụng đang đóng hoặc đang đổi thư mục lưu trữ' };
     if (rt.app.auth.setupRequired()) return { ok: false, error: 'Hãy chọn chế độ sử dụng VC Cost trước' };
-    { const u = rt.session.get(); if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới đổi được thư mục lưu trữ' }; }
+    const canChangeStorage = () => !rt.app.auth.enabled() || rt.session.get()?.vai_tro === 'ADMIN';
+    if (!canChangeStorage()) return { ok: false, error: 'Chỉ quản trị mới đổi được thư mục lưu trữ' };
     if (w.source === 'ENV') return { ok: false, error: 'Thư mục đang bị cố định bởi biến môi trường VCCOST_DATA_DIR' };
     const target_ = target === null ? w.defaultDir : target;
     const m = target === null ? 'USE' : mode;
@@ -372,11 +374,19 @@ app.whenReady().then(async () => {
     if (!v.ok) return v;
     let closed = false;
     try {
-      if (rt.drain) await rt.drain();
+      const currentApp = rt.app;
+      await rt.drain();
+      if (!isMainSender(e) || rt.app !== currentApp || rt.closed || !gate.stillValid() || !canChangeStorage()) {
+        throw new Error('Phiên làm việc hoặc giấy phép đã thay đổi. Hãy thử lại.');
+      }
       if (m === 'COPY') { rt.backup.backupNow('MANUAL', 'Trước khi đổi thư mục lưu trữ'); rt.close(); closed = true; loc.copyData(w.dir, target_); }
       if (w.source === 'COMPANY') { const c = gate.company(); registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir: path.resolve(target_) }); }   // thư mục của RIÊNG công ty này
       else loc.writeCustom(w.bootstrapDir, target === null ? null : path.resolve(target_));
-    } catch (err) { if (closed) setTimeout(relaunch, 800); /* DB đã đóng → mở lại app, vẫn dùng thư mục cũ */ return { ok: false, error: err.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') }; }
+    } catch (err) {
+      if (closed) setTimeout(relaunch, 800);  // DB đã đóng: mở lại app với thư mục hiện hành
+      else rt.draining = false;
+      return { ok: false, error: err.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') };
+    }
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
   });
