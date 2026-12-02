@@ -6,10 +6,10 @@ const { execFile } = require('node:child_process');
 const { InstallAdmin } = require('../src/licensing/install-admin');
 
 function createInstallAdmin(dir, dialog) {
-  fs.mkdirSync(dir, { recursive: true });
   return new InstallAdmin(dir, {
     async verifyWindows() {
       if (process.platform !== 'win32') throw new Error('Máy này không hỗ trợ xác thực Windows cho Install Admin');
+      fs.mkdirSync(dir, { recursive: true });
       const cmd = fs.readFileSync(path.join(__dirname, 'install-admin-windows.ps1'), 'utf8');
       const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
       try {
