@@ -26,7 +26,8 @@ async function waitView(file, selector) {
     if (page && await page.locator(selector).count()) return page;
     await new Promise(resolve => setTimeout(resolve, 125));
   }
-  throw new Error('Không mở được ' + file + ' tại ' + selector);
+  const open = await Promise.all(session.windows().map(async page => ({ page: path.basename(page.url()), status: await page.locator('#status').textContent({timeout: 1000}).catch(() => '') })));
+  throw new Error('Không mở được ' + file + ' tại ' + selector + ': ' + JSON.stringify(open));
 }
 
 async function activation(mst, dirty = false) {
@@ -93,7 +94,20 @@ try {
   await again.locator('[data-act=login]').click();
   await again.waitForSelector('[data-nav=dashboard]');
   assert.match(await again.locator('[data-company]').textContent(), new RegExp(B));
-  console.log('E2E Electron: License issuer QA qua màn kích hoạt A/B/C, Launcher và chế độ single/account');
+  await session.close();
+  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  const c = await openCompany(C);
+  await c.locator('[data-act=skip-account-setup]').click();
+  await c.waitForSelector('[data-nav=dashboard]');
+  assert.match(await c.locator('[data-company]').textContent(), new RegExp(C));
+  await session.close();
+
+  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  const back = await openCompany(A);
+  await back.waitForSelector('[data-nav=dashboard]');
+  assert.match(await back.locator('[data-company]').textContent(), new RegExp(A));
+  assert.equal(await back.locator('[data-login]').count(), 0);
+  console.log('E2E Electron: tạo A/B/C với issuer QA, mở A → B → C → A và kiểm single/account');
 } finally {
   await session?.close().catch(() => {});
   fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });

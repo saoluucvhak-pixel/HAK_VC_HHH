@@ -53,6 +53,13 @@ try {
 
   const sample = await fixture([0, 1, 2, 3, 4, 5, 6], 'tấn', true);
   const moved = await fixture([6, 5, 4, 3, 2, 1, 0]);
+  await page.addInitScript(() => {
+    window.__switches = 0;
+    window.vcApi = {
+      invoke: async (name, args) => (await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(args || {}) })).json(),
+      companyChange: async () => { window.__switches++; return { ok: true }; },
+    };
+  });
   await page.goto(`http://127.0.0.1:${server.server.address().port}/`);
   await page.locator('[data-nav=settings]').click();
   const card = page.locator('[data-excel-templates]');
@@ -86,6 +93,12 @@ try {
   await trial.getByText('00007', { exact: true }).waitFor();
   assert.match(await trial.innerText(), /2 phiếu · 27\.500 kg/);
   assert.match(await trial.innerText(), /Chênh lệch .*500 kg/);
+  await page.locator('[data-act=change-company]').click();
+  await page.getByRole('heading', { name: 'Dữ liệu chưa lưu' }).waitFor();
+  assert.equal(await page.locator('.modal').getByRole('button', { name: 'Lưu', exact: true }).count(), 1);
+  await page.locator('.modal').getByRole('button', { name: 'Hủy', exact: true }).click();
+  assert.equal(await page.evaluate(() => window.__switches), 0);
+
   await editor.getByRole('button', { name: 'Lưu mẫu' }).click();
   await card.getByRole('button', { name: 'Đặt mặc định' }).click();
   await card.locator('[data-template-default]').getByText('Phiếu cân nhà cung cấp A').waitFor();

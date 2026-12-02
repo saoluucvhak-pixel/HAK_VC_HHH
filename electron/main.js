@@ -326,7 +326,7 @@ app.whenReady().then(async () => {
     catch (error) { dialog.showErrorBox('VC Cost — Cần khôi phục sổ công ty', error.message); return app.exit(1); }
     if (!checked.ok && !hasProfiles && !(await gate.ensure())) return app.exit(0);
   }
-  { const note = gate.hardwareNote(); if (note && !process.env.VCCOST_SMOKE) dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost — không đọc được serial phần cứng', message: 'Không đọc được số serial phần cứng nhiều lần liên tiếp', detail: note, buttons: ['Đã hiểu'] }); }
+  const hardwareNotice = gate.hardwareNote();
   // ---- Chọn dữ liệu của công ty nào (sổ công ty). Biến môi trường VCCOST_DATA_DIR cố định thư mục → bỏ qua bước này.
   if (where().source !== 'ENV') {
     try {
@@ -552,8 +552,13 @@ app.whenReady().then(async () => {
   else {
     const { expiryWarning } = require('../src/licensing/expiry-warning');
     let previouslyValid = gate.stillValid();
+    let hardwareNoticePending = hardwareNotice;
     const notifyLicense = () => {
       if (!win || win.isDestroyed() || win.webContents.isLoading()) return;
+      if (hardwareNoticePending) {
+        win.webContents.send('license.notice', { warning: hardwareNoticePending });
+        hardwareNoticePending = null;
+      }
       const valid = gate.stillValid();
       try {
         if (valid) {

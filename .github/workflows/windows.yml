@@ -74,6 +74,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Nghiệm thu cấp phép thất bại' }
 
       - name: Nghiệm thu Launcher và kích hoạt qua giao diện Electron
+        timeout-minutes: 6
         shell: pwsh
         run: node tests/ux-launcher-electron.mjs "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
 

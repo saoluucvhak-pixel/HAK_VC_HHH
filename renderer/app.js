@@ -455,7 +455,8 @@ const App = (() => {
     ['HỆ THỐNG', [['alerts', '🔔', 'Trung tâm cảnh báo', 'alerts'], ['batches', '🕘', 'Lịch sử import'], ['audit', '📜', 'Audit log'], ['backup', '💾', 'Backup'], ['users', '👥', 'Người dùng & phân quyền'], ['settings', '⚙️', 'Cài đặt']]],
   ];
   window.vcApi?.license?.onNotice?.((notice) => {
-    if (notice.expired) toast('Giấy phép đã hết hạn. Đóng và mở lại VC Cost để gia hạn.', true);
+    if (notice.warning) toast(notice.warning, true);
+    else if (notice.expired) toast('Giấy phép đã hết hạn. Đóng và mở lại VC Cost để gia hạn.', true);
     else toast(`Giấy phép còn ${notice.daysLeft} ngày. Liên hệ HAK để gia hạn.`);
   });
   function renderNav() {
