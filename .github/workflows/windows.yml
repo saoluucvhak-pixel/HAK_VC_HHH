@@ -74,6 +74,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Nghiệm thu cấp phép thất bại' }
 
       - name: Nghiệm thu Launcher và kích hoạt qua giao diện Electron
+        id: native_launcher
+        continue-on-error: true
         timeout-minutes: 6
         shell: pwsh
         run: node tests/ux-launcher-electron.mjs "dist\win-unpacked\VC Cost.exe" "$env:RUNNER_TEMP\qa-issuer.pem"
@@ -223,3 +225,8 @@ jobs:
           name: acceptance-results
           path: ${{ runner.temp }}/smoke-*.json
           if-no-files-found: ignore
+
+      - name: Xác nhận kết quả nghiệm thu Launcher
+        if: always() && steps.native_launcher.outcome == 'failure'
+        shell: pwsh
+        run: throw 'Nghiệm thu Launcher không đạt. Các bước độc lập đã chạy để thu thập bằng chứng.'

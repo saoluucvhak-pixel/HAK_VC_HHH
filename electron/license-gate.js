@@ -43,7 +43,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
   const pendingQa = guard.file + '.pending-qa';
   const store = new LicenseStore(guard.file);
   const health = new HwHealth(path.join(path.dirname(guard.file), 'hwstate.json'));
-  const sameGuard = (file) => new lic.LicenseGuard({ file, protector: guard.protector, publicKey: policy.publicKey, identity: () => lic.readIds() });
+  const sameGuard = (file, identity = () => lic.readIds()) => new lic.LicenseGuard({ file, protector: guard.protector, publicKey: policy.publicKey, identity });
   const dbOf = (dir) => path.join(dir, 'data', 'app.db');
   const useRegistry = () => { const p = getPaths(); return !!(registry && p && p.source !== 'ENV'); };   // biến môi trường cố định thư mục → không dùng sổ công ty
 
@@ -266,11 +266,16 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
     /** Danh sách công ty trong sổ kèm tình trạng giấy phép đã lưu (còn hạn / hết hạn / chưa có). */
     companies() {
       const active = guard.company(); const activeKey = active ? canonicalMstKey(active.ma_so_thue) : null;
+      let hardware;
+      const readHardwareOnce = () => {
+        if (!hardware) hardware = lic.readIds();
+        return hardware;
+      };
       return registry.list().map((c) => {
         let license = { ok: false, reason: 'Chưa có giấy phép đã lưu cho công ty này.' };
         if (c.key === activeKey) { const s = guard.summary(); license = s ? { ok: true, daysLeft: s.daysLeft, expiresAt: s.expiresAt } : license; }
         else if (store.has(c.mst)) {
-          const g = sameGuard(store.fileOf(c.mst)); const r = g.check();
+          const g = sameGuard(store.fileOf(c.mst), readHardwareOnce); const r = g.check();
           license = r.ok ? { ok: true, daysLeft: g.summary().daysLeft, expiresAt: r.expiresAt } : { ok: false, reason: r.reason };
         }
         return { key: c.key, mst: c.mst, ten: c.ten, dir: c.dir, last: c.last, active: c.key === activeKey, dirExists: !isCompanyDirMissing(c.dir, getPaths()?.defaultDir || c.dir), accountMode: readDataIdentity(dbOf(c.dir)).accountMode || null, license };

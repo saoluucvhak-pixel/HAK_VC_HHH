@@ -14,6 +14,12 @@ delete env.VCCOST_DATA_DIR;
 delete env.VCCOST_SMOKE;
 let session;
 let sequence = 0;
+let launches = 0;
+const watchdog = setTimeout(() => {
+  console.error('Timeout toàn bộ ca Launcher; đã mở', launches, 'tiến trình');
+  if (session) session.process().kill();
+  process.exit(1);
+}, 300_000);
 const A = '0300000011';
 const B = '0300000022';
 const C = '0300000033';
@@ -30,7 +36,15 @@ async function waitView(file, selector) {
   throw new Error('Không mở được ' + file + ' tại ' + selector + ': ' + JSON.stringify(open));
 }
 
+async function launch() {
+  console.log('Launcher QA: bắt đầu tiến trình ' + (++launches));
+  const application = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  console.log('Launcher QA: đã kết nối Electron ' + launches);
+  return application;
+}
+
 async function activation(mst, dirty = false) {
+  console.log('Launcher QA: tạo ' + mst);
   const page = await waitView('activation.html', '#request');
   await page.waitForFunction(() => document.querySelector('#request').value.startsWith('HAK4.'));
   const request = await page.locator('#request').inputValue();
@@ -52,6 +66,7 @@ async function activation(mst, dirty = false) {
 }
 
 async function openCompany(mst) {
+  console.log('Launcher QA: mở ' + mst);
   const launcher = await waitView('company.html', '#open');
   await launcher.locator('input[name=company][value="' + mst + '"]').check();
   await launcher.click('#open');
@@ -59,7 +74,7 @@ async function openCompany(mst) {
 }
 
 try {
-  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  session = await launch();
   await activation(A);
   for (const mst of [B, C]) {
     const launcher = await waitView('company.html', '#open');
@@ -73,7 +88,7 @@ try {
   assert.equal(await a.locator('[data-login]').count(), 0);
   await session.close();
 
-  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  session = await launch();
   const b = await openCompany(B);
   await b.waitForSelector('[data-act=skip-account-setup]');
   await b.locator('[data-act=start-account-setup]').click();
@@ -85,7 +100,7 @@ try {
   await b.waitForSelector('[data-nav=dashboard]');
   await session.close();
 
-  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  session = await launch();
   const again = await openCompany(B);
   await again.waitForSelector('[data-login]');
   assert.equal((await again.evaluate(() => window.vcApi.invoke('app.info'))).type, 'AuthRequired');
@@ -95,20 +110,22 @@ try {
   await again.waitForSelector('[data-nav=dashboard]');
   assert.match(await again.locator('[data-company]').textContent(), new RegExp(B));
   await session.close();
-  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  session = await launch();
   const c = await openCompany(C);
   await c.locator('[data-act=skip-account-setup]').click();
   await c.waitForSelector('[data-nav=dashboard]');
   assert.match(await c.locator('[data-company]').textContent(), new RegExp(C));
   await session.close();
 
-  session = await electron.launch({ executablePath: path.resolve(exe), env, timeout: 45_000 });
+  session = await launch();
   const back = await openCompany(A);
   await back.waitForSelector('[data-nav=dashboard]');
   assert.match(await back.locator('[data-company]').textContent(), new RegExp(A));
   assert.equal(await back.locator('[data-login]').count(), 0);
   console.log('E2E Electron: tạo A/B/C với issuer QA, mở A → B → C → A và kiểm single/account');
 } finally {
-  await session?.close().catch(() => {});
-  fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+  try {
+    await session?.close().catch(() => {});
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+  } finally { clearTimeout(watchdog); }
 }
