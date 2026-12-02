@@ -179,3 +179,14 @@ Quy ước trạng thái:
 |---|---|---|---|
 | **RC-01..RC-56, RC-59..RC-60** | Giao thức `HAKR1` (purpose, scope, account binding, issuer/verifier mới) | **BLOCKED** | Theo quy chuẩn V3.3 & License V1.1: **chưa có đặc tả chính thức**, không được triển khai production. Luồng phục hồi hiện tại dùng `RecoveryFlow` legacy (HAKA4 + `.haksetup` gắn MST). |
 | **RC-57, RC-58** | Tương thích issuer/verifier và kiểm bypass production | **PARTIAL** | RC1 giữ HAKR1 ở trạng thái chờ; tests Recovery QA sử dụng adapter kiểm thử. Bước Windows kiểm cổng production trên Setup/Portable. |
+
+### Bằng chứng UX-01 và AUTO-ENV
+
+Nguồn chuẩn `23d3366688d2cb9041cf10a4a5effbd773a454e5`. Đối chiếu theo SHA của [PR #57](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/57/checks). Phần này dẫn các tiêu chí hiện hữu.
+
+| Tiêu chí hiện hữu | Phạm vi trong PR | Bằng chứng |
+|---|---|---|
+| TC-01/44/67, VCHHH-01..02 | Launcher, chọn hồ sơ single/account, tạo công ty từ giấy phép thử | `tests/ux-launcher-electron.mjs` trên Electron Windows, `tests/license-gate-company.test.js` |
+| TC-16, VCHHH-34 | Đổi công ty, bảo vệ lô nhập và mẫu Excel chưa lưu, drain và đóng phiên | `src/runtime.js`, `renderer/views/import*.js` |
+| LC-16, VCHHH-35 | Kiểm Setup giữ license/binding ở điểm vào update, lifecycle trên hai artifact đúng SHA | `scripts/accept-windows.ps1`, `scripts/accept-production-upgrade.ps1`, `BUILD_INFO.json` |
+| TC-11/35/57 | Step-up theo mode khi restore, giữ kiểm tra nguồn và định danh | `electron/main.js`, `tests/release-gates.test.js` |

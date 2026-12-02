@@ -232,11 +232,20 @@ async function chooseCompany(gate, { pickCompany, askNewDir, interactive, instal
     const pick = await pickCompany({ items });
     if (!pick) return false;
     if (pick.add) { await gate.addCompany(); continue; }
-    if (pick.renew) { await gate.renewCompany(pick.renew); continue; }
+    if (pick.renew) {
+      try {
+        const entry = registry.get(pick.renew);
+        const proof = require('./profile-authorization').verifyProfile(entry, pick.credentials);
+        const current = () => registry.get(pick.renew)?.dir === entry.dir && proof.current();
+        await gate.renewCompany(pick.renew, { ...proof, current });
+      } catch (error) { dialog.showErrorBox('VC Cost', error.message); }
+      continue;
+    }
     if (pick.remove) {
       try {
         const original = registry.get(pick.remove);
-        const context = () => !!original && registry.get(pick.remove)?.dir === original.dir;
+        const proof = require('./profile-authorization').verifyProfile(original, pick.credentials);
+        const context = () => registry.get(pick.remove)?.dir === original.dir && proof.current();
         const commit = await installAdmin.stepUp('REMOVE_PROFILE', pick.remove, context);
         const r = gate.forget(pick.remove, commit);
         if (!r.ok) throw new Error(r.error);
@@ -289,7 +298,7 @@ app.whenReady().then(async () => {
     await installAdmin.recover(JSON.parse(fs.readFileSync(file, 'utf8')), context);
     return true;
   };
-  const { askNewDir, pickCompany } = require('./company-window');
+  const { askNewDir, pickCompany, askProfileAdmin } = require('./company-window');
   const gate = require('./license-gate').create(app, {
     getDataDbFile: () => path.join(where().dir, 'data', 'app.db'),
     registry, askNewDir, installAdmin,
@@ -342,8 +351,14 @@ app.whenReady().then(async () => {
     try {
       const c = gate.company();
       const mst = canonicalMstKey(c?.ma_so_thue);
-      const context = () => !!mst && canonicalMstKey(gate.company()?.ma_so_thue) === mst
-        && canonicalMstKey(readDataIdentity(path.join(pick[0], 'data', 'app.db')).binding?.mst) === mst;
+      const previous = registry.get(mst);
+      const data = readDataIdentity(path.join(pick[0], 'data', 'app.db'));
+      if (!previous || !data.accountMode || canonicalMstKey(data.binding?.mst) !== mst) throw new Error('Không xác minh được hồ sơ đã đăng ký');
+      const credentials = data.accountMode === 'account' ? await askProfileAdmin(previous) : null;
+      if (data.accountMode === 'account' && !credentials) return app.exit(0);
+      const proof = require('./profile-authorization').verifyProfile({ ...previous, dir: pick[0] }, credentials);
+      const context = () => canonicalMstKey(gate.company()?.ma_so_thue) === mst
+        && registry.get(mst)?.dir === previous.dir && proof.current();
       const commit = await installAdmin.stepUp('REATTACH_PROFILE', mst, context);
       commit('REATTACH_PROFILE', mst);
       registry.upsert({ mst, ten: c.ten, dir: pick[0] });
@@ -507,6 +522,7 @@ app.whenReady().then(async () => {
     if (!isMainSender(e) || rt.closed || rt.draining || w.source === 'ENV') return { ok: false, error: 'Chưa thể đổi công ty' };
     try {
       await rt.drain();
+      rt.app.audit.log('PROFILE_SWITCH', 'company', null, null, { destination: 'launcher' });
       rt.session.set(null);
       rt.close();
       setTimeout(relaunch, 0);

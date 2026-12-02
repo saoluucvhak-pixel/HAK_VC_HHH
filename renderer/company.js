@@ -14,14 +14,48 @@
   const btn = (text, onclick, cls = 'btn', extra = {}) => el('button', { type: 'button', class: cls, onclick, ...extra }, text);
   const licenseText = (l) => (l.ok ? `Giấy phép còn ${l.daysLeft} ngày` : (l.reason || 'Giấy phép không dùng được'));
 
-  if (info.mode === 'pick') {
+  if (info.mode === 'auth') {
+    const user = el('input', { autocomplete: 'username', maxlength: 32, required: true });
+    const password = el('input', { type: 'password', autocomplete: 'current-password', maxlength: 128, required: true });
+    const form = el('form', { onsubmit: async e => {
+      e.preventDefault();
+      const response = await api.submit({ user: user.value, password: password.value });
+      password.value = '';
+      if (!response.ok) status.textContent = response.error;
+    } }, el('label', {}, 'Tên đăng nhập quản trị', user), el('label', {}, 'Mật khẩu', password),
+      el('div', { class: 'foot' }, btn('Hủy', () => api.cancel(), 'btn ghost'), el('button', { class: 'btn', type: 'submit' }, 'Xác thực')));
+    root.append(el('h1', {}, 'Xác thực quản trị công ty'), el('p', {}, info.company.ten + ' · MST ' + info.company.mst), form, status);
+    user.focus();
+  } else if (info.mode === 'pick') {
     document.title = 'VC Cost — Chọn công ty';
     let chosen = (info.items.find((i) => i.active && i.license.ok && i.dirExists) || info.items.find((i) => i.last && i.license.ok && i.dirExists) || info.items.find((i) => i.license.ok && i.dirExists) || {}).key || null;
+    const submitAction = async (it, action) => {
+      const args = { [action]: it.key };
+      if (it.accountMode === 'account') {
+        const name = el('input', { autocomplete: 'username', maxlength: 32, required: true });
+        const secret = el('input', { type: 'password', autocomplete: 'current-password', maxlength: 128, required: true });
+        const prompt = el('dialog', { 'aria-label': 'Xác thực quản trị công ty' },
+          el('form', { method: 'dialog' }, el('h2', {}, it.ten || it.mst), el('label', {}, 'Tên đăng nhập', name),
+            el('label', {}, 'Mật khẩu', secret), el('div', { class: 'foot' },
+              el('button', { class: 'btn ghost', value: 'cancel', formnovalidate: true }, 'Hủy'),
+              el('button', { class: 'btn', value: 'verify' }, 'Xác thực'))));
+        root.append(prompt);
+        const verified = await new Promise(resolve => {
+          prompt.addEventListener('close', () => resolve(prompt.returnValue === 'verify'), { once: true });
+          prompt.showModal(); name.focus();
+        });
+        if (verified) { args.user = name.value; args.password = secret.value; }
+        secret.value = '';
+        prompt.remove();
+        if (!verified) return;
+      }
+      const result = await api.submit(args);
+      if (!result.ok) status.textContent = result.error;
+    };
     const removeBtn = (it) => {
       const b = btn('Xóa khỏi danh sách', async () => {
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Bấm lại để xác nhận (không xóa dữ liệu)'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Xóa khỏi danh sách'; }, 5000); return; }
-        const r = await api.submit({ remove: it.key });
-        if (!r.ok) status.textContent = r.error;
+        await submitAction(it, 'remove');
       }, 'btn ghost', { 'data-remove': it.key, 'aria-label': 'Xóa ' + (it.ten || it.mst) + ' khỏi danh sách' });
       return b;
     };
@@ -40,7 +74,7 @@
           el('div', { class: 'co-meta' }, 'MST ' + it.mst),
           el('div', { class: it.license.ok ? 'co-meta' : 'co-warn' }, licenseText(it.license) + (it.dirExists ? '' : ' — không tìm thấy thư mục dữ liệu (ổ đĩa/USB chưa cắm?)')))),
         el('div', { class: 'co-actions' },
-          btn('Cấp lại giấy phép…', () => api.submit({ renew: it.key }), it.license.ok ? 'btn ghost' : 'btn', { 'data-renew': it.key, 'aria-label': 'Cấp lại giấy phép cho ' + (it.ten || it.mst) }),
+          btn('Cấp lại giấy phép…', () => submitAction(it, 'renew'), it.license.ok ? 'btn ghost' : 'btn', { 'data-renew': it.key, 'aria-label': 'Cấp lại giấy phép cho ' + (it.ten || it.mst) }),
           it.active ? null : removeBtn(it))));
     }
     open.disabled = !chosen;

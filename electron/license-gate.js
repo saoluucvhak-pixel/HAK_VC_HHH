@@ -218,11 +218,11 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
     },
 
     /** Cấp lại giấy phép cho MỘT công ty trong sổ (nút ngay trên dòng công ty): chỉ nhận giấy phép đúng MST của công ty đó. */
-    async renewCompany(key) {
+    async renewCompany(key, proof = {}) {
       const c = registry.list().find((x) => x.key === canonicalMstKey(key));
       if (!c) return false;
       const before = guard.verified;
-      const ok = await activationWindow({ install: false, mode: 'run', expect: { key: c.key, ten: c.ten, mst: c.mst } });
+      const ok = await activationWindow({ install: false, mode: 'run', expect: { key: c.key, ten: c.ten, mst: c.mst }, caller: proof.current, companyAuthorized: proof.companyAuthorized });
       if (!ok) { guard.verified = before; return false; }
       return guard.check().ok;
     },
@@ -273,7 +273,7 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
           const g = sameGuard(store.fileOf(c.mst)); const r = g.check();
           license = r.ok ? { ok: true, daysLeft: g.summary().daysLeft, expiresAt: r.expiresAt } : { ok: false, reason: r.reason };
         }
-        return { key: c.key, mst: c.mst, ten: c.ten, dir: c.dir, last: c.last, active: c.key === activeKey, dirExists: !isCompanyDirMissing(c.dir, getPaths()?.defaultDir || c.dir), license };
+        return { key: c.key, mst: c.mst, ten: c.ten, dir: c.dir, last: c.last, active: c.key === activeKey, dirExists: !isCompanyDirMissing(c.dir, getPaths()?.defaultDir || c.dir), accountMode: readDataIdentity(dbOf(c.dir)).accountMode || null, license };
       });
     },
 

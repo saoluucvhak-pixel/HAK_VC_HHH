@@ -69,14 +69,18 @@ function askNewDir({ parent, company, reason, message, suggested, validate }) {
 function pickCompany({ items }) {
   return openWindow({
     title: 'VC Cost — Chọn công ty', height: 640,
-    payload: { mode: 'pick', items: items.map(({ key, ten, mst, last, active, dirExists, license }) => ({ key, ten, mst, last, active, dirExists, license })) },
+    payload: { mode: 'pick', items: items.map(({ key, ten, mst, last, active, dirExists, accountMode, license }) => ({ key, ten, mst, last, active, dirExists, accountMode, license })) },
     onSubmit: (d) => {
       if (d.add) return { ok: true, value: { add: true } };
       if (d.renew || d.remove) {
         const it = items.find((x) => x.key === (d.renew || d.remove));
         if (!it) return { ok: false, error: 'Công ty không có trong danh sách.' };
         if (d.remove && it.active) return { ok: false, error: 'Đây là công ty đang dùng giấy phép hiện tại. Mở công ty khác trước, rồi mới xóa công ty này khỏi danh sách.' };
-        return { ok: true, value: d.renew ? { renew: it.key } : { remove: it.key } };
+        const credentials = { user: d.user, password: d.password };
+        if (it.accountMode === 'account' && (typeof d.user !== 'string' || !d.user || typeof d.password !== 'string' || !d.password)) {
+          return { ok: false, error: 'Nhập tài khoản quản trị công ty.' };
+        }
+        return { ok: true, value: { ...(d.renew ? { renew: it.key } : { remove: it.key }), credentials } };
       }
       const it = items.find((x) => x.key === d.key);
       if (!it) return { ok: false, error: 'Chọn một công ty trong danh sách.' };
@@ -87,4 +91,12 @@ function pickCompany({ items }) {
   });
 }
 
-module.exports = { askNewDir, pickCompany };
+function askProfileAdmin(company) {
+  return openWindow({
+    title: 'Xác thực quyền quản trị công ty', height: 430,
+    payload: { mode: 'auth', company: { ten: company.ten, mst: company.mst } },
+    onSubmit: ({ user, password }) => typeof user === 'string' && user && typeof password === 'string' && password
+      ? { ok: true, value: { user, password } } : { ok: false, error: 'Nhập đủ tài khoản và mật khẩu' },
+  });
+}
+module.exports = { askNewDir, pickCompany, askProfileAdmin };
