@@ -73,9 +73,16 @@ async function activation(mst, dirty = false) {
   if (dirty) {
     const create = await waitView('company.html', '#dir');
     console.log('Launcher QA: chọn thư mục ' + mst);
-    await create.fill('#dir', path.join(root, 'company-' + mst));
-    await create.check('#confirm');
-    await create.locator('#create').evaluate(button => button.click());
+    // Cửa sổ con Win32 có thể vẫn chưa nhận focus trên runner. Đi qua các
+    // sự kiện của form để kiểm tra chính luồng renderer và IPC của ứng dụng.
+    await create.locator('#dir').evaluate((input, dir) => {
+      input.value = dir;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const confirm = document.querySelector('#confirm');
+      if (!confirm.checked) confirm.click();
+    }, path.join(root, 'company-' + mst));
+    await create.locator('#create:enabled').evaluate(button => button.click());
+    console.log('Launcher QA: đã gửi yêu cầu tạo dữ liệu ' + mst);
   }
 }
 
