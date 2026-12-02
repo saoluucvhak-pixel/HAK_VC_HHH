@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T23:58:32.765Z",
+  "generatedAt": "2026-12-02T06:12:12.395Z",
   "branch": "feat/v33-implementation-and-acceptance",
-  "baseCommit": "30c17b782064e60dfaf74e9d7656424b3ad97ea6",
+  "baseCommit": "8e8f3934f1677c62a477e9bc5c39079a9a10ef3e",
   "totalFiles": 263,
   "files": [
     {
@@ -101,18 +101,18 @@
     },
     {
       "path": "docs/HAK_CONFORMANCE_REPORT.md",
-      "size": 5269,
-      "sha256": "7d6b07c17c26ebbd24e77d839bb418fd236bda1008eed1c2601622041b7f01de"
+      "size": 5367,
+      "sha256": "0d6ebd135417bb7b9dbc95f494c8c8adbbaa927eef62f23d78fb0cacc315c08d"
     },
     {
       "path": "docs/HAK_IMPLEMENTATION_MANIFEST.json",
-      "size": 6424,
-      "sha256": "ea03bbe84cbf04edbf640718ed548d3386bb5ecd81246a3fdec3f27b73077d9a"
+      "size": 6416,
+      "sha256": "ac3b1c2320959fc83f4b2aebb7a75c9f83aa4c265e700bdd59587f8d1bc0812e"
     },
     {
       "path": "docs/HAK_PROGRESS.md",
-      "size": 7389,
-      "sha256": "8a3fa0d4e1f4a519a9e5331546de08ed8bdf4ab08a3568dbcba1e8c5ff742db9"
+      "size": 7554,
+      "sha256": "89f787bcf36f2525d986c3e48bbb490150858534eebe948209ca9020599a2e2b"
     },
     {
       "path": "docs/IMPORT_SPEC.md",

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "standardVersion": "3.3",
-  "status": "READY_FOR_CI_AND_REVIEW_G0_G3_PASS",
+  "status": "G0_G4_PASS_READY_FOR_MERGE",
   "repository": {
     "url": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH",
     "baseBranch": "main",

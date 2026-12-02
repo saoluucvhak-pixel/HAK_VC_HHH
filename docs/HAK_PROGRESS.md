@@ -61,7 +61,9 @@
   - Smoke check candidate `VC-Cost-0.10.0-Portable.exe` (`ok=True`, `driver=better-sqlite3`) và `Uninstall VC Cost.exe /S` (gỡ sạch app, giữ nguyên `app.db`).
 
 ## 5. Trạng thái Cổng Nghiệm thu & Blockers
-- **G0 / G1 / G2 / G3**: **PASS** (đầy đủ bằng chứng E2E thật, `better-sqlite3`, UI, RC1, `qa-licensing.js`, Setup/Portable & nâng cấp `v0.10.0`).
-- **G4**: **PARTIAL** — Full CI cục bộ PASS trên HEAD mới nhất; CI GitHub Actions từ xa (`.github/workflows/windows.yml`, đã bổ sung `test:rc1` & `test:capphep`) chỉ chạy khi có PR hoặc `workflow_dispatch` / push lên `main` (chưa có PR mở theo ràng buộc không tự mở/merge PR phát hành).
-- **G5**: **BLOCKED** — Chờ phê duyệt của chủ repo để merge/tag/phát hành; HAKR1 Recovery Production vẫn `BLOCKED` (chưa có đặc tả chính thức); Install Admin độc lập `DEFERRED`.
+- **G0 / G1 / G2 / G3 / G4**: **PASS** — Đầy đủ bằng chứng E2E thật, `better-sqlite3` (`329/329 PASS`), UI (`6/6`), RC1, `qa-licensing.js` (`12 nhóm ca, 0 lỗi`), nâng cấp thực tế từ `v0.10.0`, và full GitHub Actions CI trên HEAD `8e8f3934f1677c62a477e9bc5c39079a9a10ef3e`:
+  - `CI` Run `46776009818` (`completed/success`)
+  - `Windows build` PR Run `46776009750` (`completed/success`)
+  - `Windows build` (`installers=true`) Run `46778193024` / Job `143109098236` (`completed/success`, 0 skip, artifacts: `vc-cost-installers`, `acceptance-results`, `excel-template-screenshot`, `smoke-result`).
+- **G5**: **SẴN SÀNG GỘP PR #56** theo phê duyệt của người dùng sau khi CI xanh trên commit cuối; HAKR1 Recovery Production giữ `BLOCKED` (chưa có đặc tả chính thức); Install Admin độc lập giữ `DEFERRED`.
 - **Gate G5 (Merge/Tag/Release)**: Thuộc thẩm quyền chủ repo, không tự thực hiện.

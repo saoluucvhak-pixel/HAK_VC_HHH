@@ -44,5 +44,5 @@
 - **G1 (Unit/Integration/Security)**: **PASS** — `npm test` (`node:sqlite` & `better-sqlite3`), `v33-p0-security.test.js` (5/5), `v33-e2e-real.test.js` (2/2).
 - **G2 (E2E RC1, Đa công ty & Nghiệp vụ VC_HHH)**: **PASS** — `test:rc1`, `test:capphep` (6/6), `test:ui` (6/6 scripts Edge), `validate-sample.js` (100%), `qa-licensing.js` trên `VC Cost.exe` (12 nhóm ca, 0 lỗi).
 - **G3 (Windows Setup/Portable & Nâng cấp từ `v0.10.0`)**: **PASS** — Build production (`ASAR QA = 0`, `--qa-check` exit 2), SHA-256 Setup (`10cfe544...`) & Portable (`67682a0e...`), nâng cấp thực tế từ `v0.10.0` chính thức trong sandbox bảo toàn 100% dữ liệu/tài khoản/mẫu Excel và migrate `v1 → v2`.
-- **G4 (Full CI đúng HEAD SHA)**: **PARTIAL** — Full CI cục bộ PASS trên Windows; remote GitHub Actions (`.github/workflows/windows.yml`) chỉ kích hoạt trên `main`, PR hoặc `workflow_dispatch`.
-- **G5 (Merge/Tag/Release)**: **BLOCKED** — Chờ kiểm tra độc lập và phê duyệt của chủ repo (không tự tăng phiên bản, merge hoặc phát hành).
+- **G4 (Full CI đúng HEAD SHA)**: **PASS** — Full CI cục bộ & GitHub Actions trên `8e8f3934f1677c62a477e9bc5c39079a9a10ef3e` (`CI` Run `46776009818`, `Windows build` PR Run `46776009750`, `Windows build` Installers Run `46778193024` / Job `143109098236` `completed/success`, 0 skip).
+- **G5 (Merge/Tag/Release)**: **APPROVED FOR PR #56 MERGE** — Thực hiện gộp PR #56 vào `main` khi CI xanh theo chỉ đạo bàn giao bộ cài; không tự tăng phiên bản.
