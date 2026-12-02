@@ -23,6 +23,9 @@ foreach ($name in $expected.Keys) {
 $candidateSetup = (Get-ChildItem $DistDir -Filter '*-Setup.exe').FullName
 $candidatePortable = (Get-ChildItem $DistDir -Filter '*-Portable.exe').FullName
 if (!$candidateSetup -or !$candidatePortable) { throw 'Thiếu bộ cài ứng viên' }
+$candidateAsar = Join-Path $DistDir 'win-unpacked\resources\app.asar'
+$candidatePayloadHash = (Get-FileHash $candidateAsar).Hash
+$installedAsar = Join-Path $install 'resources\app.asar'
 
 function Invoke-Installer([string]$Exe, [string[]]$Options) {
   $p = Start-Process -FilePath $Exe -ArgumentList $Options -WindowStyle Hidden -Wait -PassThru
@@ -54,9 +57,11 @@ function Assert-Fixture([string]$Profile, [string]$Hash) {
 $profile = Join-Path $root 'setup-data'
 $exe = Join-Path $install 'VC Cost.exe'
 Invoke-Installer (Join-Path $previous $setupName) @('/S', "/D=$install")
+if ((Get-FileHash $installedAsar).Hash -eq $candidatePayloadHash) { throw 'Không tìm thấy payload riêng của bộ cài gốc' }
 Assert-Blocked $exe $profile 'setup-v0100'
 $fixture = Add-Fixture $profile | Select-Object -Last 1
 Invoke-Installer $candidateSetup @('/S', "/D=$install")
+if ((Get-FileHash $installedAsar).Hash -ne $candidatePayloadHash) { throw 'Setup không thay đúng payload khi nâng cấp' }
 Assert-Blocked $exe $profile 'setup-upgraded'
 Assert-Fixture $profile $fixture
 $uninstaller = (Get-ChildItem -LiteralPath $install -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
@@ -65,6 +70,7 @@ Invoke-Installer $uninstaller @('/S')
 if (Test-Path $exe) { throw 'Gỡ cài đặt chưa xóa app' }
 Assert-Fixture $profile $fixture
 Invoke-Installer $candidateSetup @('/S', "/D=$install")
+if ((Get-FileHash $installedAsar).Hash -ne $candidatePayloadHash) { throw 'Setup cài lại không có đúng payload' }
 Assert-Blocked $exe $profile 'setup-reinstalled'
 Assert-Fixture $profile $fixture
 
