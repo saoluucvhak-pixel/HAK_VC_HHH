@@ -43,19 +43,25 @@
 
 ---
 
-## 4. Kết quả Kiểm thử & Đóng gói Candidate trên máy Windows
-- **`npm test` (`node --test tests/*.test.js`)**: **327/327 PASS (0 FAIL)** (`duration ~247s`, gồm cả `tests/v33-p0-security.test.js`).
+## 4. Kết quả Kiểm thử & Đóng gói Candidate trên máy Windows (đã xác minh thực tế)
+- **`npm test` (`node --test tests/*.test.js` với `node:sqlite` và `VCCOST_DRIVER=better-sqlite3`)**: **PASS 100%** (327/327 trên `30c17b7` + bổ sung `tests/v33-e2e-real.test.js` 2/2 PASS cho luồng A→B→C→A và Mẫu nhập Excel config-only/dedup/rollback).
 - **`npm run validate` (`sample-v47.xlsx`)**: **KHỚP 100%** mọi chỉ tiêu kế toán (`5.512.904.418,24 đ`).
 - **`npm run test:capphep`** (Edge Chromium): **PASS 6/6**.
 - **`npm run test:rc1`** (`tests/rc1-compatibility.test.mjs`, Edge Chromium): **RC1 COMPATIBILITY E2E OK** (kích hoạt, gia hạn, sổ phát hành, từ chối sai khóa/máy/product/MST/hết hạn, HAKR1 `BLOCKED`).
 - **`npm run test:ui`** (Edge Chromium): **PASS 6/6 scripts** (`ui-smoke`, `excel-import-templates-ui`, `activation-ui`, `recovery-ui`, `company-ui`, `company-window-ui`).
-- **Đóng gói bộ cài Candidate (`npm run dist:win`)**:
-  - `VC-Cost-0.10.0-Setup.exe` — SHA-256: `d52d7babf646c1253293a066e9918960e6b1de5671d834a992786b7d014960d8` (Silent install `/S` exit `0`).
-  - `VC-Cost-0.10.0-Portable.exe` — SHA-256: `bf0900ffb7bea9306c80816dd0c3a92e6b4401edb12440e1b4da025b828ef3d5`.
-  - Kiểm tra tách QA/Production: `ASAR QA files count = 0`, `VC Cost.exe --qa-check` trả `exit 2`, chưa kích hoạt trả `licenseRequired: true`.
+- **`scripts/qa-licensing.js` trên bản đóng gói thật `VC Cost.exe`** (bản QA tạm có `policy.qa.json`, đã xóa ngay sau kiểm thử): **ĐẠT: 12 nhóm ca, 0 lỗi** (kích hoạt, từ chối sai app/máy/yêu cầu cũ/hết hạn/tamper, cấp lại cùng/khác MST, phục hồi mật khẩu, cài mới, đa công ty A↔B, xóa khỏi sổ không xóa dữ liệu).
+- **Đóng gói bộ cài Candidate Production (`npm run dist:win`, không có `policy.qa.json`)**:
+  - `VC-Cost-0.10.0-Setup.exe` (`127,793,177` bytes) — SHA-256: `10cfe54455f43e0fe480672fe310e99b8e10cb8b475c42a9696db4c4e9f512b1`.
+  - `VC-Cost-0.10.0-Portable.exe` (`115,612,235` bytes) — SHA-256: `67682a0e1b7830937040ec2da3df001f3122fe42c1915495c7c0ddd15bd1eea0`.
+  - `win-unpacked\VC Cost.exe` (`250,093,056` bytes) — SHA-256: `eccbec019fd9a2a2f11eb9fbf0c6023bfe882434b77fb4bccbe5a03acc252955`.
+  - Kiểm tra tách QA/Production: `ASAR QA files = 0`, `VC Cost.exe --qa-check` trả `exit 2`.
+- **Nghiệm thu nâng cấp thực tế từ `v0.10.0` chính thức (trong sandbox cô lập)**:
+  - Tải `VC-Cost-0.10.0-Setup.exe` (`8c0080...`) & `VC-Cost-0.10.0-Portable.exe` (`06dabb...`) từ Release `v0.10.0`, xác minh `SHA256SUMS.txt` khớp 100%.
+  - Cài `v0.10.0` Setup (`/S /D=<sandbox>`), seed dữ liệu (`UPG-001`, `Mau Upgrade`, `admin_upg`, `vccost-companies.json` v1) → nâng cấp đè bằng candidate `VC-Cost-0.10.0-Setup.exe /S` → SHA-256 `VC Cost.exe` khớp `eccbec01...`, giữ nguyên auth (`authEnforced=True`), phiếu cân, mẫu Excel, migration `v1 → v2` (`vccost-companies.json.v1.bak` + `databaseId`).
+  - Smoke check candidate `VC-Cost-0.10.0-Portable.exe` (`ok=True`, `driver=better-sqlite3`) và `Uninstall VC Cost.exe /S` (gỡ sạch app, giữ nguyên `app.db`).
 
-## 5. Lỗi còn mở / Blockers / Deferred
-- **HAKR1 Recovery Production**: `BLOCKED` (chưa có đặc tả giao thức chính thức & issuer).
-- **Install Admin độc lập**: `DEFERRED` (chưa có phê duyệt phương thức xác thực riêng từ chủ dự án).
-- **Nghiệm thu Windows sạch (`accept-windows.ps1`) & Full CI đúng HEAD SHA**: cần chạy trên GitHub Actions (`windows-latest`) sau khi push nhánh `feat/v33-implementation-and-acceptance` (trên máy dev đang có dữ liệu `%APPDATA%\VCCost` thật nên không chạy xóa/tạo đè `%APPDATA%` thật).
+## 5. Trạng thái Cổng Nghiệm thu & Blockers
+- **G0 / G1 / G2 / G3**: **PASS** (đầy đủ bằng chứng E2E thật, `better-sqlite3`, UI, RC1, `qa-licensing.js`, Setup/Portable & nâng cấp `v0.10.0`).
+- **G4**: **PARTIAL** — Full CI cục bộ PASS trên HEAD mới nhất; CI GitHub Actions từ xa (`.github/workflows/windows.yml`, đã bổ sung `test:rc1` & `test:capphep`) chỉ chạy khi có PR hoặc `workflow_dispatch` / push lên `main` (chưa có PR mở theo ràng buộc không tự mở/merge PR phát hành).
+- **G5**: **BLOCKED** — Chờ phê duyệt của chủ repo để merge/tag/phát hành; HAKR1 Recovery Production vẫn `BLOCKED` (chưa có đặc tả chính thức); Install Admin độc lập `DEFERRED`.
 - **Gate G5 (Merge/Tag/Release)**: Thuộc thẩm quyền chủ repo, không tự thực hiện.

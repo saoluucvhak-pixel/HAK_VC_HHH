@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "standardVersion": "3.3",
-  "status": "IMPLEMENTING_P0_AND_VERIFYING",
+  "status": "READY_FOR_CI_AND_REVIEW_G0_G3_PASS",
   "repository": {
     "url": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH",
     "baseBranch": "main",
@@ -140,7 +140,9 @@
       "tests/excel-import-templates.test.js",
       "tests/excel-import-templates-ui.mjs",
       "tests/v33-p0-security.test.js",
+      "tests/v33-e2e-real.test.js",
       "tests/rc1-compatibility.test.mjs",
+      "scripts/qa-licensing.js",
       "scripts/validate-sample.js"
     ]
   },

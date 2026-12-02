@@ -30,8 +30,9 @@ const { CompanyRegistry, RegistryCorruptError } = require('../src/licensing/regi
 const { readDataIdentity, startupDecision, canonicalMstKey } = require('../src/licensing/binding');
 let registry = null;     // sổ công ty (mỗi công ty một thư mục dữ liệu + một giấy phép); tạo khi app sẵn sàng
 let companyDir = null;   // thư mục dữ liệu của công ty đang mở (theo giấy phép), null = chưa chọn / dùng cách cũ
+const getAppData = () => (require('../src/licensing').loadPolicy().qa && process.env.APPDATA) || app.getPath('appData');
 const where = () => {
-  const base = loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') });
+  const base = loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: getAppData() });
   if (companyDir && base.source !== 'ENV') return { ...base, dir: companyDir, source: 'COMPANY', missing: require('../src/licensing/registry').isCompanyDirMissing(companyDir, base.defaultDir) };
   return base;
 };
@@ -263,7 +264,7 @@ app.whenReady().then(async () => {
   // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
   // Bản kiểm thử có thể đặt riêng thư mục sổ công ty (VCCOST_REGISTRY_DIR); bản phát hành luôn dùng thư mục cố định của app.
   const qaBuild = require('../src/licensing').loadPolicy().qa;
-  registry = new CompanyRegistry((qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') }).bootstrapDir);
+  registry = new CompanyRegistry((qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: getAppData() }).bootstrapDir);
   const { askNewDir, pickCompany } = require('./company-window');
   const gate = require('./license-gate').create(app, {
     getDataDbFile: () => path.join(where().dir, 'data', 'app.db'),

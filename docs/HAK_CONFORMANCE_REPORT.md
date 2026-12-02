@@ -40,9 +40,9 @@
 ---
 
 ## 4. Điều kiện Phát hành & Trạng thái Nghiệm thu G0–G5
-- **G0 (Manifest & Baseline)**: ĐẠT.
-- **G1 (Unit/Integration/Security)**: ĐANG XÁC MINH FULL SUITE sau toàn bộ sửa đổi P0.
-- **G2 (E2E RC1 & Nghiệp vụ VC_HHH)**: ĐẠT cho RC1, Mẫu nhập Excel và đối chiếu kế toán V.47 (`sample-v47.xlsx`).
-- **G3 (Windows Setup/Portable & Nâng cấp từ `v0.10.0`)**: CHỜ CHẠY VÀ XÁC MINH.
-- **G4 (Full CI đúng HEAD SHA)**: CHỜ PUSH NHÁNH & CI.
-- **G5 (Merge/Tag/Release)**: CHỜ PHÊ DUYỆT CỦA CHỦ REPO.
+- **G0 (Manifest & Baseline)**: **PASS** — Snapshot toàn cây, baseline `5ac235da` và rà soát PR #40–#54 hoàn tất.
+- **G1 (Unit/Integration/Security)**: **PASS** — `npm test` (`node:sqlite` & `better-sqlite3`), `v33-p0-security.test.js` (5/5), `v33-e2e-real.test.js` (2/2).
+- **G2 (E2E RC1, Đa công ty & Nghiệp vụ VC_HHH)**: **PASS** — `test:rc1`, `test:capphep` (6/6), `test:ui` (6/6 scripts Edge), `validate-sample.js` (100%), `qa-licensing.js` trên `VC Cost.exe` (12 nhóm ca, 0 lỗi).
+- **G3 (Windows Setup/Portable & Nâng cấp từ `v0.10.0`)**: **PASS** — Build production (`ASAR QA = 0`, `--qa-check` exit 2), SHA-256 Setup (`10cfe544...`) & Portable (`67682a0e...`), nâng cấp thực tế từ `v0.10.0` chính thức trong sandbox bảo toàn 100% dữ liệu/tài khoản/mẫu Excel và migrate `v1 → v2`.
+- **G4 (Full CI đúng HEAD SHA)**: **PARTIAL** — Full CI cục bộ PASS trên Windows; remote GitHub Actions (`.github/workflows/windows.yml`) chỉ kích hoạt trên `main`, PR hoặc `workflow_dispatch`.
+- **G5 (Merge/Tag/Release)**: **BLOCKED** — Chờ kiểm tra độc lập và phê duyệt của chủ repo (không tự tăng phiên bản, merge hoặc phát hành).
