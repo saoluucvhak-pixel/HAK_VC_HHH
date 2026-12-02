@@ -136,6 +136,7 @@ function createHandlers(app, env = {}) {
     'settings.all': () => app.settings.all(),
     'settings.set': ({ key, value, xac_nhan }) => {
       if (key === 'company_binding') throw new ValidationError('Ràng buộc công ty do giấy phép HAK quyết định, không sửa được');
+      if (key === 'database_id' || key === 'auth_lockout') throw new ValidationError('Khóa cấu hình hệ thống không cho phép sửa trực tiếp');
       // Bật duyệt phiếu (hoặc tắt "cho tự duyệt") khi đã bật phân quyền mà còn < 2 người có quyền duyệt → phiếu có thể kẹt ở Nháp: hỏi xác nhận
       if (key === 'duyet_phieu' && value && value.bat === true && !xac_nhan && (!duyetBat(app.settings) || duyetTuDuyet(app.settings))) {
         const m = canhBaoNguoiDuyet({ duyetBat: true, phanQuyen: app.auth.enabled(), tuDuyet: !!value.cho_tu_duyet, soSau: soNguoiDuyet(app.db), ngu_canh: 'khi bật duyệt phiếu' });
@@ -368,7 +369,7 @@ function createHandlers(app, env = {}) {
     'system.integrity': () => app.integrity.check(),
     'backup.list': () => (backup ? backup.list() : []),
     'backup.now': () => (backup ? backup.backupNow('MANUAL') : null),
-    'backup.restore': ({ file }) => (backup ? backup.restore(file) : null),
+    'backup.restore': ({ file, xac_nhan }) => (backup ? backup.restore(file, { confirmDifferentDb: !!xac_nhan }) : null),
     // ---------------- phân quyền
     'auth.status': () => authStatus(),
     'auth.skipSetup': () => { app.auth.skipSetup(); return authStatus(); },

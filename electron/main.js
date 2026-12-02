@@ -26,12 +26,13 @@ let rt = null;
 let win = null;
 
 const loc = require('../src/utils/storageLocation');
-const { CompanyRegistry } = require('../src/licensing/registry');
-const { readDataIdentity, startupDecision, mstCore } = require('../src/licensing/binding');
+const { CompanyRegistry, RegistryCorruptError } = require('../src/licensing/registry');
+const { readDataIdentity, startupDecision, canonicalMstKey } = require('../src/licensing/binding');
 let registry = null;     // sổ công ty (mỗi công ty một thư mục dữ liệu + một giấy phép); tạo khi app sẵn sàng
 let companyDir = null;   // thư mục dữ liệu của công ty đang mở (theo giấy phép), null = chưa chọn / dùng cách cũ
+const getAppData = () => (require('../src/licensing').loadPolicy().qa && process.env.APPDATA) || app.getPath('appData');
 const where = () => {
-  const base = loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') });
+  const base = loc.resolveDataDir({ env: process.env, portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: getAppData() });
   if (companyDir && base.source !== 'ENV') return { ...base, dir: companyDir, source: 'COMPANY', missing: require('../src/licensing/registry').isCompanyDirMissing(companyDir, base.defaultDir) };
   return base;
 };
@@ -233,7 +234,7 @@ async function chooseCompany(gate, { pickCompany, askNewDir, interactive }) {
     if (pick.renew) { await gate.renewCompany(pick.renew); continue; }
     if (pick.remove) { const r = gate.forget(pick.remove); if (!r.ok) dialog.showErrorBox('VC Cost', r.error); else dialog.showMessageBoxSync({ type: 'info', title: 'VC Cost', message: 'Đã xóa công ty khỏi danh sách.', detail: 'Thư mục dữ liệu KHÔNG bị xóa:\n' + r.dir + '\nMuốn dùng lại, kích hoạt giấy phép của công ty rồi chọn lại thư mục này.' }); continue; }
     const cur = gate.company();
-    if (!cur || mstCore(cur.ma_so_thue) !== pick.key) {
+    if (!cur || canonicalMstKey(cur.ma_so_thue) !== pick.key) {
       const r = gate.switchTo(pick.key);
       if (!r.ok) { dialog.showErrorBox('VC Cost', r.error); continue; }
     }
@@ -263,7 +264,7 @@ app.whenReady().then(async () => {
   // ---- Cấp phép HAK v4: mọi lối mở app (biểu tượng, .exe trực tiếp, Portable) đều đi qua bước kiểm tra này trước khi mở CSDL/cửa sổ chính
   // Bản kiểm thử có thể đặt riêng thư mục sổ công ty (VCCOST_REGISTRY_DIR); bản phát hành luôn dùng thư mục cố định của app.
   const qaBuild = require('../src/licensing').loadPolicy().qa;
-  registry = new CompanyRegistry((qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: app.getPath('appData') }).bootstrapDir);
+  registry = new CompanyRegistry((qaBuild && process.env.VCCOST_REGISTRY_DIR) || loc.defaults({ portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null, appData: getAppData() }).bootstrapDir);
   const { askNewDir, pickCompany } = require('./company-window');
   const gate = require('./license-gate').create(app, {
     getDataDbFile: () => path.join(where().dir, 'data', 'app.db'),
@@ -282,8 +283,17 @@ app.whenReady().then(async () => {
   { const note = gate.hardwareNote(); if (note && !process.env.VCCOST_SMOKE) dialog.showMessageBoxSync({ type: 'warning', title: 'VC Cost — không đọc được serial phần cứng', message: 'Không đọc được số serial phần cứng nhiều lần liên tiếp', detail: note, buttons: ['Đã hiểu'] }); }
   // ---- Chọn dữ liệu của công ty nào (sổ công ty). Biến môi trường VCCOST_DATA_DIR cố định thư mục → bỏ qua bước này.
   if (where().source !== 'ENV') {
-    const chosen = await chooseCompany(gate, { pickCompany, askNewDir, interactive: !process.env.VCCOST_SMOKE });
-    if (!chosen) return app.exit(0);
+    try {
+      const chosen = await chooseCompany(gate, { pickCompany, askNewDir, interactive: !process.env.VCCOST_SMOKE });
+      if (!chosen) return app.exit(0);
+    } catch (e) {
+      if (e instanceof RegistryCorruptError || e.code === 'RECOVERY_REQUIRED') {
+        if (process.env.VCCOST_SMOKE) return smokeFinish(false, { recoveryRequired: true, error: e.message });
+        dialog.showErrorBox('VC Cost — Cần khôi phục sổ công ty', e.message);
+        return app.exit(1);
+      }
+      throw e;
+    }
   }
   const w = where();
   if (w.missing && w.source === 'COMPANY') {
@@ -306,9 +316,14 @@ app.whenReady().then(async () => {
   //   * Dữ liệu đã gắn MST khác: không trộn dữ liệu hai công ty — đổi tên thư mục dữ liệu cũ (giữ nguyên, không xóa) rồi tạo dữ liệu mới.
   //   * Dữ liệu cũ nhập tay (chưa gắn giấy phép) có MST khác giấy phép: CẢNH BÁO trước khi gắn (có thể MST nhập tay cũ bị sai).
   {
-    const { startupDecision, readDataIdentity, mstCore } = require('../src/licensing/binding');
+    const { startupDecision, readDataIdentity, canonicalMstKey } = require('../src/licensing/binding');
     const identity = readDataIdentity(path.join(w.dir, 'data', 'app.db'));
     const dec = startupDecision(identity, gate.company());
+    if (dec.action === 'corrupt') {
+      if (process.env.VCCOST_SMOKE) return smokeFinish(false, { corruptDb: true, error: dec.message });
+      dialog.showErrorBox('VC Cost — Lỗi cơ sở dữ liệu', dec.message + '\n\nỨng dụng từ chối mở hoặc tạo CSDL trắng để bảo vệ dữ liệu.');
+      return app.exit(1);
+    }
     if (dec.action !== 'ok') {
       if (process.env.VCCOST_SMOKE) return smokeFinish(false, { companyMismatch: true, error: dec.message });
       const legacy = dec.action === 'legacy';
@@ -319,7 +334,7 @@ app.whenReady().then(async () => {
       if (!(legacy && r === 2)) {   // “Dùng dữ liệu mới”: đổi tên thư mục dữ liệu cũ, giữ nguyên
         try {
           const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-          fs.renameSync(w.dir, `${w.dir}-MST${mstCore((identity.binding || identity.legacy || {}).mst)}-${stamp}`);
+          fs.renameSync(w.dir, `${w.dir}-MST${canonicalMstKey((identity.binding || identity.legacy || {}).mst)}-${stamp}`);
         } catch (e) { dialog.showErrorBox('VC Cost', `Không đổi tên được thư mục dữ liệu cũ:\n${e.message}\n\nĐóng mọi cửa sổ đang mở dữ liệu rồi thử lại.`); return app.exit(1); }
         return relaunch();
       }
@@ -336,16 +351,18 @@ app.whenReady().then(async () => {
     } finally { pw.destroy(); try { fs.unlinkSync(tmp); } catch { /* bỏ qua */ } }
   };
   try {
-    rt = createRuntime({ dataDir: w.dir, version: app.getVersion(), autoInit: true, firstRunSetup: true, licenseCompany: () => gate.company(), licenseInfo: () => gate.info(), renderPdf });
+    rt = createRuntime({ dataDir: w.dir, version: app.getVersion(), autoInit: true, firstRunSetup: true, allowEnvAuthReset: !!qaBuild, licenseCompany: () => gate.company(), licenseInfo: () => gate.info(), renderPdf });
   } catch (e) {
     // Không mở được CSDL (thiếu module native, file hỏng…): báo rõ thay vì treo không cửa sổ
     if (process.env.VCCOST_SMOKE) return smokeFail('createRuntime: ' + (e && e.stack || e));
     dialog.showErrorBox('VC Cost', `Không khởi động được cơ sở dữ liệu:\n${e && e.message}\n\nThư mục dữ liệu: ${w.dir}`);
     return app.exit(1);
   }
-  ipcMain.handle('storage.info', () => ({ current: w.dir, default: w.defaultDir, source: w.source, size: dirSize(w.dir) }));
-  ipcMain.handle('dialog.pickFolder', async () => { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], title: 'Chọn thư mục' }); return r.canceled ? null : r.filePaths[0]; });
-  ipcMain.handle('storage.change', (_e, { target, mode }) => {
+  const isMainSender = (e) => !!(win && !win.isDestroyed() && e && e.sender === win.webContents && (!e.senderFrame || e.senderFrame === win.webContents.mainFrame));
+  ipcMain.handle('storage.info', (e) => (isMainSender(e) ? { current: w.dir, default: w.defaultDir, source: w.source, size: dirSize(w.dir) } : null));
+  ipcMain.handle('dialog.pickFolder', async (e) => { if (!isMainSender(e)) return null; const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], title: 'Chọn thư mục' }); return r.canceled ? null : r.filePaths[0]; });
+  ipcMain.handle('storage.change', async (e, { target, mode }) => {
+    if (!isMainSender(e)) return { ok: false, error: 'Không hợp lệ' };
     if (rt.app.auth.setupRequired()) return { ok: false, error: 'Hãy chọn chế độ sử dụng VC Cost trước' };
     { const u = rt.session.get(); if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới đổi được thư mục lưu trữ' }; }
     if (w.source === 'ENV') return { ok: false, error: 'Thư mục đang bị cố định bởi biến môi trường VCCOST_DATA_DIR' };
@@ -355,16 +372,17 @@ app.whenReady().then(async () => {
     if (!v.ok) return v;
     let closed = false;
     try {
+      if (rt.drain) await rt.drain();
       if (m === 'COPY') { rt.backup.backupNow('MANUAL', 'Trước khi đổi thư mục lưu trữ'); rt.close(); closed = true; loc.copyData(w.dir, target_); }
       if (w.source === 'COMPANY') { const c = gate.company(); registry.upsert({ mst: c.ma_so_thue, ten: c.ten, dir: path.resolve(target_) }); }   // thư mục của RIÊNG công ty này
       else loc.writeCustom(w.bootstrapDir, target === null ? null : path.resolve(target_));
-    } catch (e) { if (closed) setTimeout(relaunch, 800); /* DB đã đóng → mở lại app, vẫn dùng thư mục cũ */ return { ok: false, error: e.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') }; }
+    } catch (err) { if (closed) setTimeout(relaunch, 800); /* DB đã đóng → mở lại app, vẫn dùng thư mục cũ */ return { ok: false, error: err.message + (closed ? ' — ứng dụng sẽ tự khởi động lại và vẫn dùng thư mục cũ.' : '') }; }
     setTimeout(relaunch, 600);
     return { ok: true, target: target_, note: m === 'COPY' ? 'Đã chép dữ liệu. Thư mục cũ được giữ nguyên để bạn tự xóa khi chắc chắn.' : '' };
   });
   // Cấp lại/cập nhật giấy phép khi đang dùng (đổi công ty, gia hạn). Khi bật tài khoản chỉ quản trị mới được gọi.
   ipcMain.handle('license.renew', async (e) => {
-    if (!win || e.sender !== win.webContents) return { ok: false, error: 'Không hợp lệ' };
+    if (!isMainSender(e)) return { ok: false, error: 'Không hợp lệ' };
     const u = rt.session.get();
     if (rt.app.auth.enabled() && !(u && u.vai_tro === 'ADMIN')) return { ok: false, error: 'Chỉ quản trị mới cập nhật được giấy phép' };
     return { ok: await gate.renew() };
@@ -375,12 +393,17 @@ app.whenReady().then(async () => {
     flow: new (require('../src/licensing/recovery').RecoveryFlow)({ guard: gate.guard, auth: () => rt.app.auth, getBinding: () => rt.app.settings.get('company_binding') }),
     onReset: () => rt.session.set(null),
   });
-  ipcMain.handle('api', (_e, channel, args) => (gate.stillValid() ? rt.dispatch(channel, args) : { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' }));
-  ipcMain.handle('dialog.openFile', async (_e, { filters } = {}) => {
+  ipcMain.handle('api', (e, channel, args) => {
+    if (!isMainSender(e)) return { ok: false, type: 'Forbidden', error: 'Nguồn gọi IPC không hợp lệ' };
+    return gate.stillValid() ? rt.dispatch(channel, args) : { ok: false, type: 'LicenseExpired', error: 'Giấy phép HAK đã hết hạn. Đóng và mở lại VC Cost để kích hoạt lại.' };
+  });
+  ipcMain.handle('dialog.openFile', async (e, { filters } = {}) => {
+    if (!isMainSender(e)) return null;
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: filters || [{ name: 'Excel (.xlsx) / CSV', extensions: ['xlsx', 'csv'] }] });
     return r.canceled ? null : r.filePaths[0];
   });
-  ipcMain.handle('dialog.saveExport', async (_e, { path: src, fileName }) => {
+  ipcMain.handle('dialog.saveExport', async (e, { path: src, fileName }) => {
+    if (!isMainSender(e)) return null;
     const r = await dialog.showSaveDialog(win, { defaultPath: fileName, filters: saveFilters(fileName) });
     if (r.canceled) return null;
     // Chỉ chép file do chính app xuất ra (thư mục exports) — giao diện không được dùng kênh này để đọc file bất kỳ.
@@ -388,7 +411,7 @@ app.whenReady().then(async () => {
     fs.copyFileSync(src, r.filePath);
     return r.filePath;
   });
-  ipcMain.handle('shell.showItem', (_e, p) => shell.showItemInFolder(p));
+  ipcMain.handle('shell.showItem', (e, p) => { if (isMainSender(e)) shell.showItemInFolder(p); });
   createWindow();
   if (process.env.VCCOST_SMOKE) runSmoke();
 });

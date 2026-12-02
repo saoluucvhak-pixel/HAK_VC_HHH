@@ -270,7 +270,8 @@ test('chống lùi đồng hồ: lùi quá 36 giờ so với lần kiểm tra tr
     e.clock.now = NOW + 86400 * 29; assert.equal(g.check().ok, true);
     e.clock.now = NOW + 86400 * 2; assert.equal(g.check().code, 'CLOCK');
     // giấy phép cũ chưa có mốc giờ: không bị khóa oan, mốc được ghi từ lần kiểm tra đầu
-    const stored = g._read(); delete stored.lastSeen; g._write(stored);
+    const stored = g._read(); delete stored.lastSeen; delete stored.clockBound; g._write(stored);
+    if (require('node:fs').existsSync(g.clockFile)) require('node:fs').unlinkSync(g.clockFile);
     e.clock.now = NOW + 86400 * 20; assert.equal(g.check().ok, true); assert.equal(g._read().lastSeen, NOW + 86400 * 20);
   } finally { e.done(); }
 });

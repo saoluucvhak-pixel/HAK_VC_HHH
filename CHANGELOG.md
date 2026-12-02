@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased] — Nâng cấp chuẩn HAK Master Standard V3.3 (schema 10, không đổi)
+- **Registry v2 & Định danh MST canonical đầy đủ (`src/licensing/registry.js`, `binding.js`)**: Nâng cấp `normalizeMst` chuẩn hóa 13 số liền thành `10-3` và giữ số `0` đầu; bỏ gộp chi nhánh theo 10 số đầu (`mstCore`), mỗi trụ sở và chi nhánh là một hồ sơ độc lập. Bổ sung `database_id` (UUID), trạng thái gỡ tombstone (`REMOVED`), ghi atomic + Last Known Good (`LKG`), migration tự động `v1 → v2` (có sao lưu `.v1.bak`) và fail-closed khi sổ hỏng (`RECOVERY_REQUIRED`).
+- **Preflight chỉ đọc & Khôi phục an toàn (`binding.js`, `BackupService.js`)**: Phân biệt `MISSING` vs `CORRUPT` ở chế độ chỉ đọc trước khi mở/migrate DB; chặn khôi phục backup khác MST và yêu cầu xác nhận khi cùng MST khác `database_id`.
+- **Bảo mật xác thực & IPC Main (`AuthService.js`, `runtime.js`, `main.js`)**: Lưu bền trạng thái khóa đăng nhập (`auth_lockout`) trong DB; vô hiệu hóa đường tắt `VCCOST_RESET_AUTH=1` ở bản phát hành production (`allowEnvAuthReset: false`); bổ sung kiểm tra `isMainSender` (default deny iframe/cửa sổ lạ) cho toàn bộ kênh IPC Main; thêm `rt.drain()` đợi tác vụ nền khi chuyển công ty/đổi thư mục.
+- **Đồng hồ chung & Journal gia hạn (`guard.js`)**: Lưu mốc thời gian chống lùi đồng hồ dùng chung toàn ứng dụng (`clock.dat` bảo vệ DPAPI); fail-closed (`CLOCK`) nếu mất hoặc hỏng đồng hồ sau khi kích hoạt; ghi journal gia hạn (`renewal-journal.json`) trong `accept()`.
+- **Kiểm thử & Hồ sơ V3.3**: Bổ sung `tests/v33-p0-security.test.js`, kiểm thử E2E tương thích License Center V2.0 RC1 (`tests/rc1-compatibility.test.mjs`), và hoàn thiện bộ hồ sơ triển khai & nghiệm thu G0–G5 (`docs/HAK_*.md`, `DATABASE_MIGRATION.md`, `USER_GUIDE.md`).
+
 ## 0.10.0 — Nhiều công ty trên một máy (schema 10, không đổi)
 - **Nhiều công ty trên một máy**: mỗi công ty (theo MST) có thư mục dữ liệu riêng và giấy phép riêng; đường dẫn dữ liệu được ghi vào sổ công ty (`vccost-companies.json`) ngay khi kích hoạt giấy phép. Giấy phép đã kích hoạt của từng công ty được giữ trong `licenses\<MST>.haklic` (DPAPI) nên chuyển công ty không cần HAK cấp lại.
 - **Mở app chọn công ty**: máy có từ 2 công ty thì mở app hiện màn chọn (tình trạng giấy phép, thư mục dữ liệu, nút “Thêm công ty / cấp lại giấy phép”).

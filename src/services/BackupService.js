@@ -11,6 +11,8 @@ const fs = require('fs');
 const path = require('path');
 const { hashFile, packImports, stageImports } = require('../database/backupImports');
 const { uniqueBackupPath, vacuumInto, inspect, driverOf, latestVersion } = require('../database/snapshot');
+const { readDataIdentity, canonicalMstKey } = require('../licensing/binding');
+const { ConfirmRequired } = require('../utils/duyet');
 
 class BackupService {
   constructor({ getDb, dbFile, backupsDir, importsDir, settings, reopen }) {
@@ -173,7 +175,7 @@ class BackupService {
    *  3) đóng DB, dời DB hiện tại + WAL/SHM sang tệp tạm (quay lui được), đổi tên bản đã kiểm tra thành app.db, mở lại + đọc thử;
    *  4) lỗi ở bước 3 → trả DB ban đầu về chỗ cũ, mở lại, xác minh đọc được rồi mới ném lỗi (nêu rõ đang dùng bộ dữ liệu nào).
    */
-  restore(file) {
+  restore(file, { confirmDifferentDb = false } = {}) {
     const full = path.resolve(file);
     if (path.dirname(full) !== path.resolve(this.backupsDir) || !fs.existsSync(full)) throw new Error('File backup không hợp lệ');
     const driver = this.getDb().driver;
@@ -184,6 +186,20 @@ class BackupService {
     cleanTmp(); fs.copyFileSync(full, tmp);
     const chk = inspect(tmp, driver);
     if (!chk.ok) { cleanTmp(); throw new Error(`Không khôi phục được "${path.basename(full)}": ${chk.reason}. Dữ liệu hiện tại không bị thay đổi.`); }
+    // Kiểm tra MST & databaseId (Master V3.3: chặn restore khác MST; cùng MST khác databaseId yêu cầu xác nhận)
+    const curBinding = this.settings && this.settings.get ? this.settings.get('company_binding') : null;
+    const curDbId = this.settings && this.settings.get ? this.settings.get('database_id') : null;
+    const bakId = readDataIdentity(tmp);
+    if (curBinding && curBinding.mst && bakId.binding && bakId.binding.mst) {
+      if (canonicalMstKey(curBinding.mst) !== canonicalMstKey(bakId.binding.mst)) {
+        cleanTmp();
+        throw new Error(`Không thể khôi phục bản sao lưu của MST ${bakId.binding.mst} vào dữ liệu của MST ${curBinding.mst}. Dữ liệu hiện tại không bị thay đổi.`);
+      }
+      if (curDbId && bakId.databaseId && curDbId !== bakId.databaseId && !confirmDifferentDb) {
+        cleanTmp();
+        throw new ConfirmRequired(`Bản sao lưu này có mã CSDL khác (${bakId.databaseId.slice(0, 8)}…) với CSDL hiện tại (${String(curDbId).slice(0, 8)}…) dù cùng MST. Xác nhận khôi phục?`);
+      }
+    }
     // Giải nén tệp nguồn và xác minh băm trước khi thay đổi dữ liệu đang dùng.
     let staged;
     try { staged = this.importsDir ? fs.mkdtempSync(path.join(path.dirname(this.importsDir), '.restore-imports-')) : null; }

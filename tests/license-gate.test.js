@@ -47,6 +47,9 @@ test('bản kiểm thử: prepare → accept → check → mở lại → máy k
 });
 
 test('bản phát hành: khóa chính thức, mọi lệnh --qa-* bị từ chối, chưa kích hoạt thì bị khóa', () => {
+  const prevLocal = process.env.LOCALAPPDATA;
+  const fakeLocal = fs.mkdtempSync(path.join(os.tmpdir(), 'vc-local-'));
+  process.env.LOCALAPPDATA = fakeLocal;
   const s = setup({ qa: false });
   try {
     assert.equal(s.gate.policy.qa, false);
@@ -55,5 +58,9 @@ test('bản phát hành: khóa chính thức, mọi lệnh --qa-* bị từ ch�
     assert.equal(fs.existsSync(path.join(s.dir, 'lic')), false, 'không ghi gì khi lệnh bị từ chối');
     assert.equal(s.gate.check().ok, false);
     assert.equal(s.gate.stillValid(), false);
-  } finally { fs.rmSync(s.dir, { recursive: true, force: true }); }
+  } finally {
+    if (prevLocal === undefined) delete process.env.LOCALAPPDATA; else process.env.LOCALAPPDATA = prevLocal;
+    fs.rmSync(fakeLocal, { recursive: true, force: true });
+    fs.rmSync(s.dir, { recursive: true, force: true });
+  }
 });

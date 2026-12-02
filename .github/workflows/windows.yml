@@ -74,6 +74,10 @@ jobs:
           $env:EXCEL_TEMPLATE_SCREENSHOTS = Join-Path $env:RUNNER_TEMP 'excel-screenshots'
           npm run test:ui
           if ($LASTEXITCODE -ne 0) { throw 'Kiểm thử giao diện thất bại' }
+          npm run test:rc1
+          if ($LASTEXITCODE -ne 0) { throw 'Kiểm thử tương thích License Center RC1 thất bại' }
+          npm run test:capphep
+          if ($LASTEXITCODE -ne 0) { throw 'Kiểm thử HAK-CapPhep thất bại' }
 
       - name: Đính kèm ảnh nghiệm thu giao diện mẫu Excel
         uses: actions/upload-artifact@v4
