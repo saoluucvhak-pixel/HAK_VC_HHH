@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { _electron as electron } from 'playwright-core';
 
 const [exe, key] = process.argv.slice(2);
@@ -34,21 +35,43 @@ const A = '0300000011';
 const B = '0300000022';
 const C = '0300000033';
 
+async function bounded(operation, timeout, description) {
+  const timer = new AbortController();
+  try {
+    return await Promise.race([operation, delay(timeout, null, { signal: timer.signal }).then(() => {
+      throw new Error('Hết thời gian: ' + description);
+    })]);
+  } finally {
+    timer.abort();
+  }
+}
+
 async function waitView(file, selector) {
-  // Các cửa sổ Electron có vòng đời riêng; Playwright có thể bắt gặp cửa sổ mới ở about:blank.
+  // Form chọn thư mục và Launcher cùng tải company.html. Trong lúc đổi cửa
+  // sổ, target CDP cũ có thể vẫn xuất hiện trong danh sách dù đã ngừng phản hồi.
   const until = Date.now() + 40_000;
   while (Date.now() < until) {
-    const page = session.windows().find(item => item.url().split('?')[0].endsWith('/' + file));
-    if (page && await page.locator(selector).count()) return page;
-    await new Promise(resolve => setTimeout(resolve, 125));
+    const candidates = session.windows().filter(page => !page.isClosed() && page.url().split('?')[0].endsWith('/' + file));
+    const ready = await Promise.all(candidates.map(page => bounded(page.locator(selector).count(), 750, selector)
+      .then(count => !page.isClosed() && count > 0, () => false)));
+    const index = ready.indexOf(true);
+    if (index !== -1) return candidates[index];
+    await delay(125);
   }
-  const open = await Promise.all(session.windows().map(async page => ({ page: path.basename(page.url()), status: await page.locator('#status').textContent({timeout: 1000}).catch(() => '') })));
-  throw new Error('Không mở được ' + file + ' tại ' + selector + ': ' + JSON.stringify(open));
+  const state = await bounded(session.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(win => ({
+    id: win.id, url: win.webContents.getURL().split('/').pop(), title: win.getTitle(), visible: win.isVisible(),
+  }))), 2500, 'đọc trạng thái cửa sổ từ Electron Main').catch(error => error.message);
+  throw new Error('Không mở được ' + file + ' tại ' + selector + ': ' + JSON.stringify(state));
+}
+
+function clickControl(page, selector) {
+  return bounded(page.locator(selector).evaluate(button => button.click(), undefined, { timeout: 10_000 }), 12_000, 'bấm ' + selector);
 }
 
 async function launch() {
   console.log('Launcher QA: bắt đầu tiến trình ' + (++launches));
   const application = await electron.launch({ executablePath: runtimeExe, env, timeout: 45_000 });
+  application.context().setDefaultTimeout(15_000);
   console.log('Launcher QA: đã kết nối Electron ' + launches);
   return application;
 }
@@ -69,7 +92,7 @@ async function activation(mst, dirty = false) {
   console.log('Launcher QA: mã hợp lệ ' + mst);
   // Sự kiện click thật của nút khởi chạy IPC rồi mở cửa sổ modal. Không giữ
   // thao tác CDP ở cửa sổ cha vừa bị Win32 vô hiệu hóa để chờ modal đóng.
-  await page.locator('#import').evaluate(button => button.click());
+  await clickControl(page, '#import:enabled');
   if (dirty) {
     const create = await waitView('company.html', '#dir');
     console.log('Launcher QA: chọn thư mục ' + mst);
@@ -81,16 +104,18 @@ async function activation(mst, dirty = false) {
       const confirm = document.querySelector('#confirm');
       if (!confirm.checked) confirm.click();
     }, path.join(root, 'company-' + mst));
-    await create.locator('#create:enabled').evaluate(button => button.click());
+    await clickControl(create, '#create:enabled');
     console.log('Launcher QA: đã gửi yêu cầu tạo dữ liệu ' + mst);
   }
+  await waitView('company.html', `input[name=company][value="${mst}"]`);
+  console.log('Launcher QA: đã trở lại danh sách và thấy ' + mst);
 }
 
 async function openCompany(mst) {
   console.log('Launcher QA: mở ' + mst);
   const launcher = await waitView('company.html', '#open');
-  await launcher.locator('input[name=company][value="' + mst + '"]').check();
-  await launcher.click('#open');
+  await clickControl(launcher, 'input[name=company][value="' + mst + '"]');
+  await clickControl(launcher, '#open:enabled');
   return waitView('index.html', '#sidebar');
 }
 
@@ -99,7 +124,8 @@ try {
   await activation(A);
   for (const mst of [B, C]) {
     const launcher = await waitView('company.html', '#open');
-    await launcher.click('#add');
+    console.log('Launcher QA: mở form thêm ' + mst);
+    await clickControl(launcher, '#add:enabled');
     await activation(mst, true);
   }
   const a = await openCompany(A);
