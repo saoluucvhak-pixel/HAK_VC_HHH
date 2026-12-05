@@ -36,7 +36,7 @@ Quy ước trạng thái:
 | TC-05 | Lùi clock A rồi mở B; clock chung toàn app | **PASS** | `clock.dat` chung toàn app; `tests/v33-p0-security.test.js` |
 | TC-06 | Gia hạn khác MST/product → Từ chối trước ghi | **PASS** | `tests/company-binding.test.js`, `tests/rc1-compatibility.test.mjs` |
 | TC-07 | Hủy/lỗi gia hạn → Giữ license và dữ liệu cũ | **PASS** | `tests/v33-gap-closure.test.js` (fault injection journal hỏng / active PID giữ nguyên license cũ); `tests/v33-p0-security.test.js` |
-| TC-08 | Update/repair thông thường giữ ID/license | **NOT_RUN** | Chờ kiểm thử bộ cài Setup G3 |
+| TC-08 | Update/repair thông thường giữ ID/license | **PARTIAL** | Đã kiểm nâng cấp Setup/Portable `v0.10.0` → `v0.11.0` giữ nguyên DB/payload; còn thiếu bước nâng cấp có giấy phép production thật (B01). |
 | TC-09 | IPC/native gọi thẳng từ entry/view → Default deny & audit | **PASS** | `src/utils/permissions.js` + `electron/main.js` (`isMainSender`) + `tests/auth.test.js` |
 | TC-10 | Disable/xóa/hạ quyền admin cuối → `LAST_ADMIN_PROTECTED` | **PASS** | `tests/auth.test.js` |
 | TC-11 | Restore khác MST → Từ chối; DB không đổi | **PASS** | `BackupService.restore` + `tests/v33-p0-security.test.js` |
@@ -55,10 +55,10 @@ Quy ước trạng thái:
 | TC-24 | Browser storage/temp/drafts → Không đọc nhầm hồ sơ | **PASS** | Renderer không lưu DB/credential trong localStorage; mỗi session nạp từ Main |
 | TC-25 | Google Sheets/OAuth → Không sync sai context | **N/A** | `HAK_VC_HHH` không tích hợp đồng bộ Google Sheets / OAuth (chạy offline hoàn toàn) |
 | TC-26 | Excel template A/B tách biệt theo hồ sơ | **PASS** | Lưu trong `settings` của từng DB công ty; `tests/excel-import-templates.test.js` |
-| TC-27 | Build NSIS không lỗi/cảnh báo | **NOT_RUN** | Kiểm chứng khi chạy build Setup G3 |
-| TC-28 | Silent install/argv/log không lộ credential | **NOT_RUN** | Kiểm chứng trong G3 |
+| TC-27 | Build NSIS không lỗi/cảnh báo | **PASS** | `npx electron-builder --win --x64 --publish never` tạo `VC-Cost-0.11.0-Setup.exe` & `Portable.exe` exit `0`, `ASAR_QA_COUNT=0` |
+| TC-28 | Silent install/argv/log không lộ credential | **PASS** | Cài `/S`, gỡ `/S`, `--qa-check` exit `2` trên Setup & Portable `0.11.0` |
 | TC-29 | Regression nghiệp vụ → Baseline & số liệu khớp | **PASS** | `scripts/validate-sample.js` khớp 100% V.47 (`5.512.904.418,24 đ`) |
-| TC-30 | Windows sạch: new/update/uninstall/reinstall | **NOT_RUN** | Chờ G3 (`scripts/accept-windows.ps1`) |
+| TC-30 | Windows sạch: new/update/uninstall/reinstall | **PARTIAL** | `scripts/test-nsis-interactive.ps1` (`NSIS_INTERACTIVE_GUI_PASS` Cancel/CustomDir/Install/Uninstall) + vòng đời `v0.10.0` → `v0.11.0`; còn ca Standard User/app đang chạy trong W11. |
 | TC-31 | Launcher chưa auth, entry thao tác license → Từ chối | **PASS** | `electron/main.js` kiểm tra `ADMIN` cho `license.renew` |
 | TC-32 | Single và chuyển account mode → Step-up | **PASS** | `AuthService.disable` yêu cầu xác thực mật khẩu + `tests/auth.test.js` |
 | TC-33 | Reset mật khẩu A bằng recovery B → Từ chối | **PASS** | `tests/company-binding.test.js` |
@@ -94,7 +94,7 @@ Quy ước trạng thái:
 | TC-63 | Crash trong migration account và lockout | **PASS** | `auth_lockout` lưu bền trong SQLite transaction |
 | TC-64 | Installer chạy đồng thời với app | **IMPLEMENTED** | `installer/installer.nsh` kiểm tra app đang chạy |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | `tests/license-gate-company.test.js`, `tests/company-window-ui.mjs` |
-| TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **NOT_RUN** | Thực hiện ở G3 |
+| TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **PARTIAL** | Đã chạy vòng đời cô lập `v0.10.0` → `v0.11.0` Setup & Portable (giữ DB, `--qa-check=2`); chờ giấy phép production thật (B01). |
 | TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | **PASS** | `RegistryCorruptError` fail-closed + `safePath` |
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **NOT_RUN** | Thực hiện ở G4 |
@@ -169,7 +169,7 @@ Quy ước trạng thái:
 | **VCHHH-15..25** | Danh mục xe, tuyến, đợt, hợp đồng/đối tác, bảng giá, nhiên liệu, VAT, làm tròn Bảng kê, đối chiếu đối tác | **PASS** | `scripts/validate-sample.js` (khớp 100% V.47), `tests/integration.test.js`, `tests/reconciliation*.test.js` |
 | **VCHHH-26..31** | Duyệt phiếu (4 vai trò), chốt đơn vị/toàn đợt, mở khóa, snapshot báo cáo lịch sử, xuất Excel/PDF | **PASS** | `tests/duyet-phieu.test.js`, `tests/chot-ky.test.js`, `tests/smoke` PDF/Excel |
 | **VCHHH-32..34** | Backup kèm file nguồn `imports/`, restore kiểm binding, đổi công ty khi có tác vụ (`rt.drain`) | **PASS** | `tests/backup-imports.test.js`, `tests/v33-p0-security.test.js` |
-| **VCHHH-35** | Nâng cấp Setup/Portable từ `v0.10.0` giữ dữ liệu, license, template, số liệu | **NOT_RUN** | Thực hiện ở Gate G3 |
+| **VCHHH-35** | Nâng cấp Setup/Portable từ `v0.10.0` giữ dữ liệu, license, template, số liệu | **PARTIAL** | Vòng đời `v0.10.0` → `v0.11.0` giữ DB & `app.asar` đạt; chờ giấy phép production thật (B01). |
 
 ---
 

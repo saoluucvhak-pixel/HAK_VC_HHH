@@ -6,7 +6,7 @@
 **Base (`main`):** `adfe936741d74f0def1fdcfb2f0f618e2c53005c`  
 **Bộ tiêu chuẩn hợp nhất:** `handoff/v33-consolidated-20261202` (`23d3366688d2cb9041cf10a4a5effbd773a454e5`)  
 **Production liền trước:** `v0.10.0` (`5ac235da234a45b5e202ef5d99a40a7152d9355d`)  
-**Phiên bản:** `0.10.0` (chưa bump sang `0.11.0` — chờ chủ sở hữu quyết định).
+**Phiên bản mục tiêu:** `0.11.0` (đã được chủ sở hữu phê duyệt tại `VCHHH-D01`; merge/tag/release chờ phê duyệt riêng).
 
 ---
 
@@ -23,9 +23,9 @@
    - `npm run test:capphep`: **PASS** (`HAK-CapPhep chuẩn OK`)
    - `npm run validate -- tests/fixtures/sample-v47.xlsx <out>`: **PASS** (khớp 100% V.47: `2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`)
    - `powershell -NoProfile -ExecutionPolicy Bypass -File electron/install-admin-windows.ps1 -CompileOnly`: **PASS** (exit `0`)
-   - Kiểm tra artifact đóng gói cục bộ Windows (`ASAR_QA_COUNT=0`, `UNPACKED_QA_EXIT=2`, `SETUP_QA_EXIT=2`, `PORTABLE_QA_EXIT=2`, `UNINSTALL_EXIT=0`):
-     - `VC-Cost-0.10.0-Setup.exe` SHA-256: `590a54b998be52fdb33a8240b4247a762b0d62da6fcb4d41e3588424a020376b`
-     - `VC-Cost-0.10.0-Portable.exe` SHA-256: `10194161feea62d78783363fa6189a39554d1a78d6954ae9d5eaa867564b784f`
+   - Kiểm tra artifact đóng gói cục bộ Windows `0.11.0` (`ASAR_QA_COUNT=0`, `SETUP_QA_EXIT=2`, `PORTABLE_QA_EXIT=2`, `NSIS_INTERACTIVE_GUI_PASS`, `V0110_LIFECYCLE_PASS`, `CREDU_ACL_DPAPI_PASS`):
+     - `VC-Cost-0.11.0-Setup.exe` SHA-256: `3e92b2ae9f730cd4661bcd029e27978c469623b25016ca3434380f6b9da8ef3b`
+     - `VC-Cost-0.11.0-Portable.exe` SHA-256: `73fcc86c36fecdc06aadec0036a154f713a31ad3e51f6af98174e0a12794ea0b`
      - *Lưu ý*: Bộ cài chính thức phát hành luôn lấy từ run Windows CI trên đúng HEAD SHA của PR #57.
 3. **Ma trận & Hồ sơ G0–G5**:
    - [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md)

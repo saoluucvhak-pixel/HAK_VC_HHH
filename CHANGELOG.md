@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased] — Nâng cấp chuẩn HAK Master Standard V3.3 (schema 10, không đổi)
+## [0.11.0] — Chuẩn hóa và nghiệm thu HAK Master Standard V3.3 (schema 10, không đổi)
 - **Registry v2 & Định danh MST canonical đầy đủ (`src/licensing/registry.js`, `binding.js`)**: Nâng cấp `normalizeMst` chuẩn hóa 13 số liền thành `10-3` và giữ số `0` đầu; bỏ gộp chi nhánh theo 10 số đầu (`mstCore`), mỗi trụ sở và chi nhánh là một hồ sơ độc lập. Bổ sung `database_id` (UUID), trạng thái gỡ tombstone (`REMOVED`), ghi atomic + Last Known Good (`LKG`), migration tự động `v1 → v2` (có sao lưu `.v1.bak`) và fail-closed khi sổ hỏng (`RECOVERY_REQUIRED`).
 - **Preflight chỉ đọc & Khôi phục an toàn (`binding.js`, `BackupService.js`)**: Phân biệt `MISSING` vs `CORRUPT` ở chế độ chỉ đọc trước khi mở/migrate DB; chặn khôi phục backup khác MST và yêu cầu xác nhận khi cùng MST khác `database_id`.
 - **Bảo mật xác thực & IPC Main (`AuthService.js`, `runtime.js`, `main.js`)**: Lưu bền trạng thái khóa đăng nhập (`auth_lockout`) trong DB; vô hiệu hóa đường tắt `VCCOST_RESET_AUTH=1` ở bản phát hành production (`allowEnvAuthReset: false`); bổ sung kiểm tra `isMainSender` (default deny iframe/cửa sổ lạ) cho toàn bộ kênh IPC Main; thêm `rt.drain()` đợi tác vụ nền khi chuyển công ty/đổi thư mục.

@@ -10,9 +10,10 @@
 
 | Hạng mục | Lệnh / Script | Phạm vi đã chứng minh |
 |---|---|---|
-| Biên dịch helper CredUI/LogonUser | `powershell -NoProfile -ExecutionPolicy Bypass -File electron/install-admin-windows.ps1 -CompileOnly` | Mã C# `HakInstallAdmin` (`credui.dll`, `LogonUser`, `WindowsIdentity`, `Get-Acl`) biên dịch sạch, exit `0`. |
-| Vòng đời Setup/Portable từ `v0.10.0` | `scripts/accept-production-upgrade.ps1` | Tải `v0.10.0`, kiểm SHA-256 gốc, cài `/S`, nâng cấp đè payload `app.asar`, kiểm cổng license chặn khi chưa kích hoạt, gỡ `/S` giữ DB, cài lại, kiểm Portable thay thế/khôi phục. |
-| Nghiệm thu bản đóng gói + `--qa-check` | `.github/workflows/windows.yml` (run `46931411285`) | Cài mới, nâng cấp schema v4/v6/v7/v8/v9 → 10, thư mục tùy chỉnh, Portable, `ASAR QA = 0`, `--qa-check` exit `2`. |
+| Kiểm thử Wizard NSIS tương tác thật | `scripts/test-nsis-interactive.ps1` (`VC-Cost-0.11.0-Setup.exe`) | **PASS** (`NSIS_INTERACTIVE_GUI_PASS`): mở trang chọn *Cài mới / Cập nhật (0.11.0)*, bấm Cancel thoát sạch; cài mới vào thư mục tùy chỉnh, khởi chạy `--enroll-install`, gỡ cài đặt exit `0`. |
+| Vòng đời `v0.10.0` → `v0.11.0` | `VC-Cost-0.10.0` (SHA `8c0080...`/`06dabb...`) → `VC-Cost-0.11.0` | **PASS** (`V0110_LIFECYCLE_PASS`): nâng cấp Setup & Portable giữ nguyên `app.db`, `ASAR_QA_COUNT=0`, `--qa-check=2`, gỡ/cài lại giữ nguyên DB. |
+| CredUI / ACL / DPAPI / HAKR1=OFF | `scripts/test-credui-acl.ps1` | **PASS** (`CREDU_ACL_DPAPI_PASS`): C# helper biên dịch sạch; ghi nhận thực tế Windows elevated Admin (`S-1-5-32-544` vs `S-1-5-21-...-500`); DPAPI CurrentUser hoạt động; `policy.qa=false`, `hakr1=false`. |
+| Nghiệm thu bản đóng gói + `--qa-check` | `.github/workflows/windows.yml` | Cài mới, nâng cấp schema v4/v6/v7/v8/v9 → 10, thư mục tùy chỉnh, Portable, `ASAR QA = 0`, `--qa-check` exit `2`. |
 | Launcher E2E đa công ty | `tests/ux-launcher-electron.mjs` | Electron thật với 3 công ty A→B→C→A, relaunch theo từng hồ sơ, giữ MST & dữ liệu riêng biệt. |
 
 ---
