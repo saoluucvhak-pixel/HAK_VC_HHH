@@ -15,6 +15,7 @@
 - Issuer và verifier Ed25519 QA trao đổi HAKR1/HAKRA1 cho hai scope. Grant đổi credential và consume cùng giao dịch SQLite. Production vẫn chạy luồng đã được phê duyệt trước đó.
 - Restore nghiệp vụ ở hồ sơ có MST giữ cấu hình phân quyền, tài khoản, lockout, định danh và journal Recovery từ hồ sơ đang mở. Dữ liệu được chuẩn bị và kiểm toàn vẹn trước khi thay thế.
 - CI Windows có bước chạy trực tiếp Setup đã cài và Portable cuối cùng trong hồ sơ cô lập, kiểm yêu cầu license, chặn `--qa-check` và không ghi database từ đường thử.
+- Bổ sung `tests/v33-gap-closure.test.js`: kiểm tra tranh chấp ghi đồng thời 2 tiến trình (`TC-38`), fault injection sổ công ty/LKG/journal gia hạn (`TC-07/14/48/58, LC-15/46`), cạnh tranh/hủy `RecoveryFlow` (`TC-60`), bảo toàn V.47 qua mở lại/nâng cấp (`TC-72`), kiểm tra biên dịch `install-admin-windows.ps1 -CompileOnly`, và lập bộ hồ sơ B01/B02/B06 (`PRODUCTION_LICENSE_REQUEST_GUIDE.md`, `WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md`, `KCS_REVIEW_PACKET.md`).
 
 ## Gate nghiệm thu
 

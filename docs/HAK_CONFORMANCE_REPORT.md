@@ -9,7 +9,7 @@
 
 Product ID `com.hakgroup.vccost`, App ID `vn.hak.vccost` và bốn vai trò ADMIN, NHAP, DUYET, XEM. So sánh nghiệp vụ bằng `npm run validate -- tests/fixtures/sample-v47.xlsx /tmp/hak-v33-v47` đạt mọi chỉ tiêu đối chiếu.
 
-Ma trận LC-01 đến LC-48, TC, VCHHH và RC nằm trong [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md). Nhật ký kỹ thuật ở [HAK_PROGRESS.md](HAK_PROGRESS.md). Chỉ chấp nhận bằng chứng đóng gói trên đúng SHA được ghi trong workflow.
+Ma trận LC-01 đến LC-48, TC, VCHHH và RC nằm trong [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md). Nhật ký kỹ thuật ở [HAK_PROGRESS.md](HAK_PROGRESS.md). Hồ sơ điều phối blocker B01/B02/B06: [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md), [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md), [KCS_REVIEW_PACKET.md](KCS_REVIEW_PACKET.md). Chỉ chấp nhận bằng chứng đóng gói trên đúng SHA được ghi trong workflow.
 
 ## Gate nghiệm thu
 

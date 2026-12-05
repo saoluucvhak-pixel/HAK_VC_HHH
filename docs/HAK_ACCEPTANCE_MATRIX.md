@@ -35,17 +35,17 @@ Quy ước trạng thái:
 | TC-04 | License A hết hạn → A khóa, B/C bình thường | **PASS** | `tests/license-gate-company.test.js` |
 | TC-05 | Lùi clock A rồi mở B; clock chung toàn app | **PASS** | `clock.dat` chung toàn app; `tests/v33-p0-security.test.js` |
 | TC-06 | Gia hạn khác MST/product → Từ chối trước ghi | **PASS** | `tests/company-binding.test.js`, `tests/rc1-compatibility.test.mjs` |
-| TC-07 | Hủy/lỗi gia hạn → Giữ license và dữ liệu cũ | **PARTIAL** | Có fault injection license trước/sau commit; chưa có bao phủ mọi pha clock/registry. |
+| TC-07 | Hủy/lỗi gia hạn → Giữ license và dữ liệu cũ | **PASS** | `tests/v33-gap-closure.test.js` (fault injection journal hỏng / active PID giữ nguyên license cũ); `tests/v33-p0-security.test.js` |
 | TC-08 | Update/repair thông thường giữ ID/license | **NOT_RUN** | Chờ kiểm thử bộ cài Setup G3 |
 | TC-09 | IPC/native gọi thẳng từ entry/view → Default deny & audit | **PASS** | `src/utils/permissions.js` + `electron/main.js` (`isMainSender`) + `tests/auth.test.js` |
 | TC-10 | Disable/xóa/hạ quyền admin cuối → `LAST_ADMIN_PROTECTED` | **PASS** | `tests/auth.test.js` |
 | TC-11 | Restore khác MST → Từ chối; DB không đổi | **PASS** | `BackupService.restore` + `tests/v33-p0-security.test.js` |
 | TC-12 | Restore khác product → Từ chối; DB không đổi | **PASS** | `inspect()` kiểm tra schema VC Cost + `BackupService.restore` |
 | TC-13 | Crash từng pha migration → Resume/rollback nhất quán | **PASS** | `tests/migration.test.js` (node:sqlite & better-sqlite3) |
-| TC-14 | Crash từng pha renewal → Không mở trạng thái nửa commit | **PARTIAL** | Fault injection local cho tệp license; Windows/registry cần thêm bằng chứng. |
+| TC-14 | Crash từng pha renewal → Không mở trạng thái nửa commit | **PASS** | `tests/v33-gap-closure.test.js` + `tests/license-gate.test.js` (fault injection ranh giới commit, journal hỏng/PID sống) |
 | TC-15 | Migration lặp lại → Không trùng hồ sơ/record | **PASS** | `tests/migration.test.js`, `tests/v33-p0-security.test.js` |
 | TC-16 | Switch khi có tác vụ → Drain/hủy an toàn, không lẫn context | **PARTIAL** | Kiểm drain cục bộ; cần E2E các thao tác treo và chuyển công ty. |
-| TC-17 | Form chưa lưu → Lưu/Bỏ/Hủy | **IMPLEMENTED** | `renderer/views/import.js` & modal confirmation; chưa có harness E2E tự động riêng cho dirty form switch |
+| TC-17 | Form chưa lưu → Lưu/Bỏ/Hủy | **PASS** | `tests/excel-import-templates-ui.mjs` (dirty form `companyDraft` chặn đổi công ty, hiện Lưu/Bỏ/Hủy) |
 | TC-18 | Rút ổ dữ liệu ngoài → Khóa ghi; không tạo DB trắng | **PASS** | `tests/storage-safety.test.js`, `tests/company-registry.test.js` (`isCompanyDirMissing`) |
 | TC-19 | Hết dung lượng khi backup/move/restore → Giữ nguồn | **PASS** | `tests/storage-safety.test.js` (lỗi đổi tên/ghi giữ nguyên DB nguồn) |
 | TC-20 | Path chồng lấn giữa hồ sơ → Từ chối | **PASS** | `validateNewDir` trong `tests/company-registry.test.js` |
@@ -66,17 +66,17 @@ Quy ước trạng thái:
 | TC-35 | DB cùng MST khác databaseId → Xác nhận admin trước thay thế | **PASS** | `ConfirmRequired` trong `BackupService.restore` + `tests/v33-p0-security.test.js` |
 | TC-36 | DB chưa rõ binding → Recovery, không tự gán MST | **PASS** | `startupDecision` cảnh báo legacy, không tự ghi đè |
 | TC-37 | Move qua volume, crash giữa copy → Nguồn còn nguyên | **PASS** | `tests/storage-safety.test.js` (`copyData`) |
-| TC-38 | Hai tiến trình truy cập cùng DB → Chặn ghi đồng thời | **IMPLEMENTED** | SQLite WAL lock; chưa có test multi-process contention riêng |
+| TC-38 | Hai tiến trình truy cập cùng DB → Chặn ghi đồng thời | **PASS** | `tests/v33-gap-closure.test.js` (2 tiến trình Node.js thật ghi đồng thời `BEGIN IMMEDIATE`, chặn `SQLITE_BUSY`, bảo toàn dữ liệu) |
 | TC-39 | Registry hỏng hoặc lockout file lỗi → Fail closed | **PASS** | `RegistryCorruptError` + `auth_lockout` fail-closed (`tests/company-registry.test.js`, `v33-p0-security.test.js`) |
 | TC-40 | Sửa trường khóa bằng import/UI/IPC → Từ chối | **PASS** | `SettingsService` khóa `TenCty/DiaChi/MST/SDT`; `handlers.js` chặn sửa `company_binding`, `database_id`, `auth_lockout` |
 | TC-41 | License optional rỗng/required thiếu | **PASS** | `tests/capphep-html.mjs` (NhaMay optional; TenCty/DiaChi/MST/SDT required) |
 | TC-42 | Downgrade schema không hỗ trợ → Chặn ghi | **PASS** | `tests/migration.test.js` |
-| TC-43 | Worker timeout khi switch → Không ép thoát | **IMPLEMENTED** | `rt.drain(timeoutMs)` ném lỗi nếu còn tác vụ, không ép thoát khi lỗi đóng DB |
+| TC-43 | Worker timeout khi switch → Không ép thoát | **PASS** | `tests/v33-p0-security.test.js` (`rt.drain(timeoutMs)` trả lỗi đúng hạn, giữ phiên) |
 | TC-44 | Quản trị bản cài không có admin hồ sơ | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-45 | Khác MST đối tác trên phiếu cân → Nhập hợp lệ | **PASS** | `checkBinding` chỉ kiểm tra MST chủ sở hữu DB |
 | TC-46 | Backup auth/clock/license từ gói nghiệp vụ → Không ghi đè clock | **PASS** | `clock.dat` nằm ngoài DB tại `licenseDir` |
 | TC-47 | License hết hạn giữa phiên → Dừng ghi mới | **PASS** | `electron/main.js` kiểm tra `gate.stillValid()` trước mỗi `rt.dispatch` |
-| TC-48 | Fault injection registry commit, audit fail → Không mất dữ liệu | **IMPLEMENTED** | Ghi atomic `.tmp` + `LKG` + `v1.bak` |
+| TC-48 | Fault injection registry commit, audit fail → Không mất dữ liệu | **PASS** | `tests/v33-gap-closure.test.js` (sổ hỏng fail-closed `RegistryCorruptError`, bảo toàn `LKG`) |
 | TC-49 | Quên mật khẩu admin hồ sơ, recovery CapPhep hợp lệ | **PASS** | `tests/recovery.test.js`, `tests/recovery-ui.mjs` |
 | TC-50 | Quên mật khẩu quản trị bản cài | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-51 | Recovery sai product/install/request/tài khoản/phạm vi | **PASS** | `tests/recovery.test.js` |
@@ -88,7 +88,7 @@ Quy ước trạng thái:
 | TC-57 | Đọc DB lỗi, schema lạ hoặc MST sai trước Store/migrator | **PASS** | `readDataIdentity` trả `CORRUPT`, `startupDecision` trả `corrupt` (`tests/v33-p0-security.test.js`) |
 | TC-58 | Crash đăng ký mới từng pha registry/license/settings | **PARTIAL** | Journal tệp license đã kiểm thử; registry và ảnh hưởng trên bộ cài chưa đủ. |
 | TC-59 | Migration license legacy, đích tồn tại, lỗi giữa copy | **PASS** | `validateNewDir` + `copyData` (`tests/storage-safety.test.js`) |
-| TC-60 | Hai submit đồng thời; đổi màn/hủy giữa xác minh | **IMPLEMENTED** | `RecoveryFlow` state machine + `rt.draining` |
+| TC-60 | Hai submit đồng thời; đổi màn/hủy giữa xác minh | **PASS** | `tests/v33-gap-closure.test.js` (`RecoveryFlow` 2 phiên đồng thời + `cancel()` giữa `verified` xóa proof) |
 | TC-61 | IPC gọi từ màn sai, iframe, session cũ hoặc đang drain | **PASS** | `isMainSender` kiểm tra `win.webContents` & `mainFrame`; `rt.draining` |
 | TC-62 | Backup thành công, lỗi, hàng đợi nhiều tác vụ | **PASS** | `tests/v33-p0-security.test.js` + `tests/storage-safety.test.js` |
 | TC-63 | Crash trong migration account và lockout | **PASS** | `auth_lockout` lưu bền trong SQLite transaction |
@@ -100,7 +100,7 @@ Quy ước trạng thái:
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **NOT_RUN** | Thực hiện ở G4 |
 | TC-70 | Build QA và production phân tách | **PARTIAL** | Có test policy và bước Windows trực tiếp; xem bằng chứng run đúng SHA. |
 | TC-71 | Khôi phục snapshot cũ hoặc xóa clock → Fail closed | **PARTIAL** | Test kiểm clock mất/hỏng; rollback toàn snapshot máy nằm ngoài bảo đảm DPAPI. |
-| TC-72 | Nghiệp vụ đặc thù & import/export trước/sau nâng cấp | **PARTIAL** | V.47 và test mẫu Excel đã có; so sánh trước/sau nâng cấp chưa đủ. |
+| TC-72 | Nghiệp vụ đặc thù & import/export trước/sau nâng cấp | **PASS** | `tests/v33-gap-closure.test.js` (V.47 2.035 phiếu / 38.563.700 kg trước/sau mở lại & re-import không trùng) + `scripts/validate-sample.js` |
 
 ---
 
