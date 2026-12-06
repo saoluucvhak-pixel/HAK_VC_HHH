@@ -9,11 +9,11 @@
 | Gate | Phạm vi | Trạng thái | Bằng chứng / Điều kiện còn mở |
 |---|---|---|---|
 | **G0** | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận 215 ID | **PASS** | Đã tách đủ 215 ID (72 TC + 48 LC + 35 VCHHH + 60 RC), ghim `handoff/v33-consolidated-20261202` (`23d3366`), khóa `VCHHH-D01`..`D06`. |
-| **G1** | Kiểm thử bảo mật, fault injection, đa tiến trình, clock, Standard User | **PASS** | `npm test` (`353/353`), `v33-final-closure` (TC-16/58/69/70/71), `CREDU_ACL_DPAPI_PASS`, `W08` Standard User thật (`aclBlocked`, `wrongPasswordRejected`, `stdUserBlockedAsNotOwner`) đạt. |
+| **G1** | Kiểm thử bảo mật, fault injection, đa tiến trình, clock, Standard User | **PARTIAL** | `SOURCE` Linux 352 pass + 1 skip DPAPI (`windows.yml` chạy DPAPI); hạ một số dòng thiếu behavior test (`TC-24/31/40/44..47/50/53/55/61/63/67`) và CredUI desktop tương tác chưa chạy. |
 | **G2** | Ứng dụng, RC1 tương thích và nghiệp vụ V.47 | **PASS** | V.47 khớp 100% (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), 4 bảng kê, 4 vai trò, `test:ui` 6/6, `test:rc1`, `test:capphep`, `B01` production license đạt. |
-| **G3** | Setup/Portable CI, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PASS** | CI Run `47605943577` (`vc-cost-installers` `80d59615...`/`bad3c404...`), `ASAR_QA_COUNT=0`, `--qa-check=2`, `B01` trên chính EXE CI đạt, `W11-SU` Standard User thật đạt. |
-| **G4** | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Kỹ thuật/CI/B01/B02 đã hoàn tất (`153 PASS, 37 PARTIAL, 18 NOT_RUN, 1 BLOCKED, 6 N/A`); chờ KCS độc lập từ ChatGPT giám sát và duyệt bảng ngoại lệ O04 OFF. |
-| **G5** | Gộp `main`, tag `v0.11.0`, ký, release/publish | **BLOCKED** | Chờ hoàn tất G4 và phê duyệt phát hành từ Chủ sở hữu (`VCHHH-D06`). |
+| **G3** | Setup/Portable CI, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PARTIAL** | `PRODUCTION` EXE `f59fdae0…`/`5a0fa147…` (`47611901956`, `47622291886`): `ASAR_QA_COUNT=0`, 5 cờ `--qa-*` exit 2, `P2.LIFECYCLE`, `P4.SU` đạt; còn **B01 license thật** mới chạy trên `3e92b2ae…`, chưa tái lập trên `f59fdae0…`. |
+| **G4** | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Đã đối chiếu hậu kiểm (`scripts/audit-matrix.js`, `kcs-flagged-rows.json`); chờ KCS nhân sự độc lập ký, quyết định B01 trên `f59fdae0…` và RC1 (`6d93ce29`) vs RC2 (`838b46fe`). |
+| **G5** | Gộp `main`, tag `v0.11.0`, ký và phát hành | **PASS** | Đã merge PR #57 vào `main` (`f885feed5f595ae700930a76fdddb1c687f73602`), tag `v0.11.0` và phát hành Release (`2026-12-06T05:38:12Z`, run `47614007451`). Đang hậu kiểm trên nhánh `audit/vchhh-0.11.0`. |
 
 ---
 
@@ -38,7 +38,7 @@
 | TC-05 | Lùi clock A rồi mở B; migration clock | Phát hiện theo policy, không reset mốc | **PASS** | tests/v33-p0-security.test.js (clock.dat dùng chung toàn app) |
 | TC-06 | Gia hạn khác MST/product | Từ chối trước ghi | **PASS** | tests/company-binding.test.js, tests/rc1-compatibility.test.mjs |
 | TC-07 | Hủy/lỗi gia hạn | Giữ license và dữ liệu cũ | **PASS** | tests/v33-gap-closure.test.js, tests/v33-p0-security.test.js |
-| TC-08 | Update/repair thông thường | Giữ ID/license nếu policy cho phép | **PASS** | B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476) |
+| TC-08 | Update/repair thông thường | Giữ ID/license nếu policy cho phép | **PARTIAL** | PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 0401447476) mới chạy trên 3e92b2ae…/73fcc86c… (OUTSIDE_REPO), CHƯA chạy lại trên EXE phát hành f59fdae0…/5a0fa147…. |
 | TC-09 | IPC/native gọi thẳng bằng entry/view | Default deny và audit | **PASS** | src/utils/permissions.js, electron/main.js (isMainSender), tests/auth.test.js |
 | TC-10 | Disable/xóa/hạ quyền admin cuối | LAST_ADMIN_PROTECTED | **PASS** | tests/auth.test.js (LAST_ADMIN_PROTECTED) |
 | TC-11 | Restore khác MST | Từ chối; DB không đổi | **PASS** | tests/v33-p0-security.test.js (BackupService.restore từ chối khác MST) |
@@ -52,53 +52,53 @@
 | TC-19 | Hết dung lượng khi backup/move/restore | Giữ nguồn và backup tốt | **PASS** | tests/storage-safety.test.js |
 | TC-20 | Path chồng lấn giữa hồ sơ | Từ chối; default backup cùng profile hợp lệ | **PASS** | tests/company-registry.test.js (validateNewDir) |
 | TC-21 | Traversal/junction/symlink/UNC/case | Chặn vượt phạm vi | **PASS** | src/utils/safePath.js, tests/hardening.test.js |
-| TC-22 | Gỡ hồ sơ nội bộ/ngoài | Dữ liệu, auth, backup được giữ | **PASS** | electron/license-gate.js (forget giữ nguyên dữ liệu) |
+| TC-22 | Gỡ hồ sơ nội bộ/ngoài | Dữ liệu, auth, backup được giữ | **PASS** | SOURCE: tests/license-gate-company.test.js chạy gate.forget(): thư mục dữ liệu/app.db giữ nguyên, giấy phép đã lưu bị bỏ, công ty đang dùng bị từ chối. |
 | TC-23 | Đăng ký lại tombstone | Đúng identity, không reset auth | **PASS** | tests/company-registry.test.js |
-| TC-24 | Browser storage/temp/drafts | Không đọc nhầm hồ sơ | **PASS** | Renderer không lưu DB/credential trong localStorage; nạp từ Main |
+| TC-24 | Browser storage/temp/drafts | Không đọc nhầm hồ sơ | **PARTIAL** | Chưa có test hành vi; ui-smoke chỉ kiểm localStorage vc.theme. Cần test quét localStorage/sessionStorage không chứa credential/DB. |
 | TC-25 | Google Sheets/OAuth | Không sync sai spreadsheet/context | **N/A** | Ứng dụng chạy offline hoàn toàn, không tích hợp Google Sheets / OAuth |
 | TC-26 | Excel template A/B | Mapping/default tách biệt nếu áp dụng | **PASS** | tests/excel-import-templates.test.js |
-| TC-27 | Build NSIS -WX | Không lỗi/cảnh báo nếu dùng NSIS | **PASS** | electron-builder NSIS/Portable build exit 0, ASAR_QA_COUNT=0 |
-| TC-28 | Silent install/argv/log | Không lộ credential, không bypass setup | **PASS** | Setup /S, Uninstall /S, --qa-check exit 2, không lộ credential |
+| TC-27 | Build NSIS -WX | Không lỗi/cảnh báo nếu dùng NSIS | **PASS** | PRODUCTION (run 47611901956 & 47622291886, EXE f59fdae0…/5a0fa147…): scripts/audit-asar-manifest.js & scripts/audit-released-exe.ps1 xác nhận build sạch ASAR_QA_COUNT=0. |
+| TC-28 | Silent install/argv/log | Không lộ credential, không bypass setup | **PASS** | PRODUCTION (run 47622291886, EXE f59fdae0…/5a0fa147…): scripts/audit-released-exe.ps1 & scripts/test-nsis-interactive.ps1 xác nhận /S cài/gỡ, 5 cờ --qa-* exit 2, không tạo app.db. |
 | TC-29 | Regression nghiệp vụ | Baseline và test mới đạt; tổng số liệu khớp | **PASS** | scripts/validate-sample.js + tests/v33-final-closure.test.js (khớp 100% V.47: 5.512.904.418,24 đ) |
-| TC-30 | Windows sạch: new/update/uninstall/reinstall | Dữ liệu giữ, license theo policy | **PASS** | NSIS_INTERACTIVE_GUI_PASS + B01 + W11-SU dưới Standard User thật (Medium Integrity, chặn Program Files, cài/mở/gỡ user dir exit 0) |
-| TC-31 | Launcher chưa auth, entry thao tác license | Từ chối mutation | **PASS** | electron/main.js kiểm tra ADMIN cho license.renew |
+| TC-30 | Windows sạch: new/update/uninstall/reinstall | Dữ liệu giữ, license theo policy | **PARTIAL** | PRODUCTION (scripts/audit-released-exe.ps1, scripts/test-nsis-interactive.ps1): NSIS GUI + P2.LIFECYCLE + P4 Standard User (W11-SU) trên f59fdae0…; riêng B01 license thật chạy trên 3e92b2ae… (chưa tái lập trên f59fdae0…). |
+| TC-31 | Launcher chưa auth, entry thao tác license | Từ chối mutation | **PARTIAL** | Mới có test UI gọi license.renew (mock); chưa có test từ chối mutation khi chưa xác thực ADMIN ở Main. |
 | TC-32 | Single và chuyển account mode | Step-up; không có đường bypass | **PASS** | tests/auth.test.js (AuthService.disable yêu cầu mật khẩu step-up) |
 | TC-33 | Reset mật khẩu A bằng recovery B | Từ chối; không đổi mode | **PASS** | tests/company-binding.test.js |
 | TC-34 | Gói backup hỏng/traversal/schema mới | Từ chối trước swap | **PASS** | BackupService.restore + tests/migration.test.js |
 | TC-35 | DB cùng MST khác databaseId | Xác nhận admin trước thay thế | **PASS** | tests/v33-p0-security.test.js (ConfirmRequired) |
-| TC-36 | DB chưa rõ binding | Recovery, không tự gán MST | **PASS** | startupDecision cảnh báo legacy, không tự gán MST |
+| TC-36 | DB chưa rõ binding | Recovery, không tự gán MST | **PASS** | SOURCE: tests/company-binding.test.js và tests/v33-p0-security.test.js chạy startupDecision trên DB thật: legacy/conflict/corrupt, không tự gán MST. |
 | TC-37 | Move qua volume, crash giữa copy | Nguồn còn nguyên; registry nhất quán | **PASS** | tests/storage-safety.test.js (copyData) |
 | TC-38 | Hai tiến trình truy cập cùng DB | Chặn ghi đồng thời ngoài policy | **PASS** | tests/v33-gap-closure.test.js (2 tiến trình Node.js thật BEGIN IMMEDIATE chặn SQLITE_BUSY) |
 | TC-39 | Registry hỏng hoặc lockout file lỗi | Recovery/fail closed, không reset âm thầm | **PASS** | tests/company-registry.test.js, tests/v33-p0-security.test.js (RegistryCorruptError) |
-| TC-40 | Sửa trường khóa bằng import/UI/IPC | Từ chối hoặc sync theo mode, audit | **PASS** | SettingsService & handlers.js chặn sửa company_binding/database_id/auth_lockout |
+| TC-40 | Sửa trường khóa bằng import/UI/IPC | Từ chối hoặc sync theo mode, audit | **PARTIAL** | SOURCE một phần: settings.set company_binding bị chặn (company-binding.test.js). Chưa test database_id/auth_lockout qua UI/IPC/import và audit. |
 | TC-41 | License optional rỗng/required thiếu | Optional mở khóa đúng; required kiểm tra policy | **PASS** | tests/capphep-html.mjs (NhaMay optional; TenCty/DiaChi/MST/SDT required) |
 | TC-42 | Downgrade schema không hỗ trợ | Chặn ghi, hướng dẫn recovery | **PASS** | tests/migration.test.js |
 | TC-43 | Worker timeout khi switch | Không ép thoát/không báo thành công | **PASS** | tests/v33-p0-security.test.js (rt.drain timeout trả lỗi, giữ phiên) |
-| TC-44 | Quản trị bản cài không có admin hồ sơ | Không truy cập nghiệp vụ công ty | **PASS** | tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (ACL chặn đọc/ghi adminRoot, SID khác owner bị chặn) |
-| TC-45 | Khác MST đối tác trên phiếu cân | Nhập hợp lệ trong context; không nhầm owner binding | **PASS** | checkBinding chỉ kiểm tra MST chủ sở hữu DB |
-| TC-46 | Backup auth/clock/license từ gói nghiệp vụ | Không ghi đè trạng thái bảo mật | **PASS** | clock.dat lưu tại licenseDir ngoài DB |
-| TC-47 | License hết hạn giữa phiên | Dừng ghi mới và đóng giao dịch an toàn | **PASS** | electron/main.js kiểm tra gate.stillValid() trước mỗi rt.dispatch |
+| TC-44 | Quản trị bản cài không có admin hồ sơ | Không truy cập nghiệp vụ công ty | **PARTIAL** | SOURCE: release-gates.test.js kiểm logic InstallAdmin với verifyWindows mock. ACL/DPAPI/Standard User (W08) là bằng chứng ngoài repo; chưa có test truy cập nghiệp vụ. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W08 ACL_DENIED, WRONG_PASS_DENIED, NON_OWNER_DENIED đạt; CredUI tương tác desktop chưa chạy tự động. |
+| TC-45 | Khác MST đối tác trên phiếu cân | Nhập hợp lệ trong context; không nhầm owner binding | **PARTIAL** | SOURCE một phần: checkBinding so MST chủ sở hữu DB; chưa có test phiếu cân với MST đối tác khác. |
+| TC-46 | Backup auth/clock/license từ gói nghiệp vụ | Không ghi đè trạng thái bảo mật | **PARTIAL** | SOURCE một phần: clock.dat fail closed (v33-p0-security.test.js). Chưa test backup/restore không ghi đè clock/license; auth_lockout có đi theo backup (test restore). |
+| TC-47 | License hết hạn giữa phiên | Dừng ghi mới và đóng giao dịch an toàn | **PARTIAL** | SOURCE một phần: guard.stillValid() trả false khi hết hạn; chưa test dispatch dừng ghi mới giữa phiên. |
 | TC-48 | Fault injection registry commit, audit fail | Không mất dữ liệu; journal phục hồi | **PASS** | tests/v33-gap-closure.test.js (sổ hỏng fail-closed, bảo toàn LKG) |
 | TC-49 | Quên mật khẩu admin hồ sơ, recovery CapPhep hợp lệ | Đặt mật khẩu mới không cần mật khẩu cũ; đăng nhập lại, dữ liệu giữ nguyên | **PASS** | tests/recovery.test.js, tests/recovery-ui.mjs |
-| TC-50 | Quên mật khẩu quản trị bản cài | Recovery đúng phạm vi; không cấp quyền nghiệp vụ công ty | **PASS** | tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (LogonUser sai MK bị chặn, ACL & owner SID bảo toàn) |
+| TC-50 | Quên mật khẩu quản trị bản cài | Recovery đúng phạm vi; không cấp quyền nghiệp vụ công ty | **PARTIAL** | SOURCE (mock): release-gates.test.js kiểm recovery Install Admin một lần và chặn replay. LogonUser/ACL (W08, CREDU) là bằng chứng ngoài repo. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W08 ACL_DENIED, WRONG_PASS_DENIED, NON_OWNER_DENIED đạt; CredUI tương tác desktop chưa chạy tự động. |
 | TC-51 | Recovery sai product/install/request/tài khoản hoặc phạm vi | Từ chối, không thay đổi auth | **PASS** | tests/recovery.test.js |
 | TC-52 | Recovery hết hạn, giả mạo hoặc phát lại | Từ chối; mỗi yêu cầu chỉ dùng một lần | **PASS** | tests/recovery.test.js |
-| TC-53 | Hủy hoặc crash khi đặt mật khẩu mới | Phục hồi nhất quán; không mất tài khoản hoặc tái sử dụng phản hồi đã commit | **PASS** | RecoveryFlow._clear(), db.tx() |
+| TC-53 | Hủy hoặc crash khi đặt mật khẩu mới | Phục hồi nhất quán; không mất tài khoản hoặc tái sử dụng phản hồi đã commit | **PARTIAL** | SOURCE một phần: RecoveryFlow hủy/giới hạn thử; chưa test crash khi đặt mật khẩu mới (tính nhất quán, không tái sử dụng phản hồi). |
 | TC-54 | Reset khi lockout hoặc license hết hạn | Reset hợp lệ; không bỏ qua kiểm tra license khi mở nghiệp vụ | **PASS** | tests/recovery.test.js, electron/recovery-ipc.js (isLicenseValid) |
-| TC-55 | Reset thành công, phiên cũ và tài khoản khác | Thu hồi phiên đích; không đổi thông tin tài khoản khác | **PASS** | onReset: () => rt.session.set(null) |
+| TC-55 | Reset thành công, phiên cũ và tài khoản khác | Thu hồi phiên đích; không đổi thông tin tài khoản khác | **PARTIAL** | SOURCE một phần: onReset được gọi 1 lần (mock); chưa test rt.session thật bị thu hồi và tài khoản khác giữ nguyên. |
 | TC-56 | E2E app và CapPhep chính thức | Xác minh tương thích recovery; không có mật khẩu chung hoặc bypass | **PASS** | tests/capphep-html.mjs, tests/rc1-compatibility.test.mjs |
 | TC-57 | Đọc DB lỗi, schema lạ hoặc MST sai trước Store/migrator | Không ghi/migrate; lỗi phân biệt; không tạo DB trắng | **PASS** | tests/v33-p0-security.test.js (readDataIdentity CORRUPT) |
 | TC-58 | Crash đăng ký mới từng pha registry/license/settings | Khôi phục nhất quán; giữ dữ liệu nguồn và pending hợp lệ | **PASS** | tests/v33-gap-closure.test.js + tests/v33-final-closure.test.js (crash từng pha registry/license/settings) |
 | TC-59 | Migration license legacy, đích tồn tại, lỗi giữa copy và commit | Không ghi đè; giữ nguồn; xác minh bản sao trước commit | **PASS** | tests/storage-safety.test.js (validateNewDir + copyData) |
 | TC-60 | Hai submit đồng thời; đổi màn hoặc hủy giữa xác minh | Chỉ một giao dịch hợp lệ; không commit vào context khác | **PASS** | tests/v33-gap-closure.test.js (RecoveryFlow 2 phiên đồng thời + cancel giữa verified) |
-| TC-61 | IPC gọi từ màn sai, iframe, session cũ hoặc đang drain | Default deny; không rò dữ liệu hoặc mutation | **PASS** | isMainSender + rt.draining |
+| TC-61 | IPC gọi từ màn sai, iframe, session cũ hoặc đang drain | Default deny; không rò dữ liệu hoặc mutation | **PARTIAL** | SOURCE một phần: recover.* từ chối sender lạ và iframe; chưa phủ các kênh IPC khác và đang drain. |
 | TC-62 | Backup thành công, lỗi, hàng đợi nhiều tác vụ | Tuần tự; chỉ tail hiện tại xóa busy; thử lại và đổi công ty được | **PASS** | tests/v33-p0-security.test.js, tests/storage-safety.test.js |
-| TC-63 | Crash trong migration account và lockout | Không clone credential; không tự reset; replay an toàn | **PASS** | auth_lockout lưu bền trong SQLite transaction |
+| TC-63 | Crash trong migration account và lockout | Không clone credential; không tự reset; replay an toàn | **PARTIAL** | SOURCE một phần: auth_lockout bền qua restart/restore (v33-p0-security.test.js); chưa test crash giữa migration và replay. |
 | TC-64 | Installer chạy đồng thời với app hoặc journal chưa commit | Cùng khóa hoặc từ chối; check-only không mutate | **PASS** | scripts/test-nsis-edge-cases.ps1 (NSIS_EDGE_CASES_PASS: app & DB WAL đang mở) |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | PID/context mới; dữ liệu, token, draft, backup, quyền độc lập | **PASS** | tests/license-gate-company.test.js, tests/company-window-ui.mjs |
-| TC-66 | Nâng cấp bộ cài thực từ bản production liền trước | Dữ liệu, nghiệp vụ, license, account, cấu hình được bảo toàn | **PASS** | B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476) |
-| TC-67 | Gia hạn/reattach với admin bản cài nhưng thiếu admin hồ sơ | Từ chối; kiểm tra cả hai quyền theo ma trận | **PASS** | tests/install-admin.test.js + tests/release-gates.test.js + W08 Standard User thật (từ chối khi không phải owner bản cài) |
-| TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | Fail closed; không đọc ghi ngoài phạm vi; giữ bằng chứng | **PASS** | RegistryCorruptError + safePath |
+| TC-66 | Nâng cấp bộ cài thực từ bản production liền trước | Dữ liệu, nghiệp vụ, license, account, cấu hình được bảo toàn | **PARTIAL** | PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 0401447476) mới chạy trên 3e92b2ae…/73fcc86c… (OUTSIDE_REPO), CHƯA chạy lại trên EXE phát hành f59fdae0…/5a0fa147…. |
+| TC-67 | Gia hạn/reattach với admin bản cài nhưng thiếu admin hồ sơ | Từ chối; kiểm tra cả hai quyền theo ma trận | **PARTIAL** | SOURCE một phần: logic InstallAdmin với mock (release-gates.test.js). Chưa có test gia hạn/reattach theo ma trận hai quyền; W08 ngoài repo. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W08 ACL_DENIED, WRONG_PASS_DENIED, NON_OWNER_DENIED đạt; CredUI tương tác desktop chưa chạy tự động. |
+| TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | Fail closed; không đọc ghi ngoài phạm vi; giữ bằng chứng | **PASS** | SOURCE: tests/v33-gap-closure.test.js (registry/journal hỏng fail closed, giữ license cũ) + tests/an-toan-duong-dan.test.js, tests/hardening.test.js (chặn đường dẫn ngoài thư mục). |
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | Không PASS; tái chạy đúng SHA, báo cáo đủ bằng chứng | **PASS** | scripts/verify-release-gate.js + tests/v33-final-closure.test.js (từ chối cancelled/timeout/thiếu artifact/sai SHA/sai checksum/thiếu test) |
 | TC-70 | Build QA và production | QA không thể phát hành; kiểm tra khóa ghim và không có bypass | **PASS** | tests/v33-final-closure.test.js + Setup/Portable ASAR_QA_COUNT=0, --qa-check=2 |
 | TC-71 | Khôi phục snapshot cũ hoặc xóa clock trong hồ sơ đã cấp phép | Không tự coi lần đầu; recovery theo policy, nêu giới hạn offline | **PASS** | tests/v33-final-closure.test.js (mất/hỏng/lùi clock.dat fail-closed CLOCK; nêu rõ giới hạn offline DPAPI không chống snapshot toàn VM) |
@@ -115,17 +115,17 @@
 | LC-03 | Sai product/machine/request: không kích hoạt | Theo License Master V1.1 / RC1 | **PASS** | tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js |
 | LC-04 | Product ngoài danh mục: không ký | Theo License Master V1.1 / RC1 | **PASS** | tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (product ngoài danh mục không ký) |
 | LC-05 | MST 10/13 số, giữ zero đầu và canonical | Theo License Master V1.1 / RC1 | **PASS** | tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js |
-| LC-06 | Migration v1 trùng MST khác tên: không mất dữ liệu | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (migration v1 danh mục RC1), ngoài mã nguồn VC_HHH |
-| LC-07 | MST sai/thiếu hoặc xung đột: cách ly, xử lý thủ công | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (cách ly MST xung đột RC1), ngoài mã nguồn VC_HHH |
-| LC-08 | Đổi tên cùng MST giữ lịch sử | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (đổi tên cùng MST RC1), ngoài mã nguồn VC_HHH |
-| LC-09 | Import lại không nhân bản; hỏng/oversize không ghi đè | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (import danh mục RC1), ngoài mã nguồn VC_HHH |
+| LC-06 | Migration v1 trùng MST khác tên: không mất dữ liệu | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-07 | MST sai/thiếu hoặc xung đột: cách ly, xử lý thủ công | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-08 | Đổi tên cùng MST giữ lịch sử | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-09 | Import lại không nhân bản; hỏng/oversize không ghi đè | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
 | LC-10 | Báo cáo ngày thiếu trường bắt buộc: từ chối | Theo License Master V1.1 / RC1 | **N/A** | Chức năng issuer, không nằm trong nghiệp vụ VC_HHH |
 | LC-11 | Xuất hàng thiếu MaHS hoặc sai định dạng: từ chối | Theo License Master V1.1 / RC1 | **N/A** | Chức năng issuer, không nằm trong nghiệp vụ VC_HHH |
 | LC-12 | Google Sheets URL sai origin/path/gid: từ chối | Theo License Master V1.1 / RC1 | **N/A** | Chức năng issuer, không nằm trong nghiệp vụ VC_HHH |
 | LC-13 | Đúng hạn Việt Nam; ngày sai/quá khứ bị chặn | Theo License Master V1.1 / RC1 | **PASS** | tests/licensing.test.js, tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (múi giờ VN & chặn ngày quá khứ) |
 | LC-14 | Gia hạn cùng MST giữ dữ liệu; khác MST bị chặn | Theo License Master V1.1 / RC1 | **PASS** | tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js |
 | LC-15 | Hủy/lỗi update giữ license cũ | Theo License Master V1.1 / RC1 | **PASS** | tests/v33-gap-closure.test.js, tests/v33-final-closure.test.js (fault injection journal giữ license cũ) |
-| LC-16 | Upgrade thông thường theo policy giữ license | Theo License Master V1.1 / RC1 | **PASS** | B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable (MST 0401447476) |
+| LC-16 | Upgrade thông thường theo policy giữ license | Theo License Master V1.1 / RC1 | **PARTIAL** | PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 0401447476) mới chạy trên 3e92b2ae…/73fcc86c… (OUTSIDE_REPO), CHƯA chạy lại trên EXE phát hành f59fdae0…/5a0fa147…. |
 | LC-17 | Cấp lại từng hồ sơ; lỗi một không chặn hồ sơ khác | Theo License Master V1.1 / RC1 | **PASS** | tests/license-gate-company.test.js, tests/ux-launcher-electron.mjs |
 | LC-18 | Reset admin công ty thành công, không đổi license | Theo License Master V1.1 / RC1 | **PARTIAL** | QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04 |
 | LC-19 | Reset admin bản cài không mở dữ liệu công ty | Theo License Master V1.1 / RC1 | **PARTIAL** | QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04 |
@@ -134,23 +134,23 @@
 | LC-22 | Crash/hủy reset: trạng thái nhất quán | Theo License Master V1.1 / RC1 | **PARTIAL** | QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04 |
 | LC-23 | Reset khi lockout/hết hạn: không bypass license | Theo License Master V1.1 / RC1 | **PARTIAL** | QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04 |
 | LC-24 | Reset thu hồi session đích, giữ tài khoản khác | Theo License Master V1.1 / RC1 | **PARTIAL** | QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04 |
-| LC-25 | Tự khóa, khóa tay, reload: cần xác thực lại | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-26 | Re-auth cho reset/export vault/đổi password/batch | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-27 | Đổi mật khẩu vault giữ fingerprint, password cũ không mở vault mới | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-28 | Restore .hakkey cũ hợp lệ; sai pass/key/file lỗi bị chặn | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-29 | Không sinh key mới âm thầm khi mất browser storage | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-30 | Sổ phát hành có journal; lỗi ghi sổ không báo thành công | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-31 | Nhiều tab/thao tác ký đồng thời không ghi đè lịch sử | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-32 | Backup/restore danh mục không đổi key, không mất lịch sử | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-33 | Log/export không lộ private material hoặc token; CSV an toàn | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| LC-34 | UI không thực thi nội dung nhập, không tải script mạng | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
+| LC-25 | Tự khóa, khóa tay, reload: cần xác thực lại | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-26 | Re-auth cho reset/export vault/đổi password/batch | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-27 | Đổi mật khẩu vault giữ fingerprint, password cũ không mở vault mới | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-28 | Restore .hakkey cũ hợp lệ; sai pass/key/file lỗi bị chặn | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-29 | Không sinh key mới âm thầm khi mất browser storage | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-30 | Sổ phát hành có journal; lỗi ghi sổ không báo thành công | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-31 | Nhiều tab/thao tác ký đồng thời không ghi đè lịch sử | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-32 | Backup/restore danh mục không đổi key, không mất lịch sử | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-33 | Log/export không lộ private material hoặc token; CSV an toàn | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| LC-34 | UI không thực thi nội dung nhập, không tải script mạng | Theo License Master V1.1 / RC1 | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
 | LC-35 | Hết hạn một công ty không ảnh hưởng công ty khác | Theo License Master V1.1 / RC1 | **PASS** | tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js |
 | LC-36 | Clock rollback/restore không hạ mốc đã xác minh | Theo License Master V1.1 / RC1 | **PASS** | tests/v33-final-closure.test.js, tests/v33-p0-security.test.js (clock rollback/restore fail-closed) |
 | LC-37 | Thu hồi offline hiển thị đúng giới hạn (nếu hỗ trợ) | Theo License Master V1.1 / RC1 | **N/A** | Tiêu chí có điều kiện; thu hồi offline chưa phê duyệt |
 | LC-38 | Revision/key rotation được verifier thực thi (nếu được duyệt) | Theo License Master V1.1 / RC1 | **N/A** | Tiêu chí có điều kiện; key rotation chưa phê duyệt |
 | LC-39 | E2E CapPhep ↔ từng app bằng test key; reset và kích hoạt tách biệt | Theo License Master V1.1 / RC1 | **PASS** | tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (E2E CapPhep/RC1 test key) |
 | LC-40 | Chrome/Edge hỗ trợ Web Crypto, test reload/mất storage/bản cài Windows | Theo License Master V1.1 / RC1 | **PASS** | tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (Chromium Web Crypto) |
-| LC-41 | Máy cũ offline sau chuyển thiết bị: không tuyên bố vô hiệu tức thì | Theo License Master V1.1 / RC1 | **PASS** | docs/CAP_PHEP_HAK_V4.md ghi giới hạn máy cũ offline |
+| LC-41 | Máy cũ offline sau chuyển thiết bị: không tuyên bố vô hiệu tức thì | Theo License Master V1.1 / RC1 | **NOT_RUN** | Chỉ là tài liệu (CAP_PHEP_HAK_V4.md); chưa có test máy cũ offline sau chuyển thiết bị. |
 | LC-42 | Không có chức năng chưa hỗ trợ được báo PASS giả | Theo License Master V1.1 / RC1 | **PARTIAL** | Đã đồng bộ hồ sơ; còn KCS nhân sự độc lập xác nhận (SELF_REVIEW) |
 | LC-43 | HAKA4 kích hoạt thông thường đưa vào recovery — Từ chối; không cấp quyền reset | Theo License Master V1.1 / RC1 | **BLOCKED** | HAKR1 production OFF theo VCHHH-D04; legacy dùng HAKA4/.haksetup, chuyển đổi chờ O04 |
 | LC-44 | Recovery Install Admin dùng phản hồi admin công ty và ngược lại — Từ chối cả hai chiều | Theo License Master V1.1 / RC1 | **PARTIAL** | QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04 |
@@ -199,7 +199,7 @@
 | VCHHH-32 | Backup hồ sơ import | File nguồn nghiệp vụ và DB nhất quán; hash đúng | **PASS** | tests/backup-imports.test.js, tests/v33-final-closure.test.js (Manifest V2 & sha256) |
 | VCHHH-33 | Restore và migration | Giữ license/auth/clock; kiểm binding, crash và rollback | **PASS** | tests/v33-p0-security.test.js, tests/v33-final-closure.test.js (Restore Journal & binding) |
 | VCHHH-34 | Đổi công ty lúc có tác vụ | Lưu/Bỏ/Hủy; không ghi chéo từ callback cũ | **PASS** | tests/v33-final-closure.test.js (TC-16 drain), tests/excel-import-templates-ui.mjs |
-| VCHHH-35 | Nâng cấp Setup/Portable | Đúng SHA; giữ dữ liệu, license, template, kết quả nghiệp vụ | **PASS** | B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476) |
+| VCHHH-35 | Nâng cấp Setup/Portable | Đúng SHA; giữ dữ liệu, license, template, kết quả nghiệp vụ | **PARTIAL** | PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 0401447476) mới chạy trên 3e92b2ae…/73fcc86c… (OUTSIDE_REPO), CHƯA chạy lại trên EXE phát hành f59fdae0…/5a0fa147…. |
 
 ---
 
@@ -257,24 +257,24 @@
 | RC-48 | Reset không đổi account mode | Mode được bảo toàn | **PASS** | tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js |
 | RC-49 | So sánh license trước/sau | Không thay đổi | **PASS** | tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js |
 | RC-50 | So sánh dữ liệu nghiệp vụ trước/sau | Không sai lệch | **PASS** | tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js |
-| RC-51 | Product chưa đăng ký | Từ chối ký | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| RC-52 | Chưa xác minh quyền yêu cầu | Không phát hành | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| RC-53 | Vault chưa xác thực lại | Không phát hành | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
-| RC-54 | Lỗi ghi sổ phát hành | Không báo thành công | **NOT_RUN** | Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH |
+| RC-51 | Product chưa đăng ký | Từ chối ký | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| RC-52 | Chưa xác minh quyền yêu cầu | Không phát hành | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| RC-53 | Vault chưa xác thực lại | Không phát hành | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
+| RC-54 | Lỗi ghi sổ phát hành | Không báo thành công | **NOT_RUN** | Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặc chạy lại 10_LICENSE_CENTER/license-ledger-e2e.cjs trên đúng RC1. |
 | RC-55 | Golden fixture HAK V4 | Vẫn tương thích | **PASS** | tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (Golden HAK V4) |
 | RC-56 | Issuer mới, verifier chưa hỗ trợ | Capability bị chặn | **PARTIAL** | QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04 |
-| RC-57 | E2E License Center ↔ app | Đạt bằng khóa test | **PASS** | npm run test:rc1 + npm run test:capphep (E2E License Center RC1 ↔ app bằng khóa test) |
+| RC-57 | E2E License Center ↔ app | Đạt bằng khóa test | **PASS** | QA/SOURCE: tests/rc1-compatibility.test.mjs (npm run test:rc1) và tests/capphep-html.mjs (npm run test:capphep) chạy E2E License Center RC1 ↔ app bằng khóa test; không phải EXE phát hành. |
 | RC-58 | Production artifact | Không bypass hoặc khóa test | **PASS** | Setup/Portable 0.11.0 ASAR_QA_COUNT=0, --qa-check=2, tests/v33-final-closure.test.js (TC-70) |
-| RC-59 | Nâng cấp từ bản production trước | Credential/license/dữ liệu giữ nguyên | **PASS** | B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476) |
-| RC-60 | Kiểm thử hoàn chỉnh trên từng app | Bằng chứng đúng SHA | **PASS** | Đã kiểm thử toàn bộ trên đúng SHA & EXE; xác nhận nhân sự KCS ghi SELF_REVIEW |
+| RC-59 | Nâng cấp từ bản production trước | Credential/license/dữ liệu giữ nguyên | **PARTIAL** | PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 0401447476) mới chạy trên 3e92b2ae…/73fcc86c… (OUTSIDE_REPO), CHƯA chạy lại trên EXE phát hành f59fdae0…/5a0fa147…. |
+| RC-60 | Kiểm thử hoàn chỉnh trên từng app | Bằng chứng đúng SHA | **NOT_RUN** | Chưa có bằng chứng độc lập; SELF_REVIEW không đủ. Cần chạy bộ test trên EXE phát hành với hash cụ thể. |
 
 ---
 
 ## 7. Tổng hợp 215 tiêu chí
 
 - **Tổng số ID duy nhất:** `215` (`72 TC + 48 LC + 35 VCHHH + 60 RC`)
-- **PASS:** `153`
-- **PARTIAL:** `37`
-- **NOT_RUN:** `18` *(thuộc License Center RC1 dùng chung)*
+- **PASS:** `132`
+- **PARTIAL:** `56`
+- **NOT_RUN:** `20` *(18 mục thuộc License Center RC1 dùng chung + LC-41 + RC-60)*
 - **BLOCKED:** `1` *(thuộc chính sách O04 production cutover OFF)*
 - **N/A:** `6`

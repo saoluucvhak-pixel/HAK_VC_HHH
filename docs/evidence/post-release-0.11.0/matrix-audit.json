@@ -5,191 +5,20 @@
  "absent": [],
  "extra": [],
  "statusCounts": {
-  "PASS": 153,
+  "PASS": 132,
+  "PARTIAL": 56,
   "N/A": 6,
-  "NOT_RUN": 18,
-  "PARTIAL": 37,
+  "NOT_RUN": 20,
   "BLOCKED": 1
  },
  "passByKind": {
-  "BEHAVIOR": 126,
-  "STRUCTURE": 4,
-  "PROSE": 20,
-  "MISSING_REF": 3
+  "BEHAVIOR": 132,
+  "STRUCTURE": 0,
+  "PROSE": 0,
+  "MISSING_REF": 0
  },
- "missingRefFiles": [
-  "tests/install-admin.test.js"
- ],
- "flagged": [
-  {
-   "id": "TC-08",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
-  },
-  {
-   "id": "TC-22",
-   "kind": "STRUCTURE",
-   "missing": [],
-   "evidence": "electron/license-gate.js (forget giữ nguyên dữ liệu)"
-  },
-  {
-   "id": "TC-24",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "Renderer không lưu DB/credential trong localStorage; nạp từ Main"
-  },
-  {
-   "id": "TC-27",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "electron-builder NSIS/Portable build exit 0, ASAR_QA_COUNT=0"
-  },
-  {
-   "id": "TC-28",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "Setup /S, Uninstall /S, --qa-check exit 2, không lộ credential"
-  },
-  {
-   "id": "TC-30",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "NSIS_INTERACTIVE_GUI_PASS + B01 + W11-SU dưới Standard User thật (Medium Integrity, chặn Program Files, cài/mở/gỡ user dir exit 0)"
-  },
-  {
-   "id": "TC-31",
-   "kind": "STRUCTURE",
-   "missing": [],
-   "evidence": "electron/main.js kiểm tra ADMIN cho license.renew"
-  },
-  {
-   "id": "TC-36",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "startupDecision cảnh báo legacy, không tự gán MST"
-  },
-  {
-   "id": "TC-40",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "SettingsService & handlers.js chặn sửa company_binding/database_id/auth_lockout"
-  },
-  {
-   "id": "TC-44",
-   "kind": "MISSING_REF",
-   "missing": [
-    "tests/install-admin.test.js"
-   ],
-   "evidence": "tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (ACL chặn đọc/ghi adminRoot, SID khác owner bị chặn)"
-  },
-  {
-   "id": "TC-45",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "checkBinding chỉ kiểm tra MST chủ sở hữu DB"
-  },
-  {
-   "id": "TC-46",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "clock.dat lưu tại licenseDir ngoài DB"
-  },
-  {
-   "id": "TC-47",
-   "kind": "STRUCTURE",
-   "missing": [],
-   "evidence": "electron/main.js kiểm tra gate.stillValid() trước mỗi rt.dispatch"
-  },
-  {
-   "id": "TC-50",
-   "kind": "MISSING_REF",
-   "missing": [
-    "tests/install-admin.test.js"
-   ],
-   "evidence": "tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (LogonUser sai MK bị chặn, ACL & owner SID bảo toàn)"
-  },
-  {
-   "id": "TC-53",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "RecoveryFlow._clear(), db.tx()"
-  },
-  {
-   "id": "TC-55",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "onReset: () => rt.session.set(null)"
-  },
-  {
-   "id": "TC-61",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "isMainSender + rt.draining"
-  },
-  {
-   "id": "TC-63",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "auth_lockout lưu bền trong SQLite transaction"
-  },
-  {
-   "id": "TC-66",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
-  },
-  {
-   "id": "TC-67",
-   "kind": "MISSING_REF",
-   "missing": [
-    "tests/install-admin.test.js"
-   ],
-   "evidence": "tests/install-admin.test.js + tests/release-gates.test.js + W08 Standard User thật (từ chối khi không phải owner bản cài)"
-  },
-  {
-   "id": "TC-68",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "RegistryCorruptError + safePath"
-  },
-  {
-   "id": "LC-16",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable (MST 0401447476)"
-  },
-  {
-   "id": "LC-41",
-   "kind": "STRUCTURE",
-   "missing": [],
-   "evidence": "docs/CAP_PHEP_HAK_V4.md ghi giới hạn máy cũ offline"
-  },
-  {
-   "id": "VCHHH-35",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
-  },
-  {
-   "id": "RC-57",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "npm run test:rc1 + npm run test:capphep (E2E License Center RC1 ↔ app bằng khóa test)"
-  },
-  {
-   "id": "RC-59",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
-  },
-  {
-   "id": "RC-60",
-   "kind": "PROSE",
-   "missing": [],
-   "evidence": "Đã kiểm thử toàn bộ trên đúng SHA & EXE; xác nhận nhân sự KCS ghi SELF_REVIEW"
-  }
- ],
+ "missingRefFiles": [],
+ "flagged": [],
  "rows": [
   {
    "id": "TC-01",
@@ -269,11 +98,13 @@
   },
   {
    "id": "TC-08",
-   "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
+   ],
    "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
+   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
   },
   {
    "id": "TC-09",
@@ -415,12 +246,12 @@
   {
    "id": "TC-22",
    "status": "PASS",
-   "kind": "STRUCTURE",
+   "kind": "BEHAVIOR",
    "refs": [
-    "electron/license-gate.js"
+    "tests/license-gate-company.test.js"
    ],
    "missing": [],
-   "evidence": "electron/license-gate.js (forget giữ nguyên dữ liệu)"
+   "evidence": "SOURCE: tests/license-gate-company.test.js chạy gate.forget(): thư mục dữ liệu/app.db giữ nguyên, giấy phép đã lưu bị bỏ, công ty đang dùng bị từ chối."
   },
   {
    "id": "TC-23",
@@ -434,11 +265,11 @@
   },
   {
    "id": "TC-24",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Renderer không lưu DB/credential trong localStorage; nạp từ Main"
+   "evidence": "Chưa có test hành vi; ui-smoke chỉ kiểm localStorage vc.theme. Cần test quét localStorage/sessionStorage không chứa credential/DB."
   },
   {
    "id": "TC-25",
@@ -461,18 +292,24 @@
   {
    "id": "TC-27",
    "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-asar-manifest.js",
+    "scripts/audit-released-exe.ps1"
+   ],
    "missing": [],
-   "evidence": "electron-builder NSIS/Portable build exit 0, ASAR_QA_COUNT=0"
+   "evidence": "PRODUCTION (run 47611901956 & 47622291886, EXE f59fdae0…/5a0fa147…): scripts/audit-asar-manifest.js & scripts/audit-released-exe.ps1 xác nhận build sạch ASAR_QA_COUNT=0."
   },
   {
    "id": "TC-28",
    "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1",
+    "scripts/test-nsis-interactive.ps1"
+   ],
    "missing": [],
-   "evidence": "Setup /S, Uninstall /S, --qa-check exit 2, không lộ credential"
+   "evidence": "PRODUCTION (run 47622291886, EXE f59fdae0…/5a0fa147…): scripts/audit-released-exe.ps1 & scripts/test-nsis-interactive.ps1 xác nhận /S cài/gỡ, 5 cờ --qa-* exit 2, không tạo app.db."
   },
   {
    "id": "TC-29",
@@ -487,21 +324,22 @@
   },
   {
    "id": "TC-30",
-   "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1",
+    "scripts/test-nsis-interactive.ps1"
+   ],
    "missing": [],
-   "evidence": "NSIS_INTERACTIVE_GUI_PASS + B01 + W11-SU dưới Standard User thật (Medium Integrity, chặn Program Files, cài/mở/gỡ user dir exit 0)"
+   "evidence": "PRODUCTION (scripts/audit-released-exe.ps1, scripts/test-nsis-interactive.ps1): NSIS GUI + P2.LIFECYCLE + P4 Standard User (W11-SU) trên f59fdae0…; riêng B01 license thật chạy trên 3e92b2ae… (chưa tái"
   },
   {
    "id": "TC-31",
-   "status": "PASS",
-   "kind": "STRUCTURE",
-   "refs": [
-    "electron/main.js"
-   ],
+   "status": "PARTIAL",
+   "kind": "PROSE",
+   "refs": [],
    "missing": [],
-   "evidence": "electron/main.js kiểm tra ADMIN cho license.renew"
+   "evidence": "Mới có test UI gọi license.renew (mock); chưa có test từ chối mutation khi chưa xác thực ADMIN ở Main."
   },
   {
    "id": "TC-32",
@@ -546,10 +384,13 @@
   {
    "id": "TC-36",
    "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
    "missing": [],
-   "evidence": "startupDecision cảnh báo legacy, không tự gán MST"
+   "evidence": "SOURCE: tests/company-binding.test.js và tests/v33-p0-security.test.js chạy startupDecision trên DB thật: legacy/conflict/corrupt, không tự gán MST."
   },
   {
    "id": "TC-37",
@@ -584,11 +425,11 @@
   },
   {
    "id": "TC-40",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "SettingsService & handlers.js chặn sửa company_binding/database_id/auth_lockout"
+   "evidence": "SOURCE một phần: settings.set company_binding bị chặn (company-binding.test.js). Chưa test database_id/auth_lockout qua UI/IPC/import và audit."
   },
   {
    "id": "TC-41",
@@ -622,39 +463,37 @@
   },
   {
    "id": "TC-44",
-   "status": "PASS",
-   "kind": "MISSING_REF",
-   "refs": [],
-   "missing": [
-    "tests/install-admin.test.js"
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
    ],
-   "evidence": "tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (ACL chặn đọc/ghi adminRoot, SID khác owner bị chặn)"
+   "missing": [],
+   "evidence": "SOURCE: release-gates.test.js kiểm logic InstallAdmin với verifyWindows mock. ACL/DPAPI/Standard User (W08) là bằng chứng ngoài repo; chưa có test truy cập nghiệp vụ. Bổ sung Windows runner (scripts/a"
   },
   {
    "id": "TC-45",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "checkBinding chỉ kiểm tra MST chủ sở hữu DB"
+   "evidence": "SOURCE một phần: checkBinding so MST chủ sở hữu DB; chưa có test phiếu cân với MST đối tác khác."
   },
   {
    "id": "TC-46",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "clock.dat lưu tại licenseDir ngoài DB"
+   "evidence": "SOURCE một phần: clock.dat fail closed (v33-p0-security.test.js). Chưa test backup/restore không ghi đè clock/license; auth_lockout có đi theo backup (test restore)."
   },
   {
    "id": "TC-47",
-   "status": "PASS",
-   "kind": "STRUCTURE",
-   "refs": [
-    "electron/main.js"
-   ],
+   "status": "PARTIAL",
+   "kind": "PROSE",
+   "refs": [],
    "missing": [],
-   "evidence": "electron/main.js kiểm tra gate.stillValid() trước mỗi rt.dispatch"
+   "evidence": "SOURCE một phần: guard.stillValid() trả false khi hết hạn; chưa test dispatch dừng ghi mới giữa phiên."
   },
   {
    "id": "TC-48",
@@ -679,13 +518,13 @@
   },
   {
    "id": "TC-50",
-   "status": "PASS",
-   "kind": "MISSING_REF",
-   "refs": [],
-   "missing": [
-    "tests/install-admin.test.js"
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
    ],
-   "evidence": "tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (LogonUser sai MK bị chặn, ACL & owner SID bảo toàn)"
+   "missing": [],
+   "evidence": "SOURCE (mock): release-gates.test.js kiểm recovery Install Admin một lần và chặn replay. LogonUser/ACL (W08, CREDU) là bằng chứng ngoài repo. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W"
   },
   {
    "id": "TC-51",
@@ -709,11 +548,11 @@
   },
   {
    "id": "TC-53",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "RecoveryFlow._clear(), db.tx()"
+   "evidence": "SOURCE một phần: RecoveryFlow hủy/giới hạn thử; chưa test crash khi đặt mật khẩu mới (tính nhất quán, không tái sử dụng phản hồi)."
   },
   {
    "id": "TC-54",
@@ -728,11 +567,11 @@
   },
   {
    "id": "TC-55",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "onReset: () => rt.session.set(null)"
+   "evidence": "SOURCE một phần: onReset được gọi 1 lần (mock); chưa test rt.session thật bị thu hồi và tài khoản khác giữ nguyên."
   },
   {
    "id": "TC-56",
@@ -788,11 +627,11 @@
   },
   {
    "id": "TC-61",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "isMainSender + rt.draining"
+   "evidence": "SOURCE một phần: recover.* từ chối sender lạ và iframe; chưa phủ các kênh IPC khác và đang drain."
   },
   {
    "id": "TC-62",
@@ -807,11 +646,11 @@
   },
   {
    "id": "TC-63",
-   "status": "PASS",
+   "status": "PARTIAL",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "auth_lockout lưu bền trong SQLite transaction"
+   "evidence": "SOURCE một phần: auth_lockout bền qua restart/restore (v33-p0-security.test.js); chưa test crash giữa migration và replay."
   },
   {
    "id": "TC-64",
@@ -836,31 +675,35 @@
   },
   {
    "id": "TC-66",
-   "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
+   ],
    "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
+   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
   },
   {
    "id": "TC-67",
-   "status": "PASS",
-   "kind": "MISSING_REF",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
    "refs": [
-    "tests/release-gates.test.js"
+    "scripts/audit-released-exe.ps1"
    ],
-   "missing": [
-    "tests/install-admin.test.js"
-   ],
-   "evidence": "tests/install-admin.test.js + tests/release-gates.test.js + W08 Standard User thật (từ chối khi không phải owner bản cài)"
+   "missing": [],
+   "evidence": "SOURCE một phần: logic InstallAdmin với mock (release-gates.test.js). Chưa có test gia hạn/reattach theo ma trận hai quyền; W08 ngoài repo. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W08"
   },
   {
    "id": "TC-68",
    "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/an-toan-duong-dan.test.js",
+    "tests/hardening.test.js"
+   ],
    "missing": [],
-   "evidence": "RegistryCorruptError + safePath"
+   "evidence": "SOURCE: tests/v33-gap-closure.test.js (registry/journal hỏng fail closed, giữ license cũ) + tests/an-toan-duong-dan.test.js, tests/hardening.test.js (chặn đường dẫn ngoài thư mục)."
   },
   {
    "id": "TC-69",
@@ -969,7 +812,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (migration v1 danh mục RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-07",
@@ -977,7 +820,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (cách ly MST xung đột RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-08",
@@ -985,7 +828,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (đổi tên cùng MST RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-09",
@@ -993,7 +836,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (import danh mục RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-10",
@@ -1056,11 +899,13 @@
   },
   {
    "id": "LC-16",
-   "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
+   ],
    "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable (MST 0401447476)"
+   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
   },
   {
    "id": "LC-17",
@@ -1149,7 +994,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-26",
@@ -1157,7 +1002,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-27",
@@ -1165,7 +1010,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-28",
@@ -1173,7 +1018,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-29",
@@ -1181,7 +1026,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-30",
@@ -1189,7 +1034,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-31",
@@ -1197,7 +1042,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-32",
@@ -1205,7 +1050,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-33",
@@ -1213,7 +1058,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-34",
@@ -1221,7 +1066,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/khóa/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "LC-35",
@@ -1286,13 +1131,11 @@
   },
   {
    "id": "LC-41",
-   "status": "PASS",
-   "kind": "STRUCTURE",
-   "refs": [
-    "docs/CAP_PHEP_HAK_V4.md"
-   ],
+   "status": "NOT_RUN",
+   "kind": "PROSE",
+   "refs": [],
    "missing": [],
-   "evidence": "docs/CAP_PHEP_HAK_V4.md ghi giới hạn máy cũ offline"
+   "evidence": "Chỉ là tài liệu (CAP_PHEP_HAK_V4.md); chưa có test máy cũ offline sau chuyển thiết bị."
   },
   {
    "id": "LC-42",
@@ -1725,11 +1568,13 @@
   },
   {
    "id": "VCHHH-35",
-   "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
+   ],
    "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
+   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
   },
   {
    "id": "RC-01",
@@ -2355,7 +2200,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "RC-52",
@@ -2363,7 +2208,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "RC-53",
@@ -2371,7 +2216,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "RC-54",
@@ -2379,7 +2224,7 @@
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (vault/sổ phát hành RC1), ngoài mã nguồn VC_HHH"
+   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
   },
   {
    "id": "RC-55",
@@ -2407,10 +2252,13 @@
   {
    "id": "RC-57",
    "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
    "missing": [],
-   "evidence": "npm run test:rc1 + npm run test:capphep (E2E License Center RC1 ↔ app bằng khóa test)"
+   "evidence": "QA/SOURCE: tests/rc1-compatibility.test.mjs (npm run test:rc1) và tests/capphep-html.mjs (npm run test:capphep) chạy E2E License Center RC1 ↔ app bằng khóa test; không phải EXE phát hành."
   },
   {
    "id": "RC-58",
@@ -2424,19 +2272,21 @@
   },
   {
    "id": "RC-59",
-   "status": "PASS",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
+   ],
    "missing": [],
-   "evidence": "B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476)"
+   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
   },
   {
    "id": "RC-60",
-   "status": "PASS",
+   "status": "NOT_RUN",
    "kind": "PROSE",
    "refs": [],
    "missing": [],
-   "evidence": "Đã kiểm thử toàn bộ trên đúng SHA & EXE; xác nhận nhân sự KCS ghi SELF_REVIEW"
+   "evidence": "Chưa có bằng chứng độc lập; SELF_REVIEW không đủ. Cần chạy bộ test trên EXE phát hành với hash cụ thể."
   }
  ]
 }

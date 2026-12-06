@@ -194,10 +194,31 @@ try { Get-Content -LiteralPath '$adminRoot\owner-state.txt' -ErrorAction Stop | 
     Add-R 'P4.SU.SETUP.EXIT' ($c -eq 0 -and (Test-Path (Join-Path $suInst 'VC Cost.exe'))) "cài vào thư mục người dùng exit=$c"
     if (Test-Path (Join-Path $suInst 'VC Cost.exe')) {
       $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& `"$suInst\VC Cost.exe`" --qa-check") 'qacheck'
+      if ($c -eq -2147483645) {
+        # Fallback: chạy qua ScheduledTask (LogonType Interactive/Limited) khi Start-Process -Credential thiếu interactive desktop trên runner
+        $tn = 'VCCAuditSU_' + (Get-Random -Max 9999)
+        $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& `"$suInst\VC Cost.exe`" --qa-check > `"$share\qacheck-st.out`" 2> `"$share\qacheck-st.err`""
+        Register-ScheduledTask -TaskName $tn -Action $act -User ".\$user" -Password $pw -RunLevel Limited -Force | Out-Null
+        Start-ScheduledTask -TaskName $tn; Start-Sleep 3
+        for ($i=0; $i -lt 20; $i++) { if ((Get-ScheduledTask -TaskName $tn).State -ne 'Running') { break }; Start-Sleep 1 }
+        $c = (Get-ScheduledTaskInfo -TaskName $tn).LastTaskResult
+        Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
+      }
+      Copy-Item "$share\*.err" $OutDir -ErrorAction SilentlyContinue
       Add-R 'P4.SU.QA_CHECK' ($c -eq 2) "exit=$c"
       $sp = Join-Path $share 'su-gate.json'
       $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`"") 'gate'
       $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
+      if (-not $gr) {
+        $tn2 = 'VCCAuditSUGate_' + (Get-Random -Max 9999)
+        $act2 = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`""
+        Register-ScheduledTask -TaskName $tn2 -Action $act2 -User ".\$user" -Password $pw -RunLevel Limited -Force | Out-Null
+        Start-ScheduledTask -TaskName $tn2; Start-Sleep 3
+        for ($i=0; $i -lt 25; $i++) { if ((Get-ScheduledTask -TaskName $tn2).State -ne 'Running') { break }; Start-Sleep 1 }
+        Unregister-ScheduledTask -TaskName $tn2 -Confirm:$false -ErrorAction SilentlyContinue
+        $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
+      }
+      Copy-Item "$share\*.err" $OutDir -ErrorAction SilentlyContinue
       Add-R 'P4.SU.GATE' ($gr -and $gr.licenseRequired -and !(Test-Path "$share\su-data\data\app.db")) "licenseRequired=$($gr.licenseRequired)"
       $un = (Get-ChildItem -LiteralPath $suInst -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
       $c = Run-SU $un @('/S') 'uninstall'; Start-Sleep 3

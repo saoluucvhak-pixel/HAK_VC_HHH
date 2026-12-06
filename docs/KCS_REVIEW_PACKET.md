@@ -17,15 +17,16 @@
    - Không sửa đổi `Product ID` (`com.hakgroup.vccost`), `App ID` (`vn.hak.vccost`), public key production, 4 vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), hoặc công thức nghiệp vụ đã duyệt.
    - Không chứa `policy.qa.json` hoặc `test-issuer` trong bản phát hành (`ASAR QA = 0`, `--qa-check` trả mã `2`).
 2. **Kiểm thử tự động đã chạy thực tế**:
-   - `npm test`: **353/353 PASS** (toàn bộ `tests/*.test.js` gồm `v33-p0-security.test.js`, `v33-e2e-real.test.js`, `v33-gap-closure.test.js`, `v33-final-closure.test.js`)
+   - `npm test`: **352 pass + 1 skip (DPAPI chỉ-Windows) trên Linux**; trên Windows (`windows.yml`) chạy cả test DPAPI (`tests/*.test.js` gồm `v33-p0-security.test.js`, `v33-e2e-real.test.js`, `v33-gap-closure.test.js`, `v33-final-closure.test.js`)
    - `npm run test:ui`: **6/6 PASS** (`ui-smoke.mjs`, `excel-import-templates-ui.mjs`, `activation-ui.mjs`, `recovery-ui.mjs`, `company-ui.mjs`, `company-window-ui.mjs`)
    - `npm run test:rc1`: **PASS** (`RC1 COMPATIBILITY E2E OK`)
    - `npm run test:capphep`: **PASS** (`HAK-CapPhep chuẩn OK`)
    - `npm run validate -- tests/fixtures/sample-v47.xlsx <out>`: **PASS** (khớp 100% V.47: `2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`)
    - `powershell -NoProfile -ExecutionPolicy Bypass -File electron/install-admin-windows.ps1 -CompileOnly`: **PASS** (exit `0`)
-   - Kiểm tra artifact đóng gói chính thức từ GitHub Actions Run `47605943577` (`vc-cost-installers`, `sourceSha: 977791c456603a227353da5f230dabf6498f6642`, `CI_ASAR_QA_COUNT=0`, `CI_SETUP_QA_EXIT=2`, `B01_APP_VERIFIED`, `B01_PORTABLE_VERIFIED`):
-     - `VC-Cost-0.11.0-Setup.exe` SHA-256: `80d59615d673f73076d2c538adc118681b24d54f007735ce43d25665aef18ef4`
-     - `VC-Cost-0.11.0-Portable.exe` SHA-256: `bad3c404fe4d51129b597678a038cb73d7ac3bd599e952dd2dc409abeec27825`
+   - Kiểm tra artifact phát hành chính thức từ GitHub Actions Run `47611901956` / Release `v0.11.0` (Run `47614007451`, `sourceSha: f885feed5f595ae700930a76fdddb1c687f73602`, hậu kiểm `47622291886` & `47622496280`: `ASAR_QA_COUNT=0`, 5 cờ `--qa-*` exit `2`, payload equivalence `5449` vs `5450` tệp chỉ khác `policy.qa.json`, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `P2.LIFECYCLE`):
+     - `VC-Cost-0.11.0-Setup.exe` SHA-256: `f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb`
+     - `VC-Cost-0.11.0-Portable.exe` SHA-256: `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9`
+     - *Ghi chú dựng lại EXE*: Bộ cài được dựng lại sau khi bộ cài ứng viên ban đầu (`3e92b2ae…`/`73fcc86c…`) được nghiệm thu; chỉ thay đổi `docs/` giữa `977791c` và `f885feed`, mã ứng dụng không đổi.
 3. **Ma trận & Hồ sơ G0–G5**:
    - [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md)
    - [HAK_CONFORMANCE_REPORT.md](HAK_CONFORMANCE_REPORT.md)
@@ -42,7 +43,7 @@
 
 | Blocker | Nội dung | Hướng dẫn xử lý |
 |---|---|---|
-| **B01** | **ĐÃ ĐẠT (PASS)** — Nghiệm thu nâng cấp `v0.10.0` → `v0.11.0` (Setup & Portable) và rollback bằng giấy phép **production** thật (MST `0401447476`), giữ nguyên V.47 / 4 vai trò / mẫu Excel / DPAPI | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
-| **B02** | **ĐÃ ĐẠT (PASS)** — Đạt đủ `W01..W12` (bao gồm `W08` & `W11-SU` dưới Standard User thật `Medium Mandatory Level`) | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
+| **B01** | **PARTIAL** — Đã chạy nâng cấp `v0.10.0` → `v0.11.0` với giấy phép **production** thật (MST `0401447476`) trên bộ cài `3e92b2ae…`/`73fcc86c…`; trên EXE phát hành `f59fdae0…`/`5a0fa147…` mới chạy `P2.LIFECYCLE` không license thật — chưa chạy lại B01 với license thật trên đúng EXE phát hành | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
+| **B02** | **PARTIAL** — Đã đạt trên EXE phát hành (`f59fdae0…`): `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `P2.LIFECYCLE`, `P4.SU`, `CREDU_ACL_DPAPI_PASS`, `W08` ACL/LogonUser; phần CredUI desktop tương tác chưa chạy tự động | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
 | **B05** | Recovery `HAKR1`/`HAKRA1` mới ở mức QA (chưa bật production) | Chờ phê duyệt wire/trust/cutover O04 |
 | **B06** | KCS độc lập kiểm định trên bản sạch đúng HEAD SHA & ký xác nhận | Chủ sở hữu chỉ định người/Agent kiểm độc lập |
