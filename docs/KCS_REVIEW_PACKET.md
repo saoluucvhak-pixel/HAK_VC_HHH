@@ -23,10 +23,9 @@
    - `npm run test:capphep`: **PASS** (`HAK-CapPhep chuẩn OK`)
    - `npm run validate -- tests/fixtures/sample-v47.xlsx <out>`: **PASS** (khớp 100% V.47: `2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`)
    - `powershell -NoProfile -ExecutionPolicy Bypass -File electron/install-admin-windows.ps1 -CompileOnly`: **PASS** (exit `0`)
-   - Kiểm tra artifact đóng gói cục bộ Windows `0.11.0` (`ASAR_QA_COUNT=0`, `SETUP_QA_EXIT=2`, `PORTABLE_QA_EXIT=2`, `NSIS_INTERACTIVE_GUI_PASS`, `V0110_LIFECYCLE_PASS`, `CREDU_ACL_DPAPI_PASS`):
-     - `VC-Cost-0.11.0-Setup.exe` SHA-256: `3e92b2ae9f730cd4661bcd029e27978c469623b25016ca3434380f6b9da8ef3b`
-     - `VC-Cost-0.11.0-Portable.exe` SHA-256: `73fcc86c36fecdc06aadec0036a154f713a31ad3e51f6af98174e0a12794ea0b`
-     - *Lưu ý*: Bộ cài chính thức phát hành luôn lấy từ run Windows CI trên đúng HEAD SHA của PR #57.
+   - Kiểm tra artifact đóng gói chính thức từ GitHub Actions Run `47605943577` (`vc-cost-installers`, `sourceSha: 977791c456603a227353da5f230dabf6498f6642`, `CI_ASAR_QA_COUNT=0`, `CI_SETUP_QA_EXIT=2`, `B01_APP_VERIFIED`, `B01_PORTABLE_VERIFIED`):
+     - `VC-Cost-0.11.0-Setup.exe` SHA-256: `80d59615d673f73076d2c538adc118681b24d54f007735ce43d25665aef18ef4`
+     - `VC-Cost-0.11.0-Portable.exe` SHA-256: `bad3c404fe4d51129b597678a038cb73d7ac3bd599e952dd2dc409abeec27825`
 3. **Ma trận & Hồ sơ G0–G5**:
    - [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md)
    - [HAK_CONFORMANCE_REPORT.md](HAK_CONFORMANCE_REPORT.md)
@@ -44,6 +43,6 @@
 | Blocker | Nội dung | Hướng dẫn xử lý |
 |---|---|---|
 | **B01** | **ĐÃ ĐẠT (PASS)** — Nghiệm thu nâng cấp `v0.10.0` → `v0.11.0` (Setup & Portable) và rollback bằng giấy phép **production** thật (MST `0401447476`), giữ nguyên V.47 / 4 vai trò / mẫu Excel / DPAPI | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
-| **B02** | **PARTIAL** — Đã đạt tự động 10/12 mục (`W01..W07`, `W09`, `W10`, `W12`); chỉ còn 2 thao tác Standard User (`W08`, `W11-SU`) | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
+| **B02** | **ĐÃ ĐẠT (PASS)** — Đạt đủ `W01..W12` (bao gồm `W08` & `W11-SU` dưới Standard User thật `Medium Mandatory Level`) | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
 | **B05** | Recovery `HAKR1`/`HAKRA1` mới ở mức QA (chưa bật production) | Chờ phê duyệt wire/trust/cutover O04 |
 | **B06** | KCS độc lập kiểm định trên bản sạch đúng HEAD SHA & ký xác nhận | Chủ sở hữu chỉ định người/Agent kiểm độc lập |

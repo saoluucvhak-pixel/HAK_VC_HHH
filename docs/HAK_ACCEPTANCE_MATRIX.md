@@ -9,11 +9,11 @@
 | Gate | Phạm vi | Trạng thái | Bằng chứng / Điều kiện còn mở |
 |---|---|---|---|
 | **G0** | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận 215 ID | **PASS** | Đã tách đủ 215 ID (72 TC + 48 LC + 35 VCHHH + 60 RC), ghim `handoff/v33-consolidated-20261202` (`23d3366`), khóa `VCHHH-D01`..`D06`. |
-| **G1** | Kiểm thử bảo mật, fault injection, đa tiến trình, clock | **PARTIAL** | `npm test`, `v33-p0-security`, `v33-gap-closure`, `v33-final-closure` (TC-16/58/69/70/71), `CREDU_ACL_DPAPI_PASS` đạt; còn ca CredUI Standard User (`W08`). |
+| **G1** | Kiểm thử bảo mật, fault injection, đa tiến trình, clock, Standard User | **PASS** | `npm test` (`353/353`), `v33-final-closure` (TC-16/58/69/70/71), `CREDU_ACL_DPAPI_PASS`, `W08` Standard User thật (`aclBlocked`, `wrongPasswordRejected`, `stdUserBlockedAsNotOwner`) đạt. |
 | **G2** | Ứng dụng, RC1 tương thích và nghiệp vụ V.47 | **PASS** | V.47 khớp 100% (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), 4 bảng kê, 4 vai trò, `test:ui` 6/6, `test:rc1`, `test:capphep`, `B01` production license đạt. |
-| **G3** | Setup/Portable, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PARTIAL** | `ASAR_QA_COUNT=0`, `--qa-check=2`, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `B01` Setup/Portable/Rollback đạt; còn 1 ca cài đặt Standard User (`W11-SU`). |
-| **G4** | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Kỹ thuật/CI/B01 đã hoàn tất; chờ xác nhận 2 ca Standard User (`W08`/`W11-SU`), nhân sự KCS độc lập (`SELF_REVIEW`) và bảng ngoại lệ O04 OFF. |
-| **G5** | Gộp `main`, tag `v0.11.0`, ký, release/publish | **BLOCKED** | Chưa được Chủ sở hữu phê duyệt (`VCHHH-D06`). |
+| **G3** | Setup/Portable CI, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PASS** | CI Run `47605943577` (`vc-cost-installers` `80d59615...`/`bad3c404...`), `ASAR_QA_COUNT=0`, `--qa-check=2`, `B01` trên chính EXE CI đạt, `W11-SU` Standard User thật đạt. |
+| **G4** | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Kỹ thuật/CI/B01/B02 đã hoàn tất (`153 PASS, 37 PARTIAL, 18 NOT_RUN, 1 BLOCKED, 6 N/A`); chờ KCS độc lập từ ChatGPT giám sát và duyệt bảng ngoại lệ O04 OFF. |
+| **G5** | Gộp `main`, tag `v0.11.0`, ký, release/publish | **BLOCKED** | Chờ hoàn tất G4 và phê duyệt phát hành từ Chủ sở hữu (`VCHHH-D06`). |
 
 ---
 
@@ -23,8 +23,7 @@
 |---|---|---|---|
 | **O04 Cutover OFF (`VCHHH-D04`)** | `LC-18..24`, `LC-43..45`, `RC-01..19`, `RC-21..25`, `RC-30`, `RC-47`, `RC-56` (phần production `HAKR1`) | `PARTIAL` / `BLOCKED` | `HAKR1/HAKRA1` production cố ý giữ **OFF** theo quyết định `VCHHH-D04`; toàn bộ phần QA test-key & legacy `RecoveryFlow` đã đạt. Đề xuất giữ nguyên ngoại lệ OFF khi phát hành `v0.11.0`. |
 | **License Center RC1 dùng chung** | `LC-06..09`, `LC-25..34`, `RC-51..54` | `NOT_RUN` | Chức năng vault/issuer nội bộ nằm ở repo/tool `License Center RC1`, không thuộc mã nguồn app `VC_HHH`. Đã kiểm tương thích E2E phía VC_HHH qua `test:rc1` & `test:capphep`. |
-| **Standard User Windows tương tác** | `TC-30`, `TC-44`, `TC-50`, `TC-67` (`W08`, `W11-SU`) | `PARTIAL` | Môi trường tự động chạy dưới Administrator; không dùng Elevated Admin thay thế Standard User. Đã gom thành 2 bước kiểm tay tối thiểu trong `WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md`. |
-| **KCS nhân sự độc lập & Quyền G5** | `LC-42`, `G4`, `G5` | `PARTIAL` / `BLOCKED` | Đã chạy KCS subagent độc lập (`SELF_REVIEW`); chờ người kiểm KCS chỉ định và phê duyệt G5 (merge/tag/sign/publish). |
+| **KCS độc lập & Quyền G5** | `LC-42`, `G4`, `G5` | `PARTIAL` / `BLOCKED` | Đã hoàn tất toàn bộ kiểm thử kỹ thuật (kể cả `W08` & `W11-SU` dưới Standard User thật) và KCS subagent (`SELF_REVIEW`); chờ ChatGPT giám sát KCS độc lập và phê duyệt G5 (merge/tag/sign/publish). |
 
 ---
 
@@ -61,7 +60,7 @@
 | TC-27 | Build NSIS -WX | Không lỗi/cảnh báo nếu dùng NSIS | **PASS** | electron-builder NSIS/Portable build exit 0, ASAR_QA_COUNT=0 |
 | TC-28 | Silent install/argv/log | Không lộ credential, không bypass setup | **PASS** | Setup /S, Uninstall /S, --qa-check exit 2, không lộ credential |
 | TC-29 | Regression nghiệp vụ | Baseline và test mới đạt; tổng số liệu khớp | **PASS** | scripts/validate-sample.js + tests/v33-final-closure.test.js (khớp 100% V.47: 5.512.904.418,24 đ) |
-| TC-30 | Windows sạch: new/update/uninstall/reinstall | Dữ liệu giữ, license theo policy | **PARTIAL** | Đạt NSIS_INTERACTIVE_GUI_PASS & B01 lifecycle; còn 1 ca cài đặt Standard User (W11-SU) |
+| TC-30 | Windows sạch: new/update/uninstall/reinstall | Dữ liệu giữ, license theo policy | **PASS** | NSIS_INTERACTIVE_GUI_PASS + B01 + W11-SU dưới Standard User thật (Medium Integrity, chặn Program Files, cài/mở/gỡ user dir exit 0) |
 | TC-31 | Launcher chưa auth, entry thao tác license | Từ chối mutation | **PASS** | electron/main.js kiểm tra ADMIN cho license.renew |
 | TC-32 | Single và chuyển account mode | Step-up; không có đường bypass | **PASS** | tests/auth.test.js (AuthService.disable yêu cầu mật khẩu step-up) |
 | TC-33 | Reset mật khẩu A bằng recovery B | Từ chối; không đổi mode | **PASS** | tests/company-binding.test.js |
@@ -75,13 +74,13 @@
 | TC-41 | License optional rỗng/required thiếu | Optional mở khóa đúng; required kiểm tra policy | **PASS** | tests/capphep-html.mjs (NhaMay optional; TenCty/DiaChi/MST/SDT required) |
 | TC-42 | Downgrade schema không hỗ trợ | Chặn ghi, hướng dẫn recovery | **PASS** | tests/migration.test.js |
 | TC-43 | Worker timeout khi switch | Không ép thoát/không báo thành công | **PASS** | tests/v33-p0-security.test.js (rt.drain timeout trả lỗi, giữ phiên) |
-| TC-44 | Quản trị bản cài không có admin hồ sơ | Không truy cập nghiệp vụ công ty | **PARTIAL** | tests/install-admin.test.js & CREDU_ACL_DPAPI_PASS đạt; còn ca CredUI Standard User (W08) |
+| TC-44 | Quản trị bản cài không có admin hồ sơ | Không truy cập nghiệp vụ công ty | **PASS** | tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (ACL chặn đọc/ghi adminRoot, SID khác owner bị chặn) |
 | TC-45 | Khác MST đối tác trên phiếu cân | Nhập hợp lệ trong context; không nhầm owner binding | **PASS** | checkBinding chỉ kiểm tra MST chủ sở hữu DB |
 | TC-46 | Backup auth/clock/license từ gói nghiệp vụ | Không ghi đè trạng thái bảo mật | **PASS** | clock.dat lưu tại licenseDir ngoài DB |
 | TC-47 | License hết hạn giữa phiên | Dừng ghi mới và đóng giao dịch an toàn | **PASS** | electron/main.js kiểm tra gate.stillValid() trước mỗi rt.dispatch |
 | TC-48 | Fault injection registry commit, audit fail | Không mất dữ liệu; journal phục hồi | **PASS** | tests/v33-gap-closure.test.js (sổ hỏng fail-closed, bảo toàn LKG) |
 | TC-49 | Quên mật khẩu admin hồ sơ, recovery CapPhep hợp lệ | Đặt mật khẩu mới không cần mật khẩu cũ; đăng nhập lại, dữ liệu giữ nguyên | **PASS** | tests/recovery.test.js, tests/recovery-ui.mjs |
-| TC-50 | Quên mật khẩu quản trị bản cài | Recovery đúng phạm vi; không cấp quyền nghiệp vụ công ty | **PARTIAL** | tests/install-admin.test.js & CREDU_ACL_DPAPI_PASS đạt; còn ca CredUI Standard User (W08) |
+| TC-50 | Quên mật khẩu quản trị bản cài | Recovery đúng phạm vi; không cấp quyền nghiệp vụ công ty | **PASS** | tests/install-admin.test.js + CREDU_ACL_DPAPI_PASS + W08 Standard User thật (LogonUser sai MK bị chặn, ACL & owner SID bảo toàn) |
 | TC-51 | Recovery sai product/install/request/tài khoản hoặc phạm vi | Từ chối, không thay đổi auth | **PASS** | tests/recovery.test.js |
 | TC-52 | Recovery hết hạn, giả mạo hoặc phát lại | Từ chối; mỗi yêu cầu chỉ dùng một lần | **PASS** | tests/recovery.test.js |
 | TC-53 | Hủy hoặc crash khi đặt mật khẩu mới | Phục hồi nhất quán; không mất tài khoản hoặc tái sử dụng phản hồi đã commit | **PASS** | RecoveryFlow._clear(), db.tx() |
@@ -98,7 +97,7 @@
 | TC-64 | Installer chạy đồng thời với app hoặc journal chưa commit | Cùng khóa hoặc từ chối; check-only không mutate | **PASS** | scripts/test-nsis-edge-cases.ps1 (NSIS_EDGE_CASES_PASS: app & DB WAL đang mở) |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | PID/context mới; dữ liệu, token, draft, backup, quyền độc lập | **PASS** | tests/license-gate-company.test.js, tests/company-window-ui.mjs |
 | TC-66 | Nâng cấp bộ cài thực từ bản production liền trước | Dữ liệu, nghiệp vụ, license, account, cấu hình được bảo toàn | **PASS** | B01 Production Upgrade E2E v0.10.0 → v0.11.0 Setup & Portable + Rollback (MST 0401447476) |
-| TC-67 | Gia hạn/reattach với admin bản cài nhưng thiếu admin hồ sơ | Từ chối; kiểm tra cả hai quyền theo ma trận | **PARTIAL** | tests/install-admin.test.js & tests/release-gates.test.js đạt; còn ca CredUI Standard User (W08) |
+| TC-67 | Gia hạn/reattach với admin bản cài nhưng thiếu admin hồ sơ | Từ chối; kiểm tra cả hai quyền theo ma trận | **PASS** | tests/install-admin.test.js + tests/release-gates.test.js + W08 Standard User thật (từ chối khi không phải owner bản cài) |
 | TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | Fail closed; không đọc ghi ngoài phạm vi; giữ bằng chứng | **PASS** | RegistryCorruptError + safePath |
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | Không PASS; tái chạy đúng SHA, báo cáo đủ bằng chứng | **PASS** | scripts/verify-release-gate.js + tests/v33-final-closure.test.js (từ chối cancelled/timeout/thiếu artifact/sai SHA/sai checksum/thiếu test) |
 | TC-70 | Build QA và production | QA không thể phát hành; kiểm tra khóa ghim và không có bypass | **PASS** | tests/v33-final-closure.test.js + Setup/Portable ASAR_QA_COUNT=0, --qa-check=2 |
@@ -274,8 +273,8 @@
 ## 7. Tổng hợp 215 tiêu chí
 
 - **Tổng số ID duy nhất:** `215` (`72 TC + 48 LC + 35 VCHHH + 60 RC`)
-- **PASS:** `149`
-- **PARTIAL:** `41`
+- **PASS:** `153`
+- **PARTIAL:** `37`
 - **NOT_RUN:** `18` *(thuộc License Center RC1 dùng chung)*
 - **BLOCKED:** `1` *(thuộc chính sách O04 production cutover OFF)*
 - **N/A:** `6`

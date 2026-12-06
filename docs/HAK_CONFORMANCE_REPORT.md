@@ -16,11 +16,11 @@ Ma trận LC-01 đến LC-48, TC, VCHHH và RC nằm trong [HAK_ACCEPTANCE_MATRI
 | Gate | Phạm vi | Trạng thái | Bằng chứng |
 |---|---|---|---|
 | G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận 215 ID | **PASS** | Đã tách đủ 215 ID riêng biệt (`72 TC + 48 LC + 35 VCHHH + 60 RC`), ghim chuẩn `23d3366`, khóa `VCHHH-D01`..`D06`. |
-| G1 | Kiểm thử bảo mật, fault injection, đa tiến trình, clock | **PARTIAL** | `npm test` (`353/353`), `v33-p0-security`, `v33-gap-closure`, `v33-final-closure` (TC-16/58/69/70/71), `CREDU_ACL_DPAPI_PASS` đạt; còn 1 ca CredUI Standard User (`W08`). |
+| G1 | Kiểm thử bảo mật, fault injection, đa tiến trình, clock, Standard User | **PASS** | `npm test` (`353/353`), `v33-final-closure` (TC-16/58/69/70/71), `CREDU_ACL_DPAPI_PASS`, `W08` Standard User thật (`aclBlocked`, `wrongPasswordRejected`, `stdUserBlockedAsNotOwner`) đạt. |
 | G2 | Ứng dụng, RC1 tương thích và nghiệp vụ V.47 | **PASS** | V.47 khớp 100% (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), 4 bảng kê, 4 vai trò, `test:ui` 6/6, `test:rc1`, `test:capphep`, `B01` production license đạt. |
-| G3 | Setup/Portable, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PARTIAL** | `ASAR_QA_COUNT=0`, `--qa-check=2`, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `B01` Setup/Portable/Rollback đạt; còn 1 ca cài đặt Standard User (`W11-SU`). |
-| G4 | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Kỹ thuật/CI/B01 đã hoàn tất (`149 PASS, 41 PARTIAL, 18 NOT_RUN, 1 BLOCKED, 6 N/A`); chờ 2 ca Standard User (`W08`/`W11-SU`), nhân sự KCS độc lập (`SELF_REVIEW`) và duyệt bảng ngoại lệ O04 OFF. |
-| G5 | Gộp `main`, tag `v0.11.0`, ký và phát hành | **BLOCKED** | Chờ đủ điều kiện G4 và phê duyệt riêng từ Chủ sở hữu (`VCHHH-D06`). |
+| G3 | Setup/Portable CI, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PASS** | CI Run `47605943577` (`vc-cost-installers` `80d59615...`/`bad3c404...`), `ASAR_QA_COUNT=0`, `--qa-check=2`, `B01` trên chính EXE CI đạt, `W11-SU` Standard User thật đạt. |
+| G4 | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Kỹ thuật/CI/B01/B02 đã hoàn tất (`153 PASS, 37 PARTIAL, 18 NOT_RUN, 1 BLOCKED, 6 N/A`); chờ KCS độc lập từ ChatGPT giám sát và duyệt bảng ngoại lệ O04 OFF. |
+| G5 | Gộp `main`, tag `v0.11.0`, ký và phát hành | **BLOCKED** | Chờ hoàn tất G4 và phê duyệt phát hành từ Chủ sở hữu (`VCHHH-D06`). |
 
 ## Kết quả còn phụ thuộc
 
