@@ -275,3 +275,66 @@ test('chống lùi đồng hồ: lùi quá 36 giờ so với lần kiểm tra tr
     e.clock.now = NOW + 86400 * 20; assert.equal(g.check().ok, true); assert.equal(g._read().lastSeen, NOW + 86400 * 20);
   } finally { e.done(); }
 });
+
+test('gia hạn: tiến trình dừng trước/sau commit, mở lại đúng giấy phép và chặn phát lại', () => {
+  const { spawnSync } = require('node:child_process');
+  for (const phase of ['before', 'after']) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hak-renew-crash-'));
+    try {
+      const run = (mode) => spawnSync(process.execPath, ['-e', `
+        const assert = require('node:assert/strict');
+        const fs = require('node:fs');
+        const path = require('node:path');
+        const { LicenseGuard, fingerprint } = require('./src/licensing');
+        const { newIssuer, issue } = require('./tests/helpers/test-issuer');
+        const [dir, phase, mode] = process.argv.slice(1);
+        const settings = path.join(dir, 'fixture.json');
+        const fixture = fs.existsSync(settings) ? JSON.parse(fs.readFileSync(settings, 'utf8')) : { issuer: newIssuer() };
+        // Chỉ trong test: dữ liệu giả và protector không phụ thuộc Windows/DPAPI.
+        const g = new LicenseGuard({file: path.join(dir, 'license.haklic'),
+          now: () => 1800000000, publicKey: fixture.issuer.x,
+          protector: { encrypt: (b) => b, decrypt: (b) => b },
+          machine: () => fingerprint(() => ({machine: 'QA', serial: 'QA'}))});
+        const activate = (en, expiresAt) => issue(fixture.issuer, en.wire, {issuedAt: 1799999999, expiresAt}).file;
+        if (mode === 'crash') {
+          const first = g.newEnrollment();
+          const initial = activate(first, 1800010000);
+          g.enrollmentFrom(first.session).accept(initial);
+          const second = g.newEnrollment();
+          const next = activate(second, 1800020000);
+          // Test issuer ephemeral; fixture chứa đúng hai credential thử và không vào repo.
+          fs.writeFileSync(settings, JSON.stringify({issuer: {x: fixture.issuer.x}, first: first.session, initial: initial.toString('base64')}));
+          const write = g._writeLicenseBytes.bind(g);
+          g._writeLicenseBytes = (bytes) => {
+            if (phase === 'after') write(bytes);
+            process.exit(73);
+          };
+          g.enrollmentFrom(second.session).accept(next);
+          assert.fail('đáng lẽ tiến trình đã dừng trong giao dịch');
+        }
+        assert.ok(fs.existsSync(g.journalFile));
+        const result = g.check();
+        assert.equal(result.ok, true, result.reason);
+        assert.equal(result.expiresAt, phase === 'after' ? 1800020000 : 1800010000);
+        assert.equal(fs.existsSync(g.journalFile), false);
+        assert.throws(() => g.enrollmentFrom(fixture.first).accept(Buffer.from(fixture.initial, 'base64')), {code: 'REPLAY'});
+      `, dir, phase, mode], { cwd: path.join(__dirname, '..'), encoding: 'utf8' });
+      const crash = run('crash');
+      assert.equal(crash.status, 73, crash.stderr);
+      const recover = run('recover');
+      assert.equal(recover.status, 0, recover.stderr);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test('journal gia hạn hỏng từ chối mở và giữ nguyên giấy phép', () => {
+  const e = env();
+  try {
+    const g = e.guard(); const en = g.newEnrollment();
+    en.accept(grant(e, en).file);
+    const saved = fs.readFileSync(e.file);
+    fs.writeFileSync(g.journalFile, '{}');
+    assert.equal(g.check().code, 'RENEWAL_JOURNAL');
+    assert.deepEqual(fs.readFileSync(e.file), saved);
+  } finally { e.done(); }
+});

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'url';
 
 const errors = [];
 const check = (ok, msg) => { if (!ok) errors.push(msg); };
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, channel: process.env.CHROMIUM_PATH ? undefined : 'chromium', args: ['--no-sandbox'] });
 const url = pathToFileURL(path.resolve('renderer/company.html')).href;
 
 async function open(info) {

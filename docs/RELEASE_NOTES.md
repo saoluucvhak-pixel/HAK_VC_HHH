@@ -1,4 +1,28 @@
+# VC Cost 0.11.0 — schema SQLite 10 (không đổi)
+
+## Phát hành V3.3 (`v0.11.0`, nâng cấp từ `v0.10.0`)
+
+- Hoàn thiện toàn bộ tiêu chuẩn **HAK Group Master V3.3**, **License Master V1.1** và **Development Master V1.0** (`215` tiêu chí tách riêng trong [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md)).
+- Giữ nguyên **Product ID** (`com.hakgroup.vccost`), **App ID** (`vn.hak.vccost`), khóa công khai HAK V4, 4 vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), và toàn bộ công thức nghiệp vụ V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`).
+- Giữ `HAKR1`/`HAKRA1` production **OFF** theo quyết định `VCHHH-D04`; luồng QA test-key và legacy `RecoveryFlow` hoạt động đầy đủ.
+- Đóng gói sạch không chứa `policy.qa.json` (`ASAR_QA_COUNT=0`, `--qa-check` trả mã `2`), đã nghiệm thu nâng cấp thực tế từ `v0.10.0` (Setup & Portable & Rollback) với giấy phép production thật, cùng kiểm thử Windows **Standard User** (`W08`, `W11-SU`).
+- Phương án Rollback: gỡ `v0.11.0` (`/S`) và cài lại `v0.10.0` (`VC-Cost-0.10.0-Setup.exe` SHA-256 `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`), dữ liệu và giấy phép được bảo toàn.
+
+---
+
 # VC Cost 0.10.0 — schema SQLite 10 (không đổi)
+
+## Ứng viên nghiệm thu V3.3 (phiên bản nguồn 0.10.0)
+
+- Bản sao lưu có tệp đi kèm `.db.manifest.json`. Khi chuyển máy, giữ cả hai tệp cùng tên gốc.
+- Install Admin xác thực lại qua Windows CredUI trước khi thay đổi hồ sơ. Lần đầu, đăng ký SID của tài khoản sở hữu thư mục bản cài và lưu tệp phục hồi riêng.
+- Cảnh báo hết hạn theo ngày Việt Nam ở các mốc 30, 15, 7, 3 và 1 ngày cho từng hồ sơ. Recovery HAKR1/HAKRA1 dùng khóa thử trong QA.
+
+- Kiểm tra lại ngữ cảnh yêu cầu sau khi chọn tệp kích hoạt hoặc phục hồi.
+- Journal kiểm tra trạng thái ghi gia hạn khi mở lại app sau sự cố và chặn phát lại phản hồi.
+- Khôi phục dữ liệu nghiệp vụ ở hồ sơ có MST giữ tài khoản, khóa đăng nhập và định danh của hồ sơ đang dùng.
+- Giấy phép HAK V4 giữ giao thức và trust policy hiện hành. HAKR1 production cùng bản nâng cấp có giấy phép thật đang chờ nghiệm thu.
+- Kết quả từng gate và bằng chứng ứng viên nằm trong [HAK_PROGRESS.md](HAK_PROGRESS.md).
 
 - **Nhiều công ty trên một máy**: mỗi công ty (theo mã số thuế) có thư mục dữ liệu riêng và giấy phép HAK riêng. Đường dẫn dữ liệu được ghi nhớ khi kích hoạt giấy phép; giấy phép từng công ty được giữ riêng nên đổi công ty không cần HAK cấp lại.
 - **Mở app chọn công ty**: máy có từ 2 công ty thì hiện màn chọn (hạn giấy phép, thư mục dữ liệu). Trên từng dòng có **Cấp lại giấy phép…** (chỉ nhận giấy phép đúng công ty đó) và **Xóa khỏi danh sách** (không xóa dữ liệu).

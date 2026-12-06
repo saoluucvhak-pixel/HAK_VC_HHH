@@ -62,3 +62,13 @@ Truy cập **Cài đặt → Mẫu nhập Excel Doanh nghiệp**:
 - **Sao lưu tự động & Thủ công**: Tạo bản sao lưu nhất quán (`VACUUM INTO`) đóng gói kèm tệp nguồn `imports/` và mã kiểm tra `SHA-256`.
 - **Sao lưu dự phòng Cloud / Mạng LAN**: Cấu hình `Thư mục sao lưu thứ hai` trong màn hình Backup để tự động nhân bản tệp sao lưu sang Google Drive / OneDrive / NAS (có đối chiếu SHA-256).
 - **Khôi phục an toàn**: Chỉ cho phép khôi phục dữ liệu **cùng MST** của công ty hiện tại; tạo bản `PRE_RESTORE` trước khi thay thế và tự động rollback nếu lỗi.
+
+## Kiểm tra khi nâng cấp bộ cài
+
+Trước khi nâng cấp, tạo bản sao lưu từ app và giữ bản cài hiện tại. Chạy Setup tại vị trí đang dùng. Với Portable, đặt tệp chạy mới cạnh thư mục `VCCost-data` của bản đang dùng. Mở lại từng hồ sơ theo đúng MST và kiểm tra đăng nhập, phiếu cân, mẫu nhập Excel và báo cáo trước khi tiếp tục làm việc.
+
+## Quản trị bản cài và sao lưu
+
+Lần đầu thêm, sửa hoặc gỡ hồ sơ, VC Cost yêu cầu tài khoản Windows sở hữu thư mục cấu hình bản cài xác thực lại qua hộp thoại Windows. Sau bước đăng ký, cất tệp `.hakrecovery` riêng ở nơi kiểm soát quyền truy cập. Mỗi lần phục hồi sẽ thay tệp này bằng tệp mới. Nếu tài khoản cũ không còn sử dụng được, mở **Cài đặt → Tài khoản & đăng nhập → Phục hồi quản trị bản cài** hoặc chạy VC Cost với `--recover-install-admin`, chọn tệp được lưu và xác thực tài khoản Windows mới có quyền vào hồ sơ.
+
+Khi chuyển một bản sao lưu V2, chép tệp `.db` và `.db.manifest.json` cùng tên vào thư mục sao lưu. VC Cost kiểm định danh và SHA-256 trước khi khôi phục. Bản legacy cần có nguồn xác minh nếu khôi phục vào hồ sơ đã gắn giấy phép.

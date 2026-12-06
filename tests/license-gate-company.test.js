@@ -129,3 +129,49 @@ test('báo lỗi rõ khi không đọc được serial phần cứng liên tiế
   assert.equal(h.record(false), 1, 'đếm lại từ đầu');
   fs.writeFileSync(f, 'hỏng'); assert.equal(h.record(false), 1, 'file hỏng không gây lỗi');
 });
+
+test('Setup update giữ giấy phép hợp lệ chỉ khi cơ sở dữ liệu còn đúng hồ sơ', async () => {
+  const s = setup();
+  const { createRuntime } = require('../src/runtime');
+  let rt;
+  try {
+    assert.equal(s.activate(A), 0);
+    assert.equal(s.gate.check().ok, true);
+    rt = createRuntime({ dataDir: s.defaultDir, licenseCompany: () => s.gate.company() });
+    await rt.ready;
+    const db = rt.app.settings.get('database_id');
+    assert.equal(rt.app.settings.get('company_binding').mst, A.MST);
+    rt.close();
+    s.registry.upsert({ mst: A.MST, ten: A.TenCty, dir: s.defaultDir, databaseId: db });
+    const before = fs.readFileSync(s.gate.guard.file);
+    assert.equal(await s.gate.enrollInstall('update'), 0);
+    assert.deepEqual(fs.readFileSync(s.gate.guard.file), before);
+    const { openFile } = require('../src/database/snapshot');
+    const changed = openFile(path.join(s.defaultDir, 'data', 'app.db'), rt.app.db.driver, { readOnly: false });
+    try { changed.prepare("UPDATE settings SET value_json=? WHERE key='database_id'").run(JSON.stringify('00000000-0000-4000-8000-000000000000')); }
+    finally { changed.close(); }
+    assert.equal(await s.gate.enrollInstall('update'), 1);
+  } finally { rt?.close(); s.cleanup(); }
+});
+
+test('Launcher yêu cầu đúng quản trị hồ sơ, kiểm lại khi quyền hoặc databaseId đổi', async () => {
+  const { verifyProfile } = require('../electron/profile-authorization');
+  const { createRuntime } = require('../src/runtime');
+  const s = setup();
+  let rt;
+  try {
+    assert.equal(s.activate(A), 0);
+    assert.equal(s.gate.check().ok, true);
+    rt = createRuntime({ dataDir: s.defaultDir, licenseCompany: () => s.gate.company(), driver: 'better-sqlite3' });
+    await rt.ready;
+    const entry = s.registry.upsert({ mst: A.MST, ten: A.TenCty, dir: s.defaultDir, databaseId: rt.app.settings.get('database_id') });
+    const pass = 'Fixture-Admin-Password-1';
+    assert.equal((await rt.dispatch('auth.enable', { ten_dang_nhap: 'fixture_admin', ho_ten: 'QA', mat_khau: pass, xac_nhan: true })).ok, true);
+    assert.throws(() => verifyProfile(entry, { user: 'fixture_admin', password: 'khong-dung' }), /Sai tên đăng nhập/);
+    const valid = verifyProfile(entry, { user: 'fixture_admin', password: pass });
+    assert.equal(valid.companyAuthorized, true);
+    assert.equal(valid.current(), true);
+    rt.app.db.run("UPDATE nguoi_dung SET vai_tro='XEM' WHERE ten_dang_nhap='fixture_admin'");
+    assert.equal(valid.current(), false);
+  } finally { rt?.close(); s.cleanup(); }
+});

@@ -10,13 +10,46 @@
 const fs = require('fs');
 const path = require('path');
 const { hashFile, packImports, stageImports } = require('../database/backupImports');
-const { uniqueBackupPath, vacuumInto, inspect, driverOf, latestVersion } = require('../database/snapshot');
+const { uniqueBackupPath, vacuumInto, inspect, openFile, driverOf, latestVersion } = require('../database/snapshot');
+const { Db } = require('../database/connection');
+const { migrate } = require('../database/migrator');
 const { readDataIdentity, canonicalMstKey } = require('../licensing/binding');
+const { sidecar, makeManifest, verifyManifest } = require('../database/backupManifest');
+const { journalPath, recoverRestore, saveRestorePhase } = require('../database/backupRestoreJournal');
 const { ConfirmRequired } = require('../utils/duyet');
 
+const PROTECTED_SETTINGS = "key IN ('company_binding', 'database_id', 'phan_quyen', 'auth_lockout') OR key GLOB 'qa_recovery_*'";
+const USER_COLUMNS = 'id, ten_dang_nhap, ho_ten, vai_tro, mat_khau_hash, trang_thai, dang_nhap_cuoi, created_at, updated_at';
+
+function preserveProfileSecurity(active, stagedFile) {
+  const current = active.tx(() => ({
+    users: active.all(`SELECT ${USER_COLUMNS} FROM nguoi_dung ORDER BY id`),
+    settings: active.all(`SELECT key, value_json, updated_at FROM settings WHERE ${PROTECTED_SETTINGS}`),
+  }));
+  const raw = openFile(stagedFile, active.driver, { readOnly: false });
+  const stage = new Db(raw, active.driver);
+  try {
+    raw.exec('PRAGMA journal_mode = DELETE');
+    migrate(raw);
+    stage.tx(() => {
+      stage.run('DELETE FROM nguoi_dung');
+      for (const u of current.users) {
+        stage.run(`INSERT INTO nguoi_dung (${USER_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)`,
+          [u.id, u.ten_dang_nhap, u.ho_ten, u.vai_tro, u.mat_khau_hash, u.trang_thai, u.dang_nhap_cuoi, u.created_at, u.updated_at]);
+      }
+      stage.run(`DELETE FROM settings WHERE ${PROTECTED_SETTINGS}`);
+      for (const row of current.settings) {
+        stage.run('INSERT INTO settings (key, value_json, updated_at) VALUES (?,?,?)', [row.key, row.value_json, row.updated_at]);
+      }
+    });
+  } finally {
+    stage.close();
+  }
+}
+
 class BackupService {
-  constructor({ getDb, dbFile, backupsDir, importsDir, settings, reopen }) {
-    Object.assign(this, { getDb, dbFile, backupsDir, importsDir, settings, reopen });
+  constructor({ getDb, dbFile, backupsDir, importsDir, settings, reopen, appVersion = 'dev' }) {
+    Object.assign(this, { getDb, dbFile, backupsDir, importsDir, settings, reopen, appVersion });
     fs.mkdirSync(backupsDir, { recursive: true });
   }
 
@@ -29,16 +62,20 @@ class BackupService {
     try {
       vacuumInto(raw, file);
       if (this.importsDir && kind !== 'PRE_IMPORT') packImports(file, driverOf(raw), this.importsDir);
+      const packed = openFile(file, driverOf(raw), { readOnly: false });
+      try { packed.exec('CREATE TABLE vc_backup_manifest_v2 (version INTEGER NOT NULL); INSERT INTO vc_backup_manifest_v2 VALUES (2)'); }
+      finally { packed.close(); }
       const chk = inspect(file, driverOf(raw), { expectVersion });
       if (!chk.ok) throw new Error(chk.reason);
+      makeManifest(file, driverOf(raw), { appVersion: this.appVersion, kind });
     } catch (e) {
-      try { fs.unlinkSync(file); } catch { /* chưa tạo */ }
+      for (const output of [file, sidecar(file)]) fs.rmSync(output, { force: true });
       throw new Error(`Không tạo/xác minh được bản sao lưu ${kind}: ${e.message}`);
     }
     const size = fs.statSync(file).size;
     const sha = hashFile(file);
     if (logFn) { try { logFn(file, size, sha); } catch (e) { /* DB chỉ đọc / bảng chưa có */ } }
-    this.applyRetention(file, protect);
+    this.applyRetention(file, protect, raw);
 
     // Tự động sao chép sang thư mục thứ hai (Google Drive / NAS / Mạng nội bộ) nếu có cấu hình
     const secondary = this._mirrorToSecondary(file, sha);
@@ -63,12 +100,22 @@ class BackupService {
       fs.copyFileSync(sourceFile, tmp, fs.constants.COPYFILE_EXCL);
       if (hashFile(tmp) !== sha256) throw new Error('SHA-256 của bản sao phụ không khớp');
       if (fs.existsSync(out)) throw new Error('Thư mục phụ đã có tệp cùng tên');
-      fs.renameSync(tmp, out);
+      this._publishCopy(sourceFile, tmp, out);
       return { ok: true, dir, at, file: path.basename(out), sha256 };
     } catch (e) {
       try { fs.unlinkSync(tmp); } catch { /* tệp tạm chưa tạo */ }
       return { ok: false, dir, at, error: e.code ? 'Không thể chép vào thư mục sao lưu phụ' : e.message };
     }
+  }
+
+  _publishCopy(source, temp, dest) {
+    const manifest = sidecar(source);
+    if (fs.existsSync(manifest)) fs.copyFileSync(manifest, sidecar(dest), fs.constants.COPYFILE_EXCL);
+    try { fs.copyFileSync(temp, dest, fs.constants.COPYFILE_EXCL); }
+    catch (error) {
+      if (fs.existsSync(manifest)) fs.rmSync(sidecar(dest), { force: true });
+      throw error;
+    } finally { fs.rmSync(temp, { force: true }); }
   }
 
   backupNow(kind = 'MANUAL', note = null, { protect = [] } = {}) {
@@ -101,14 +148,21 @@ class BackupService {
     return null;
   }
 
-  applyRetention(justCreated = null, protect = []) {
+  applyRetention(justCreated = null, protect = [], raw = null) {
     // Đang mở DB (migration) thì dịch vụ cài đặt có thể chưa sẵn sàng/đã đóng: dùng mặc định thay vì lỗi
     let cfg = {};
     try { cfg = (this.settings && this.settings.get('backup')) || {}; } catch (e) { cfg = {}; }
     // Số bản giữ lại phải là số nguyên dương hợp lệ; giá trị lạ (chữ, âm, 0, rất lớn) → mặc định, KHÔNG bao giờ dẫn tới xóa hàng loạt.
     const n = (x, d, hi) => (Number.isInteger(x) && x >= 1 ? Math.min(x, hi) : d);
     const keepDaily = n(cfg.keepDaily, 30, 3650), keepMonthly = n(cfg.keepMonthly, 12, 240);
-    const all = this.list();
+    let dbId, logged;
+    try {
+      raw ||= this.getDb().raw;
+      const setting = raw.prepare("SELECT value_json FROM settings WHERE key='database_id'").get();
+      dbId = setting ? JSON.parse(setting.value_json) : null;
+      logged = new Map(raw.prepare('SELECT file_path, sha256 FROM backup_log').all().map(row => [row.file_path, row.sha256]));
+    } catch { return; }
+    const all = this.list().filter(b => logged.has(b.file) && fs.existsSync(sidecar(b.file)));
     const keep = new Set();
     if (justCreated) keep.add(justCreated);       // bản vừa tạo không bao giờ bị xóa ngay
     for (const f of protect) keep.add(path.resolve(f));   // file đang được chọn để khôi phục không bị quy tắc lưu giữ dọn mất
@@ -118,7 +172,14 @@ class BackupService {
     for (const b of auto) { const m = b.time.slice(0, 7); if (!months.has(m)) months.set(m, b.file); }
     [...months.values()].slice(0, keepMonthly).forEach((f) => keep.add(f));
     for (const kind of ['MANUAL', 'PRE_RESTORE', 'PRE_MIGRATION', 'PRE_IMPORT', 'KHAC']) all.filter((b) => b.kind === kind).slice(0, 20).forEach((b) => keep.add(b.file));
-    for (const b of all) if (!keep.has(b.file)) { try { fs.unlinkSync(b.file); } catch { /* đang bị khóa: để lần sau */ } }
+    for (const b of all) if (!keep.has(b.file)) {
+      try {
+        const manifest = verifyManifest(sidecar(b.file), b.file, driverOf(raw), readDataIdentity(b.file));
+        if (manifest?.databaseId !== dbId || manifest.files[0].sha256 !== logged.get(b.file)) continue;
+        fs.unlinkSync(b.file);
+        fs.unlinkSync(sidecar(b.file));
+      } catch { /* giữ lại bản không thể xác minh */ }
+    }
   }
 
   /**
@@ -133,12 +194,18 @@ class BackupService {
     if (dest === path.resolve(this.backupsDir)) throw new Error('Hãy chọn thư mục khác thư mục sao lưu hiện tại');
     const chk = inspect(full, this.getDb().driver);
     if (!chk.ok) throw new Error(`Bản sao lưu không hợp lệ, không xuất: ${chk.reason}`);
+    verifyManifest(sidecar(full), full, this.getDb().driver, readDataIdentity(full));
     const base = path.basename(full, '.db');
     let out = path.join(dest, `${base}.db`);
-    for (let i = 2; fs.existsSync(out); i++) out = path.join(dest, `${base}-${i}.db`);
-    fs.copyFileSync(full, out, fs.constants.COPYFILE_EXCL);
-    const sha = hashFile(out);
-    if (sha !== hashFile(full)) { try { fs.unlinkSync(out); } catch { /* bỏ qua */ } throw new Error('Chép ra thư mục đích không khớp bản gốc (SHA-256) — đã hủy, hãy thử ổ khác'); }
+    for (let i = 2; fs.existsSync(out) || fs.existsSync(sidecar(out)); i++) out = path.join(dest, `${base}-${i}.db`);
+    const tmp = out + '.partial-' + require('node:crypto').randomUUID();
+    let sha;
+    try {
+      fs.copyFileSync(full, tmp, fs.constants.COPYFILE_EXCL);
+      sha = hashFile(tmp);
+      if (sha !== hashFile(full)) throw new Error('Chép ra thư mục đích không khớp bản gốc (SHA-256)');
+      this._publishCopy(full, tmp, out);
+    } finally { fs.rmSync(tmp, { force: true }); }
     // Ghi mốc "xuất ra ổ khác gần nhất" CHỈ khi đã chép và đối chiếu SHA-256 thành công
     const at = new Date().toISOString();
     try { if (this.settings && this.settings.set) this.settings.set('backup_export_last', { at }); } catch { /* không chặn việc xuất */ }
@@ -178,6 +245,7 @@ class BackupService {
   restore(file, { confirmDifferentDb = false } = {}) {
     const full = path.resolve(file);
     if (path.dirname(full) !== path.resolve(this.backupsDir) || !fs.existsSync(full)) throw new Error('File backup không hợp lệ');
+    if (fs.existsSync(journalPath(this.dbFile))) throw new Error('Cần mở lại ứng dụng để xử lý lần khôi phục trước');
     const driver = this.getDb().driver;
     const tmp = this.dbFile + '.restore-tmp', old = this.dbFile + '.restore-old';
     const rm = (f) => { try { fs.unlinkSync(f); } catch { /* không có */ } };
@@ -190,6 +258,16 @@ class BackupService {
     const curBinding = this.settings && this.settings.get ? this.settings.get('company_binding') : null;
     const curDbId = this.settings && this.settings.get ? this.settings.get('database_id') : null;
     const bakId = readDataIdentity(tmp);
+    try {
+      const manifest = verifyManifest(sidecar(full), tmp, driver, bakId);
+      if (canonicalMstKey(curBinding?.mst) && !manifest &&
+        !this.getDb().get('SELECT 1 FROM backup_log WHERE file_path=? AND sha256=?', [full, hashFile(tmp)])) {
+        throw new Error('Bản sao lưu legacy chưa xác minh được nguồn gốc');
+      }
+      if (canonicalMstKey(curBinding?.mst) && !canonicalMstKey(bakId.binding?.mst)) {
+        throw new Error('Bản sao lưu thiếu MST của hồ sơ nguồn');
+      }
+    } catch (e) { cleanTmp(); throw e; }
     if (curBinding && curBinding.mst && bakId.binding && bakId.binding.mst) {
       if (canonicalMstKey(curBinding.mst) !== canonicalMstKey(bakId.binding.mst)) {
         cleanTmp();
@@ -208,8 +286,22 @@ class BackupService {
     const previous = staged && path.join(staged, 'previous');
     const cleanStage = () => { if (staged) fs.rmSync(staged, { recursive: true, force: true }); };
     let hasImports;
-    try { hasImports = incoming ? stageImports(tmp, driver, incoming) : false; }
+    try {
+      hasImports = incoming ? stageImports(tmp, driver, incoming) : false;
+      const db = openFile(tmp, driver, { readOnly: false });
+      try { db.exec('DROP TABLE IF EXISTS vc_backup_manifest_v2'); } finally { db.close(); }
+    }
     catch (e) { cleanTmp(); cleanStage(); throw e; }
+    if (canonicalMstKey(curBinding?.mst)) {
+      try {
+        preserveProfileSecurity(this.getDb(), tmp);
+        const prepared = inspect(tmp, driver, { expectVersion: latestVersion() });
+        if (!prepared.ok) throw new Error(prepared.reason);
+      } catch (e) {
+        cleanTmp(); cleanStage();
+        throw new Error(`Không chuẩn bị được dữ liệu khôi phục: ${e.message}. Dữ liệu hiện tại không bị thay đổi.`);
+      }
+    }
     // 2) PRE_RESTORE
     let pre;
     try { pre = this.backupNow('PRE_RESTORE', `Trước khi khôi phục ${path.basename(full)}`, { protect: [full] }); }
@@ -217,54 +309,44 @@ class BackupService {
     if (!fs.existsSync(full)) { cleanTmp(); cleanStage(); throw new Error('File backup đã bị dọn trong lúc khôi phục — đã dừng, dữ liệu hiện tại không bị thay đổi.'); }
     // 3) thay thế
     const exts = ['', '-wal', '-shm'];
-    const moved = [];
-    let replacementInstalled = false;
-    let importsMoved = false;
-    let importsInstalled = false;
-    const putBack = () => {
-      // Trước khi thay thế, chỉ dọn đường dẫn đã dời đi thành công.
-      // Nếu rename bị từ chối, DB/WAL còn tại chỗ vẫn là dữ liệu gốc.
-      for (const e of replacementInstalled ? exts : moved) rm(this.dbFile + e);
-      for (const e of moved) fs.renameSync(old + e, this.dbFile + e);
-    };
-    try { this.getDb().close(); }
+    if (exts.some(e => fs.existsSync(old + e))) {
+      cleanTmp(); cleanStage();
+      throw new Error('Còn tệp khôi phục cũ cần kiểm tra trước khi thay CSDL');
+    }
+    try { saveRestorePhase(this.dbFile, staged, 'pending'); }
     catch (e) { cleanTmp(); cleanStage(); throw e; }
+    try { this.getDb().close(); }
+    catch (e) {
+      recoverRestore(this.dbFile, this.importsDir);
+      throw e;
+    }
     try {
-      for (const e of exts) rm(old + e);
-      for (const e of exts) if (fs.existsSync(this.dbFile + e)) { fs.renameSync(this.dbFile + e, old + e); moved.push(e); }
+      for (const e of exts) if (fs.existsSync(this.dbFile + e)) fs.renameSync(this.dbFile + e, old + e);
       fs.renameSync(tmp, this.dbFile);
-      replacementInstalled = true;
       if (hasImports) {
         fs.renameSync(this.importsDir, previous);
-        importsMoved = true;
         fs.renameSync(incoming, this.importsDir);
-        importsInstalled = true;
       }
       this.reopen();
       const r = this.getDb().get('SELECT MAX(version) v FROM schema_version');
       this.getDb().get('SELECT COUNT(*) n FROM phieu_can');
       if (!r || r.v !== latestVersion()) throw new Error('Phiên bản schema sau khi mở lại không đúng');
+      saveRestorePhase(this.dbFile, staged, 'committed');
     } catch (err) {
-      // 4) quay lui về DB ban đầu
-      let back = '';
-      try { try { this.getDb().close(); } catch { /* đã đóng */ } } catch { /* bỏ qua */ }
+      let back;
       try {
-        putBack();
-        if (importsInstalled) fs.renameSync(this.importsDir, incoming);
-        if (importsMoved) fs.renameSync(previous, this.importsDir);
+        try { this.getDb().close(); } catch { /* đã đóng */ }
+        recoverRestore(this.dbFile, this.importsDir);
         this.reopen();
-        cleanStage();
         const c = this.getDb().get('SELECT COUNT(*) n FROM phieu_can');
         back = `Đã quay về dữ liệu ban đầu (${c.n} phiếu cân), đọc/ghi bình thường.`;
-      } catch (e2) {
-        back = `CẢNH BÁO: quay về dữ liệu ban đầu cũng lỗi (${e2.message}). Bản gốc nằm ở ${old}; tệp nguồn tạm: ${previous || "—"}; bản an toàn: ${pre.file}.`;
+      } catch (e) {
+        back = `CẢNH BÁO: chưa mở được dữ liệu ban đầu (${e.message}). Giữ lại nhật ký và bản an toàn.`;
       }
-      cleanTmp();
       throw new Error(`Khôi phục thất bại (${err.message}). ${back} Bản an toàn trước khôi phục: ${path.basename(pre.file)}.`);
     }
-    for (const e of exts) rm(old + e);
-    cleanTmp();
-    cleanStage();
+    // Commit đã được ghi. Nếu ổ đĩa đang khóa tệp cũ, lần mở sau chỉ dọn phần staging.
+    try { recoverRestore(this.dbFile, this.importsDir); } catch { /* giữ journal */ }
     return { importsRestored: hasImports, restored: path.basename(full), safetyBackup: pre.file, schemaFrom: chk.version, schemaTo: latestVersion(), migrated: chk.needsMigration, counts: chk.counts };
   }
 }

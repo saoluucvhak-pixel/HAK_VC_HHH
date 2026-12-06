@@ -65,6 +65,13 @@ function readDataIdentity(dbFile) {
     const b = get('company_binding');
     const co = get('company');
     const dbIdRow = get('database_id');
+    const authRow = raw.prepare("SELECT value_json FROM settings WHERE key='phan_quyen'").get();
+    let accountMode = null;
+    try {
+      const auth = authRow ? JSON.parse(authRow.value_json) : { enabled: false };
+      if (auth?.enabled === true) accountMode = 'account';
+      else if (auth?.enabled === false && auth.setupRequired !== true) accountMode = 'single';
+    } catch { /* Launcher không cấp quyền nếu không đọc được chế độ */ }
     const mst = co && normalizeMst(co.ma_so_thue);
     let schemaVersion = null;
     try {
@@ -79,7 +86,7 @@ function readDataIdentity(dbFile) {
       binding: normB,
       legacy: mst ? { mst, ten: String(co.ten || '') } : null,
       databaseId: typeof dbIdRow === 'string' ? dbIdRow : (dbIdRow && dbIdRow.id ? dbIdRow.id : null),
-      schemaVersion,
+      schemaVersion, accountMode,
     };
   } catch (e) {
     return { status: 'CORRUPT', error: e.message, binding: null, legacy: null, databaseId: null, schemaVersion: null };

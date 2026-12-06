@@ -28,7 +28,7 @@ Var VcRadioUpdate
     Pop $0
     ${NSD_CreateRadioButton} 0 30u 100% 34u "Cài mới: dùng đúng công ty trong giấy phép HAK mới. Nếu máy đang có dữ liệu của công ty khác, dữ liệu cũ được giữ riêng (không xóa) và VC Cost tạo dữ liệu mới."
     Pop $VcRadioNew
-    ${NSD_CreateRadioButton} 0 70u 100% 34u "Cập nhật thay đổi: giữ dữ liệu hiện có. Giấy phép HAK phải cùng mã số thuế với dữ liệu đang dùng."
+    ${NSD_CreateRadioButton} 0 70u 100% 34u "Cập nhật thay đổi: giữ dữ liệu hiện có. Giữ giấy phép HAK còn hiệu lực của đúng công ty."
     Pop $VcRadioUpdate
     ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
       ${NSD_Check} $VcRadioUpdate
@@ -58,7 +58,7 @@ Var VcRadioUpdate
     ${EndIf}
     ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --enroll-install --mode=$VcInstallMode' $0
     ${If} $0 != 0
-      MessageBox MB_OK|MB_ICONEXCLAMATION "VC Cost chưa được HAK kích hoạt. VC Cost sẽ yêu cầu kích hoạt khi mở; hãy gửi mã yêu cầu cho HAK."
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Chưa xác minh được giấy phép hoặc hồ sơ dữ liệu. Mở VC Cost để chọn hồ sơ hoặc kích hoạt khi cần."
     ${EndIf}
   ${EndIf}
 !macroend

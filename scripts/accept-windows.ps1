@@ -43,6 +43,19 @@ Write-Host "Đã cài Setup vào $inst"
 $r = Invoke-Smoke $exe @{} 'cai-moi-mac-dinh'
 Assert-True (Test-Path (Join-Path $appdataDir 'data\app.db')) 'Setup không tạo DB ở %APPDATA%\VCCost\data'
 Assert-True ($r.counts.phieu -eq 2035) "Cài mới phải có 2035 phiếu mẫu, thực tế $($r.counts.phieu)"
+# Điểm vào tương tác mà NSIS gọi phải giữ giới hạn và thoát ngay khi hồ sơ đã có giấy phép hợp lệ.
+$env:VCCOST_DATA_DIR = $appdataDir
+try {
+  $update = Start-Process -FilePath $exe -ArgumentList '--enroll-install','--mode=update' -WindowStyle Hidden -PassThru
+  if (!$update.WaitForExit(20000)) {
+    $update.Kill()
+    throw 'Luồng cập nhật vẫn mở cửa sổ yêu cầu giấy phép dù hồ sơ hợp lệ'
+  }
+  Assert-True ($update.ExitCode -eq 0) 'Không giữ được giấy phép hợp lệ qua điểm vào Setup update'
+  @{ result = 'PASS'; scope = 'packaged-setup-update-entry'; qaLicense = $true; interactiveNsisWizard = 'NOT_RUN' } |
+    ConvertTo-Json -Compress | Set-Content (Join-Path $Work 'smoke-ux01-update-entry.json')
+} finally { Remove-Item Env:VCCOST_DATA_DIR -ErrorAction SilentlyContinue }
+
 
 # Ca 2: nâng từ bản cũ (DB schema 4 có dữ liệu + WAL) ở thư mục mặc định → migrate lên bản mới, có PRE_MIGRATION, giữ dữ liệu
 Remove-Data $appdataDir

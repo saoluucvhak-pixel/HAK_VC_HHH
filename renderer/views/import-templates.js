@@ -51,9 +51,14 @@
   function card(initial) {
     let config = initial || { defaultId: null, templates: [] };
     let draft = null, opened = null, info = null, sheet = null, mapping = {}, result = null;
-    let busy = false;
+    let busy = false, changed = false;
     let overrides = new Map(), columnIssues = new Map();
     const root = h('section', { class: 'card', 'data-excel-templates': '1' });
+    root.addEventListener('input', () => { if (draft) changed = true; });
+    App.companyDraft(root, () => draft && changed ? {
+      description: 'Mẫu Excel này có thay đổi chưa lưu.',
+      save: !busy && canSave() ? saveDraft : null,
+    } : null);
     const btn = (label, onclick, attrs = {}) => h('button', { class: 'btn ghost sm', onclick, disabled: busy, ...attrs }, label);
     const act = async (options) => {
       const response = await call('import.templates.update', options);
@@ -70,6 +75,7 @@
       await clearFile();
       draft = item ? { ...item, id: copy ? undefined : item.id, name: copy ? `${item.name} (bản sao)`.slice(0, 120) : item.name }
         : { name: '', headerRow: null, headerRows: 1, fallbackUnit: '', columns: {} };
+      changed = !!copy;
       overrides = new Map(Object.entries(draft.columns));
       columnIssues.clear();
       draw();
@@ -96,6 +102,14 @@
       for (const [key, index] of Object.entries(mapping)) columns[key] = info.headers[index].text;
       return { name: draft.name.trim(), headerRow: draft.headerRow, headerRows: draft.headerRows, fallbackUnit: draft.fallbackUnit, columns,
         layout: { sheetName: sheet, positions: { ...mapping } } };
+    }
+    const canSave = () => result && !result.blocking && draft.name.trim();
+    async function saveDraft() {
+      if (!canSave() || !(await act({ action: 'save', id: draft.id, template: draftConfig() }))) return false;
+      draft = { ...config.templates.find(item => item.name === draft.name.trim()) };
+      changed = false;
+      App.toast('Đã lưu mẫu nhập Excel');
+      return true;
     }
     const lock = (fn) => async (...args) => {
       if (busy) return;
@@ -146,18 +160,12 @@
         if (!response) return;
         await clearFile();
         opened = response;
+        changed = true;
         sheet = opened.sheets.some((item) => item.name === draft.layout?.sheetName) ? draft.layout.sheetName : opened.suggestedSheet;
         if (draft.headerRow == null) draft.headerRow = Math.max(0, opened.sheets.find((item) => item.name === sheet)?.headerRow ?? 0);
         await loadSheet();
       }), { 'data-template-file': '1' });
-      const save = btn('Lưu mẫu', lock(async () => {
-        if (!result || result.blocking || !draft.name.trim()) return;
-        if (await act({ action: 'save', id: draft.id, template: draftConfig() })) {
-          const saved = config.templates.find((item) => item.name === draft.name.trim());
-          draft = { ...saved };
-          App.toast('Đã lưu mẫu nhập Excel');
-        }
-      }), { class: 'btn sm', 'data-template-save': '1', disabled: busy || !result || result.blocking || !draft.name.trim() });
+      const save = btn('Lưu mẫu', lock(saveDraft), { class: 'btn sm', 'data-template-save': '1', disabled: busy || !canSave() });
       const section = (title, ...contents) => h('section', { class: 'excel-template-step' }, h('h4', {}, title), ...contents);
       const editor = h('div', { class: 'excel-template-editor', 'data-template-editor': '1' },
         h('h3', {}, draft.id ? 'Sửa mẫu nhập Excel' : 'Tạo mẫu nhập Excel'));

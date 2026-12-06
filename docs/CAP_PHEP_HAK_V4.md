@@ -20,6 +20,8 @@ Lần đầu dùng giấy phép trên một bộ dữ liệu, MST của công ty
 
 MST là trường **bắt buộc** của giấy phép (10 hoặc 13 số, tự bỏ khoảng trắng/dấu chấm). Hạn chế đã biết: khôi phục bản sao lưu của công ty khác vào app đang mở chưa bị chặn tự động (lần mở kế tiếp mới bị phát hiện).
 
+Khi chuyển giấy phép sang máy mới, máy cũ đang offline có thể tiếp tục dùng giấy phép cũ đến hạn. Việc cấp lại không thu hồi ngay giấy phép trên máy cũ.
+
 ## Nhiều công ty trên một máy (sổ công ty)
 - Mỗi công ty (10 số đầu của MST) có **một thư mục dữ liệu riêng** và **một bản giấy phép riêng**. Khi kích hoạt xong, đường dẫn dữ liệu được ghi vào `vccost-companies.json` (cạnh `vccost-location.json`: `%APPDATA%\VCCost` hoặc thư mục Portable) và bản giấy phép vào `%LOCALAPPDATA%\HAK\VCCost\licenses\<MST>.haklic` (DPAPI).
 - **Mở app**: máy có từ 2 công ty → màn “Chọn công ty” (chọn sẵn công ty mở gần nhất). Chọn công ty khác thì dùng giấy phép đã lưu của công ty đó (kiểm tra lại chữ ký, máy, hạn) — không cần HAK cấp lại; giấy phép hết hạn thì công ty đó không mở được cho tới khi cấp lại (“Thêm công ty / cấp lại giấy phép…”). Thư mục dữ liệu không còn (USB…) thì không tạo dữ liệu trắng.
@@ -91,8 +93,10 @@ Khi phân quyền bật và quên mật khẩu quản trị, màn đăng nhập 
 2. HAK cấp `HAKA4…` và `.haksetup` trên HTML quản trị như kích hoạt (không cần sửa HTML; vẫn là mã app `com.hakgroup.vccost`). Người dùng dán mã, bấm *Kiểm tra mã*, rồi *Nạp file HAK…*.
 3. App kiểm bằng đúng bộ xác minh của kích hoạt (chữ ký HAK trên cả hai phần, yêu cầu đang chờ, mã app, mã máy, hạn, giải mã). Hợp lệ thì cho chọn tài khoản quản trị và đặt mật khẩu mới (≥ 8 ký tự, nhập hai lần). Mật khẩu của tài khoản khác, dữ liệu nghiệp vụ và giấy phép đang dùng **không đổi**; bộ đếm khóa do nhập sai của tài khoản đó được xóa; phiên đăng nhập bị hủy; nhật ký ghi `AUTH_RESET_BY_LICENSE` (tên tài khoản, hạn của phản hồi, 8 ký tự đầu của băm mã yêu cầu — không có mật khẩu hay mã yêu cầu đầy đủ).
 
-An toàn: quyền đặt lại chỉ nằm trong bộ nhớ tiến trình chính, **dùng một lần**, hết hạn sau 10 phút, mất khi bắt đầu phiên mới, tối đa 5 lần nhập mật khẩu sai trước khi hủy. Các kênh `recover.*` là kênh IPC riêng chỉ nhận từ cửa sổ chính, **không** đi qua kênh `api`/`dispatch`; `AuthService.resetAdminByRecovery` đòi bằng chứng (`Symbol`) chỉ `RecoveryFlow` có. Chỉ hoạt động khi phân quyền đang bật. `VCCOST_RESET_AUTH=1` vẫn là đường dự phòng (cần quyền trên máy).
+An toàn: quyền đặt lại chỉ nằm trong bộ nhớ tiến trình chính, **dùng một lần**, hết hạn sau 10 phút, mất khi bắt đầu phiên mới, tối đa 5 lần nhập mật khẩu sai trước khi hủy. Các kênh `recover.*` là kênh IPC riêng chỉ nhận từ cửa sổ chính, **không** đi qua kênh `api`/`dispatch`; `AuthService.resetAdminByRecovery` đòi bằng chứng (`Symbol`) chỉ `RecoveryFlow` có. Chỉ hoạt động khi phân quyền đang bật. Biến `VCCOST_RESET_AUTH=1` chỉ phục vụ bản QA. Electron production từ chối đường reset này.
 Lưu ý cho HAK: yêu cầu phục hồi giống yêu cầu kích hoạt trong HTML quản trị, nên cần xác minh người xin qua kênh khác trước khi cấp.
+
+Luồng trên là phục hồi legacy của admin công ty và cần giấy phép đang hợp lệ. HAKR1 đang chờ hợp đồng wire, khóa tin cậy và điều kiện chuyển đổi O04. Credential Recovery trong bộ kiểm thử là phần nội bộ và hiện không có thao tác dành cho người dùng. Install Admin độc lập chưa có luồng phục hồi production.
 
 File: `src/licensing/recovery.js`, `src/services/AuthService.js` (`resetAdminByRecovery`), `electron/recovery-ipc.js`, `electron/preload.js`, `renderer/views/recovery.js`, nút ở `renderer/app.js`; test: `tests/recovery.test.js`, `tests/recovery-ipc.test.js`, `tests/recovery-ui.mjs`.
 
