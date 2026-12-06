@@ -1,3 +1,15 @@
+# VC Cost 0.11.0 — schema SQLite 10 (không đổi)
+
+## Phát hành V3.3 (`v0.11.0`, nâng cấp từ `v0.10.0`)
+
+- Hoàn thiện toàn bộ tiêu chuẩn **HAK Group Master V3.3**, **License Master V1.1** và **Development Master V1.0** (`215` tiêu chí tách riêng trong [HAK_ACCEPTANCE_MATRIX.md](HAK_ACCEPTANCE_MATRIX.md)).
+- Giữ nguyên **Product ID** (`com.hakgroup.vccost`), **App ID** (`vn.hak.vccost`), khóa công khai HAK V4, 4 vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), và toàn bộ công thức nghiệp vụ V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`).
+- Giữ `HAKR1`/`HAKRA1` production **OFF** theo quyết định `VCHHH-D04`; luồng QA test-key và legacy `RecoveryFlow` hoạt động đầy đủ.
+- Đóng gói sạch không chứa `policy.qa.json` (`ASAR_QA_COUNT=0`, `--qa-check` trả mã `2`), đã nghiệm thu nâng cấp thực tế từ `v0.10.0` (Setup & Portable & Rollback) với giấy phép production thật, cùng kiểm thử Windows **Standard User** (`W08`, `W11-SU`).
+- Phương án Rollback: gỡ `v0.11.0` (`/S`) và cài lại `v0.10.0` (`VC-Cost-0.10.0-Setup.exe` SHA-256 `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`), dữ liệu và giấy phép được bảo toàn.
+
+---
+
 # VC Cost 0.10.0 — schema SQLite 10 (không đổi)
 
 ## Ứng viên nghiệm thu V3.3 (phiên bản nguồn 0.10.0)
