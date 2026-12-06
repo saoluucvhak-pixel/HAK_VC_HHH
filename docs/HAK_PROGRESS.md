@@ -21,12 +21,12 @@
 
 | Gate | Phạm vi | Trạng thái | Bằng chứng |
 |---|---|---|---|
-| G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận | **PARTIAL** | Đã ghim chuẩn, RC1 và SHA nguồn, có 48 dòng LC riêng. Ma trận TC/VCHHH/RC vẫn còn các điểm cần đối chiếu bằng chứng. |
-| G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Đã có fault injection journal và Recovery QA. Chưa nghiệm thu Install Admin và đầy đủ các pha registry/clock. |
-| G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | Kết quả fixture V.47 đạt. Thiếu E2E Recovery chính thức và luồng production được cấp giấy phép thật. |
-| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PASS** | Đã kiểm SHA-256, kiểm thử tương tác NSIS/CredUI/ACL trên Windows và nghiệm thu nâng cấp thực tế `v0.10.0` → `v0.11.0` Setup & Portable + rollback bằng giấy phép production thật (MST `0401447476`). |
-| G4 | CI đúng SHA và tất cả tiêu chí bắt buộc | **BLOCKED** | CI riêng không giải quyết được các điều kiện Recovery, nâng cấp production và KCS còn mở. |
-| G5 | Gộp, tag, ký và phát hành | **BLOCKED** | Chờ đủ bằng chứng và quyền riêng cho từng thao tác production. |
+| G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận 215 ID | **PASS** | Đã tách đủ 215 ID riêng biệt (`72 TC + 48 LC + 35 VCHHH + 60 RC`), ghim chuẩn `23d3366`, khóa `VCHHH-D01`..`D06`. |
+| G1 | Kiểm thử bảo mật, fault injection, đa tiến trình, clock | **PARTIAL** | `npm test` (`353/353`), `v33-p0-security`, `v33-gap-closure`, `v33-final-closure` (TC-16/58/69/70/71), `CREDU_ACL_DPAPI_PASS` đạt; còn 1 ca CredUI Standard User (`W08`). |
+| G2 | Ứng dụng, RC1 tương thích và nghiệp vụ V.47 | **PASS** | V.47 khớp 100% (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), 4 bảng kê, 4 vai trò, `test:ui` 6/6, `test:rc1`, `test:capphep`, `B01` production license đạt. |
+| G3 | Setup/Portable, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PARTIAL** | `ASAR_QA_COUNT=0`, `--qa-check=2`, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `B01` Setup/Portable/Rollback đạt; còn 1 ca cài đặt Standard User (`W11-SU`). |
+| G4 | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Kỹ thuật/CI/B01 đã hoàn tất (`149 PASS, 41 PARTIAL, 18 NOT_RUN, 1 BLOCKED, 6 N/A`); chờ 2 ca Standard User (`W08`/`W11-SU`), nhân sự KCS độc lập (`SELF_REVIEW`) và duyệt bảng ngoại lệ O04 OFF. |
+| G5 | Gộp `main`, tag `v0.11.0`, ký và phát hành | **BLOCKED** | Chờ đủ điều kiện G4 và phê duyệt riêng từ Chủ sở hữu (`VCHHH-D06`). |
 
 ## Phụ thuộc còn mở
 

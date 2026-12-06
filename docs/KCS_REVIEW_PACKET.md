@@ -17,7 +17,7 @@
    - Không sửa đổi `Product ID` (`com.hakgroup.vccost`), `App ID` (`vn.hak.vccost`), public key production, 4 vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), hoặc công thức nghiệp vụ đã duyệt.
    - Không chứa `policy.qa.json` hoặc `test-issuer` trong bản phát hành (`ASAR QA = 0`, `--qa-check` trả mã `2`).
 2. **Kiểm thử tự động đã chạy thực tế**:
-   - `npm test`: **348/348 PASS** (toàn bộ `tests/*.test.js` gồm `v33-p0-security.test.js`, `v33-e2e-real.test.js`, `v33-gap-closure.test.js`)
+   - `npm test`: **353/353 PASS** (toàn bộ `tests/*.test.js` gồm `v33-p0-security.test.js`, `v33-e2e-real.test.js`, `v33-gap-closure.test.js`, `v33-final-closure.test.js`)
    - `npm run test:ui`: **6/6 PASS** (`ui-smoke.mjs`, `excel-import-templates-ui.mjs`, `activation-ui.mjs`, `recovery-ui.mjs`, `company-ui.mjs`, `company-window-ui.mjs`)
    - `npm run test:rc1`: **PASS** (`RC1 COMPATIBILITY E2E OK`)
    - `npm run test:capphep`: **PASS** (`HAK-CapPhep chuẩn OK`)
@@ -44,6 +44,6 @@
 | Blocker | Nội dung | Hướng dẫn xử lý |
 |---|---|---|
 | **B01** | **ĐÃ ĐẠT (PASS)** — Nghiệm thu nâng cấp `v0.10.0` → `v0.11.0` (Setup & Portable) và rollback bằng giấy phép **production** thật (MST `0401447476`), giữ nguyên V.47 / 4 vai trò / mẫu Excel / DPAPI | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
-| **B02** | Kiểm thử tương tác Windows (Wizard NSIS Cancel/Repair/app đang chạy, CredUI Windows Hello/Standard User, ACL) | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
+| **B02** | **PARTIAL** — Đã đạt tự động 10/12 mục (`W01..W07`, `W09`, `W10`, `W12`); chỉ còn 2 thao tác Standard User (`W08`, `W11-SU`) | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
 | **B05** | Recovery `HAKR1`/`HAKRA1` mới ở mức QA (chưa bật production) | Chờ phê duyệt wire/trust/cutover O04 |
 | **B06** | KCS độc lập kiểm định trên bản sạch đúng HEAD SHA & ký xác nhận | Chủ sở hữu chỉ định người/Agent kiểm độc lập |
