@@ -473,10 +473,12 @@
    "status": "PARTIAL",
    "kind": "BEHAVIOR",
    "refs": [
-    "scripts/audit-released-exe.ps1"
+    "tests/v33-install-admin-behavior.test.js",
+    "tests/release-gates.test.js",
+    "scripts/run-w08-credui-interactive.ps1"
    ],
    "missing": [],
-   "evidence": "SOURCE: release-gates.test.js kiểm logic InstallAdmin với verifyWindows mock. ACL/DPAPI/Standard User (W08) là bằng chứng ngoài repo; chưa có test truy cập nghiệp vụ. Bổ sung Windows runner (scripts/a"
+   "evidence": "SOURCE: tests/v33-install-admin-behavior.test.js (InstallAdmin thật không mở session/quyền nghiệp vụ) & tests/release-gates.test.js; Windows runner 47628309232 đạt W08 ACL/LogonUser; còn CredUI deskto"
   },
   {
    "id": "TC-45",
@@ -535,10 +537,12 @@
    "status": "PARTIAL",
    "kind": "BEHAVIOR",
    "refs": [
-    "scripts/audit-released-exe.ps1"
+    "tests/v33-install-admin-behavior.test.js",
+    "tests/release-gates.test.js",
+    "scripts/run-w08-credui-interactive.ps1"
    ],
    "missing": [],
-   "evidence": "SOURCE (mock): release-gates.test.js kiểm recovery Install Admin một lần và chặn replay. LogonUser/ACL (W08, CREDU) là bằng chứng ngoài repo. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W"
+   "evidence": "SOURCE: tests/v33-install-admin-behavior.test.js (InstallAdmin.recover thật không mở session/mất tài khoản công ty) & tests/release-gates.test.js; Windows runner 47628309232 đạt W08 ACL/LogonUser; còn"
   },
   {
    "id": "TC-51",
@@ -714,10 +718,12 @@
    "status": "PARTIAL",
    "kind": "BEHAVIOR",
    "refs": [
-    "scripts/audit-released-exe.ps1"
+    "tests/v33-install-admin-behavior.test.js",
+    "tests/release-gates.test.js",
+    "scripts/run-w08-credui-interactive.ps1"
    ],
    "missing": [],
-   "evidence": "SOURCE một phần: logic InstallAdmin với mock (release-gates.test.js). Chưa có test gia hạn/reattach theo ma trận hai quyền; W08 ngoài repo. Bổ sung Windows runner (scripts/audit-released-exe.ps1): W08"
+   "evidence": "SOURCE: tests/v33-install-admin-behavior.test.js (verifyProfile bắt buộc Company Admin & thu hồi khi đổi MK) & tests/release-gates.test.js; Windows runner 47628309232 đạt W08 ACL/LogonUser; còn CredUI"
   },
   {
    "id": "TC-68",

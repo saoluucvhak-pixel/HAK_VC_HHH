@@ -1,0 +1,31 @@
+# BÁO CÁO KIỂM ĐỊNH KCS ĐỘC LẬP — HAK_VC_HHH (`audit/vchhh-0.11.0`, PR #58)
+
+**Agent KCS độc lập:** `31857c89-1ece-4fef-a9d6-c4a4dd5cb75f` (read-only, khác tác giả triển khai)  
+**Kết quả kiểm định thực chất:** **ĐẠT (0 P0 / 0 P2; P1 duy nhất về working tree chưa commit đã được tác giả commit & push ngay sau kiểm định)**
+
+## 1. Phạm vi đã kiểm định thực tế
+1. **Assertion thực tế trong các file test mới:**
+   - `tests/v33-final-closure.test.js` (`TC-16`, `TC-58`, `TC-69`, `TC-70`, `TC-71`, Backup Manifest V2, Restore Journal, 4 bảng kê V.47).
+   - `tests/v33-behavior-closure.test.js` (`TC-24`, `TC-31`, `TC-40`, `TC-45`, `TC-46`, `TC-47`, `TC-53`, `TC-55`, `TC-61`, `TC-63`, `LC-41`).
+   - `tests/v33-install-admin-behavior.test.js` (`TC-44`, `TC-50`, `TC-67` với `InstallAdmin` & `verifyProfile` trên `better-sqlite3` thật).
+   - `scripts/audit-rc1-pinned.mjs` (Playwright Chromium thật trên đúng blob git `RC1` SHA `6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9`).
+2. **Kết quả chạy lệnh kiểm định trực tiếp:**
+   - `npm test`: **360/360 PASS** (`0 fail`, `0 skipped`).
+   - `node scripts/audit-matrix.js`: `215` ID duy nhất (`157 PASS` / `157 BEHAVIOR`, `46 PARTIAL`, `6 BLOCKED`, `6 N/A`, `0 NOT_RUN`, `0 flagged`, `0 missingRefFiles`).
+   - `npm run validate -- tests/fixtures/sample-v47.xlsx ...`: Khớp **100%** Golden V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ` Excel; `5.512.904.418 đ` tổng 4 bảng kê `HAK 416.454.167`, `HHH 4.074.119.881`, `QC 624.215.138`, `ĐH 398.115.232`).
+   - `npm run test:rc1`: **PASS** (`RC1 COMPATIBILITY E2E OK`).
+3. **Đối chiếu SHA-256 EXE phát hành & RC1:**
+   - `VC-Cost-0.11.0-Setup.exe`: `f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb` (khớp 100% `b01-release-exe-results.json`, `provenance-linux.json`, `WINDOWS_RELEASE_AUDIT_REPORT.md`, `release-audit.yml`).
+   - `VC-Cost-0.11.0-Portable.exe`: `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9` (khớp 100%).
+   - `VC-Cost-0.10.0-Setup.exe`: `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`.
+4. **Rà soát PR #58 & Workflow khi merge `main`:**
+   - Không sửa mã nguồn sản phẩm (`src/`, `electron/`, `renderer/`, `package.json`).
+   - Khi merge PR #58 vào `main`: `ci.yml` và `windows.yml` (`push`) sẽ chạy kiểm thử & dựng artifact CI, nhưng **`release.yml` không tự động chạy, không tag, không publish hay ghi đè Release `v0.11.0`** (chỉ chạy `workflow_dispatch` và chặn trùng tag/release).
+
+---
+
+## 2. Xác nhận của Nhân sự KCS Có Thẩm Quyền (Chờ ký tay — Agent không tự ký thay)
+
+- **Người kiểm định được chỉ định:** `___________________________`
+- **Kết quả kiểm CredUI Desktop (`W08`, `scripts/run-w08-credui-interactive.ps1`):** `[ ] PASS  [ ] FAIL`
+- **Chữ ký / Xác nhận G4:** `___________________________` | **Ngày:** `____/____/2026`

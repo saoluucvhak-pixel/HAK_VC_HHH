@@ -32,4 +32,17 @@
 ## 2. Kết luận B02
 
 - **Đã đạt trên EXE phát hành (`f59fdae0…` / `5a0fa147…`):** `W01`–`W06`, `W09`–`W12` (bao gồm `B01` production license thật MST `0401447476`, `P4.SU` Standard User thật, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `CREDU_ACL_DPAPI_PASS`, `P2.LIFECYCLE`).
-- **Còn PARTIAL (bàn giao KCS có desktop tương tác):** `W07`/`W08` (hộp thoại CredUI desktop tương tác nhập đúng/sai/hủy chưa tự động hóa trên CI headless; phần ACL & `LogonUser` dưới Standard User thật đã đạt tại `47628309232`).
+- **Còn PARTIAL (bàn giao KCS có desktop tương tác):** `W07`/`W08` (hộp thoại CredUI desktop tương tác chưa tự động hóa trên CI headless; phần ACL & `LogonUser` dưới Standard User thật đã đạt tại `47628309232`, logic `InstallAdmin`/`verifyProfile` đạt tại `tests/v33-install-admin-behavior.test.js`).
+
+## 3. Bộ kiểm thử bán tự động CredUI Desktop (4 thao tác cho KCS)
+- **Bộ cài áp dụng:** `VC-Cost-0.11.0-Setup.exe` (`f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb`).
+- **Lệnh khởi chạy trên máy Windows có desktop tương tác:**
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-w08-credui-interactive.ps1
+  ```
+- **4 thao tác KCS thực hiện theo lời nhắc của script (không ghi mật khẩu ra log):**
+  1. Bấm **Cancel** trên hộp thoại `VC Cost — Install Admin` → kỳ vọng `exit=3`.
+  2. Nhập **sai mật khẩu** và bấm OK → kỳ vọng `exit=3`.
+  3. Nhập **đúng tài khoản & mật khẩu chủ sở hữu** → kỳ vọng `exit=0` và `sid == ownerSid`.
+  4. Nhập tài khoản **Standard User** (không phải chủ sở hữu) → kỳ vọng bị từ chối (`exit=3` hoặc `sid != ownerSid`).
+- **Kết quả tự động lưu tại:** `docs/evidence/post-release-0.11.0/w08-credui-manual-result.json`.
