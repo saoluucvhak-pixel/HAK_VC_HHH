@@ -1,0 +1,129 @@
+{
+    "verifiedAt":  "2026-12-06T16:58:35Z",
+    "scope":  "ISOLATED_COPY_ACTIVATED_PROFILE",
+    "setup010Sha256":  "8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11",
+    "setup0111Sha256":  "2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9",
+    "portable0111Sha256":  "58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48",
+    "licenseShaPreserved":  true,
+    "steps":  {
+                  "v0100Baseline":  {
+                                        "installExit":  0,
+                                        "smokeExit":  1,
+                                        "ok":  false,
+                                        "licenseRequired":  false,
+                                        "migration":  {
+                                                          "from":  10,
+                                                          "to":  10,
+                                                          "applied":  [
+
+                                                                      ]
+                                                      },
+                                        "reimport":  {
+                                                         "exact":  2035,
+                                                         "new":  0,
+                                                         "inserted":  0
+                                                     },
+                                        "db":  {
+                                                   "integrity":  "ok",
+                                                   "schemaVersion":  10,
+                                                   "dbId":  "\"5ddca9c4-e113-4a66-b805-b4bf21cdd58b\"",
+                                                   "roles":  [
+
+                                                             ],
+                                                   "userCount":  0,
+                                                   "activeTrips":  {
+                                                                       "n":  2035,
+                                                                       "kg":  38563700,
+                                                                       "amt":  5512904418240
+                                                                   }
+                                               }
+                                    },
+                  "v0111SetupUpgrade":  {
+                                            "installExit":  0,
+                                            "smokeExit":  1,
+                                            "ok":  false,
+                                            "licenseRequired":  false,
+                                            "reopenExit":  1,
+                                            "reopenOk":  false,
+                                            "reopenLicenseRequired":  false,
+                                            "migration":  {
+                                                              "from":  10,
+                                                              "to":  10,
+                                                              "applied":  [
+
+                                                                          ]
+                                                          },
+                                            "reimport":  {
+                                                             "exact":  2035,
+                                                             "new":  0,
+                                                             "inserted":  0
+                                                         },
+                                            "db":  {
+                                                       "integrity":  "ok",
+                                                       "schemaVersion":  10,
+                                                       "dbId":  "\"5ddca9c4-e113-4a66-b805-b4bf21cdd58b\"",
+                                                       "roles":  [
+
+                                                                 ],
+                                                       "userCount":  0,
+                                                       "activeTrips":  {
+                                                                           "n":  2035,
+                                                                           "kg":  38563700,
+                                                                           "amt":  5512904418240
+                                                                       }
+                                                   }
+                                        },
+                  "v0111Portable":  {
+                                        "smokeExit":  1,
+                                        "ok":  false,
+                                        "licenseRequired":  false,
+                                        "migration":  {
+                                                          "from":  10,
+                                                          "to":  10,
+                                                          "applied":  [
+
+                                                                      ]
+                                                      },
+                                        "reimport":  {
+                                                         "exact":  2035,
+                                                         "new":  0,
+                                                         "inserted":  0
+                                                     },
+                                        "db":  {
+                                                   "integrity":  "ok",
+                                                   "schemaVersion":  10,
+                                                   "dbId":  "\"5ddca9c4-e113-4a66-b805-b4bf21cdd58b\"",
+                                                   "roles":  [
+
+                                                             ],
+                                                   "userCount":  0,
+                                                   "activeTrips":  {
+                                                                       "n":  2035,
+                                                                       "kg":  38563700,
+                                                                       "amt":  5512904418240
+                                                                   }
+                                               }
+                                    },
+                  "v0100Rollback":  {
+                                        "uninstallExit":  0,
+                                        "installExit":  0,
+                                        "smokeExit":  1,
+                                        "ok":  false,
+                                        "licenseRequired":  false,
+                                        "db":  {
+                                                   "integrity":  "ok",
+                                                   "schemaVersion":  10,
+                                                   "dbId":  "\"5ddca9c4-e113-4a66-b805-b4bf21cdd58b\"",
+                                                   "roles":  [
+
+                                                             ],
+                                                   "userCount":  0,
+                                                   "activeTrips":  {
+                                                                       "n":  2035,
+                                                                       "kg":  38563700,
+                                                                       "amt":  5512904418240
+                                                                   }
+                                               }
+                                    }
+              }
+}

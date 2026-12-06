@@ -18,7 +18,10 @@
 3. **Đối chiếu SHA-256 EXE phát hành & RC1:**
    - `VC-Cost-0.11.0-Setup.exe`: `f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb` (khớp 100% `b01-release-exe-results.json`, `provenance-linux.json`, `WINDOWS_RELEASE_AUDIT_REPORT.md`, `release-audit.yml`).
    - `VC-Cost-0.11.0-Portable.exe`: `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9` (khớp 100%).
+   - `VC-Cost-0.11.1-Setup.exe`: `2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9` (`7a19ac6`, Release `v0.11.1` id `471272281`).
+   - `VC-Cost-0.11.1-Portable.exe`: `58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48` (`7a19ac6`, Release `v0.11.1` id `471272281`).
    - `VC-Cost-0.10.0-Setup.exe`: `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`.
+   - `B01` cô lập `v0.10.0 → v0.11.1` (`docs/evidence/post-release-0.11.0/b01-0.11.1-isolated-results.json`): xác nhận `licenseRequired: false` khi nâng cấp, mở lại, Portable và Rollback; bảo toàn `licenseShaPreserved: true`, `dbId: 5ddca9c4-e113-4a66-b805-b4bf21cdd58b`, `schemaVersion: 10`, `integrity: ok`, `2035` chuyến / `38563700 kg` / `5512904418240` (`5.512.904.418,24 đ`) ở chế độ single-user (`userCount: 0`); giữ `PARTIAL` cho nâng cấp chế độ nhiều tài khoản & `W08`.
 4. **Rà soát PR #58 & Workflow khi merge `main`:**
    - Không sửa mã nguồn sản phẩm (`src/`, `electron/`, `renderer/`, `package.json`).
    - Khi merge PR #58 vào `main`: `ci.yml` và `windows.yml` (`push`) sẽ chạy kiểm thử & dựng artifact CI, nhưng **`release.yml` không tự động chạy, không tag, không publish hay ghi đè Release `v0.11.0`** (chỉ chạy `workflow_dispatch` và chặn trùng tag/release).

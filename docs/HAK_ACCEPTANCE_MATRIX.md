@@ -273,8 +273,8 @@
 ## 7. Tổng hợp 215 tiêu chí
 
 - **Tổng số ID duy nhất:** `215` (`72 TC + 48 LC + 35 VCHHH + 60 RC`)
-- **PASS:** `157`
-- **PARTIAL:** `46`
+- **PASS:** `151`
+- **PARTIAL:** `52`
 - **NOT_RUN:** `0`
 - **BLOCKED:** `6`
 - **N/A:** `6`
