@@ -1,0 +1,260 @@
+[
+ {
+  "id": "TC-08",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "OUTSIDE_REPO",
+  "testRefs": [],
+  "reason": "B01 Production Upgrade (MST 0401447476) là bằng chứng ngoài repo, chạy trên bộ cài 3e92b2ae…/73fcc86c…, khác EXE phát hành f59fdae0…/5a0fa147…; chưa tái lập được trên đúng EXE. Không có test trong repo kiểm hành vi nâng cấp.",
+  "proposedEvidenceText": "Nâng cấp v0.10.0→v0.11.0 đã chạy ở B01 trên bộ cài 3e92b2ae…/73fcc86c… (ngoài repo, MST 0401447476); CHƯA tái lập trên EXE phát hành f59fdae0…/5a0fa147…. Không có test node trong repo."
+ },
+ {
+  "id": "TC-22",
+  "verdict": "KEEP_PASS",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/license-gate-company.test.js: test có gate.forget() (giữ app.db, bỏ giấy phép đã lưu, từ chối xóa công ty đang dùng)"
+  ],
+  "reason": "Test thực thi gate.forget và xác nhận dữ liệu không bị xóa.",
+  "proposedEvidenceText": "SOURCE: tests/license-gate-company.test.js chạy gate.forget(): thư mục dữ liệu/app.db giữ nguyên, giấy phép đã lưu bị bỏ, công ty đang dùng bị từ chối."
+ },
+ {
+  "id": "TC-24",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/ui-smoke.mjs: chỉ dùng localStorage 'vc.theme'"
+  ],
+  "reason": "Không có test nào xác nhận renderer không lưu DB/credential vào localStorage; chỉ có kiểm tra theme.",
+  "proposedEvidenceText": "Chưa có test hành vi; ui-smoke chỉ kiểm localStorage vc.theme. Cần test quét localStorage/sessionStorage không chứa credential/DB."
+ },
+ {
+  "id": "TC-27",
+  "verdict": "DOWNGRADE_NOT_RUN",
+  "scope": "NONE",
+  "testRefs": [],
+  "reason": "Build NSIS/ASAR_QA_COUNT là log build ngoài repo, không có test trong tests/.",
+  "proposedEvidenceText": "Chưa có bằng chứng tái lập trong repo; cần đính kèm log build NSIS -WX kèm hash EXE phát hành."
+ },
+ {
+  "id": "TC-28",
+  "verdict": "DOWNGRADE_NOT_RUN",
+  "scope": "NONE",
+  "testRefs": [],
+  "reason": "Setup /S, Uninstall /S, --qa-check exit 2 trên EXE không có test; chỉ test license-gate.test.js gọi gate.qaCommand mức SOURCE (từ chối lệnh --qa-*).",
+  "proposedEvidenceText": "SOURCE một phần: license-gate.test.js xác nhận qaCommand từ chối --qa-* (exit 2). Silent install /S chưa có bằng chứng trên EXE phát hành."
+ },
+ {
+  "id": "TC-30",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "OUTSIDE_REPO",
+  "testRefs": [],
+  "reason": "NSIS_INTERACTIVE_GUI_PASS, B01, W11-SU là bằng chứng ngoài repo, B01 khác hash EXE phát hành.",
+  "proposedEvidenceText": "Bằng chứng ngoài repo (NSIS GUI, W11-SU Standard User); chưa gắn với EXE phát hành f59fdae0…/5a0fa147…; B01 trên bộ cài khác hash."
+ },
+ {
+  "id": "TC-31",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/company-ui.mjs: nút license.renew gọi kênh (UI mock)"
+  ],
+  "reason": "Test chỉ kiểm UI gọi kênh license.renew với mock; kiểm ADMIN trong electron/main.js chưa có test.",
+  "proposedEvidenceText": "Mới có test UI gọi license.renew (mock); chưa có test từ chối mutation khi chưa xác thực ADMIN ở Main."
+ },
+ {
+  "id": "TC-36",
+  "verdict": "KEEP_PASS",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/company-binding.test.js: startupDecision → action 'legacy' (khác MST), không tự ghi binding",
+   "tests/v33-p0-security.test.js: DB hỏng → startupDecision 'corrupt'"
+  ],
+  "reason": "Test thực thi startupDecision/readDataIdentity trên DB thật.",
+  "proposedEvidenceText": "SOURCE: company-binding.test.js và v33-p0-security.test.js chạy startupDecision trên DB thật: legacy/conflict/corrupt, không tự gán MST."
+ },
+ {
+  "id": "TC-40",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/company-binding.test.js: settings.set company_binding bị từ chối 'không sửa được'",
+   "tests/license-gate-company.test.js: sửa database_id trực tiếp trong DB"
+  ],
+  "reason": "Chỉ company_binding được test qua IPC; database_id và auth_lockout qua settings.set/import chưa có test, audit chưa kiểm.",
+  "proposedEvidenceText": "SOURCE một phần: settings.set company_binding bị chặn (company-binding.test.js). Chưa test database_id/auth_lockout qua UI/IPC/import và audit."
+ },
+ {
+  "id": "TC-44",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/release-gates.test.js: 'Install Admin xác thực chủ sở hữu, ràng SID, giới hạn quyền…' (verifyWindows là mock)"
+  ],
+  "reason": "tests/install-admin.test.js không tồn tại; release-gates dùng verifyWindows mock nên không chứng minh ACL/DPAPI; CREDU_ACL_DPAPI_PASS, W08 ngoài repo.",
+  "proposedEvidenceText": "SOURCE: release-gates.test.js kiểm logic InstallAdmin với verifyWindows mock. ACL/DPAPI/Standard User (W08) là bằng chứng ngoài repo; chưa có test truy cập nghiệp vụ."
+ },
+ {
+  "id": "TC-45",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/company-binding.test.js: 'checkBinding: chưa ràng buộc → ghi; cùng MST → qua; khác → từ chối'"
+  ],
+  "reason": "Test kiểm MST chủ sở hữu; không test nhập phiếu cân có MST đối tác khác chủ sở hữu.",
+  "proposedEvidenceText": "SOURCE một phần: checkBinding so MST chủ sở hữu DB; chưa có test phiếu cân với MST đối tác khác."
+ },
+ {
+  "id": "TC-46",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/v33-p0-security.test.js: 'Clock chung… fail closed khi mất/hỏng clock.dat'"
+  ],
+  "reason": "Test chỉ chứng minh clock.dat mất/hỏng thì fail closed; không có test gói sao lưu không chứa/không ghi đè clock/license/auth.",
+  "proposedEvidenceText": "SOURCE một phần: clock.dat fail closed (v33-p0-security.test.js). Chưa test backup/restore không ghi đè clock/license; auth_lockout có đi theo backup (test restore)."
+ },
+ {
+  "id": "TC-47",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/licensing.test.js: g.check().code 'EXPIRED', stillValid()=false",
+   "tests/v33-p0-security.test.js: rt.drain/draining"
+  ],
+  "reason": "stillValid() được test mức đơn vị; việc main.js chặn rt.dispatch giữa phiên và đóng giao dịch an toàn chưa có test.",
+  "proposedEvidenceText": "SOURCE một phần: guard.stillValid() trả false khi hết hạn; chưa test dispatch dừng ghi mới giữa phiên."
+ },
+ {
+  "id": "TC-50",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/release-gates.test.js: 'Install Admin xác thực chủ sở hữu…' và 'HAKR1 QA Install Admin xoay credential…'"
+  ],
+  "reason": "tests/install-admin.test.js không tồn tại; release-gates dùng mock/fixture; W08 (LogonUser, ACL) ngoài repo.",
+  "proposedEvidenceText": "SOURCE (mock): release-gates.test.js kiểm recovery Install Admin một lần và chặn replay. LogonUser/ACL (W08, CREDU) là bằng chứng ngoài repo."
+ },
+ {
+  "id": "TC-53",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/recovery.test.js: 'mật khẩu yếu/khác nhau… thử quá 5 lần thì hủy'",
+   "tests/v33-gap-closure.test.js: 'TC-60: hủy giữa xác minh'"
+  ],
+  "reason": "Có test hủy/xác minh RecoveryFlow nhưng không có test crash giữa lúc đặt mật khẩu mới/db.tx rollback.",
+  "proposedEvidenceText": "SOURCE một phần: RecoveryFlow hủy/giới hạn thử; chưa test crash khi đặt mật khẩu mới (tính nhất quán, không tái sử dụng phản hồi)."
+ },
+ {
+  "id": "TC-55",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/recovery-ipc.test.js: 'luồng đúng… reset xong hủy phiên đăng nhập' (onReset là mock đếm)"
+  ],
+  "reason": "Test chỉ đếm callback onReset mock, không kiểm phiên cũ thật bị thu hồi hay tài khoản khác không đổi.",
+  "proposedEvidenceText": "SOURCE một phần: onReset được gọi 1 lần (mock); chưa test rt.session thật bị thu hồi và tài khoản khác giữ nguyên."
+ },
+ {
+  "id": "TC-61",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/recovery-ipc.test.js: 'từ chối người gọi không phải cửa sổ chính', 'từ chối iframe…'"
+  ],
+  "reason": "Chỉ phủ 5 kênh recover.*; chưa test default-deny mọi kênh IPC khác và trạng thái rt.draining.",
+  "proposedEvidenceText": "SOURCE một phần: recover.* từ chối sender lạ và iframe; chưa phủ các kênh IPC khác và đang drain."
+ },
+ {
+  "id": "TC-63",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/v33-p0-security.test.js: 'Auth: durable lockout qua restart…'"
+  ],
+  "reason": "Test lockout bền qua restart/restore; chưa test crash giữa migration account/lockout và replay.",
+  "proposedEvidenceText": "SOURCE một phần: auth_lockout bền qua restart/restore (v33-p0-security.test.js); chưa test crash giữa migration và replay."
+ },
+ {
+  "id": "TC-66",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "OUTSIDE_REPO",
+  "testRefs": [],
+  "reason": "B01 Production Upgrade (MST 0401447476) là bằng chứng ngoài repo, chạy trên bộ cài 3e92b2ae…/73fcc86c…, khác EXE phát hành f59fdae0…/5a0fa147…; chưa tái lập được trên đúng EXE. Không có test trong repo kiểm hành vi nâng cấp.",
+  "proposedEvidenceText": "Nâng cấp v0.10.0→v0.11.0 đã chạy ở B01 trên bộ cài 3e92b2ae…/73fcc86c… (ngoài repo, MST 0401447476); CHƯA tái lập trên EXE phát hành f59fdae0…/5a0fa147…. Không có test node trong repo."
+ },
+ {
+  "id": "TC-67",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/release-gates.test.js: 'Install Admin xác thực chủ sở hữu, ràng SID…'",
+   "tests/license-gate-company.test.js"
+  ],
+  "reason": "tests/install-admin.test.js không tồn tại; không thấy test gia hạn/reattach từ chối khi thiếu một trong hai quyền; W08 ngoài repo.",
+  "proposedEvidenceText": "SOURCE một phần: logic InstallAdmin với mock (release-gates.test.js). Chưa có test gia hạn/reattach theo ma trận hai quyền; W08 ngoài repo."
+ },
+ {
+  "id": "TC-68",
+  "verdict": "KEEP_PASS",
+  "scope": "SOURCE",
+  "testRefs": [
+   "tests/v33-gap-closure.test.js: 'fault injection registry LKG/corrupt & renewal journal' (RegistryCorruptError, journal hỏng/PID sống)",
+   "tests/hardening.test.js: isInside",
+   "tests/an-toan-duong-dan.test.js"
+  ],
+  "reason": "Có test fault injection thật: registry/journal hỏng fail closed, giữ license cũ; path traversal bị chặn.",
+  "proposedEvidenceText": "SOURCE: v33-gap-closure.test.js (registry/journal hỏng fail closed, giữ license cũ) + an-toan-duong-dan.test.js/hardening.test.js (chặn đường dẫn ngoài thư mục)."
+ },
+ {
+  "id": "LC-16",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "OUTSIDE_REPO",
+  "testRefs": [],
+  "reason": "B01 Production Upgrade (MST 0401447476) là bằng chứng ngoài repo, chạy trên bộ cài 3e92b2ae…/73fcc86c…, khác EXE phát hành f59fdae0…/5a0fa147…; chưa tái lập được trên đúng EXE. Không có test trong repo kiểm hành vi nâng cấp.",
+  "proposedEvidenceText": "Nâng cấp v0.10.0→v0.11.0 đã chạy ở B01 trên bộ cài 3e92b2ae…/73fcc86c… (ngoài repo, MST 0401447476); CHƯA tái lập trên EXE phát hành f59fdae0…/5a0fa147…. Không có test node trong repo."
+ },
+ {
+  "id": "LC-41",
+  "verdict": "DOWNGRADE_NOT_RUN",
+  "scope": "NONE",
+  "testRefs": [],
+  "reason": "Chỉ có mô tả trong docs/CAP_PHEP_HAK_V4.md; không test hành vi máy cũ offline.",
+  "proposedEvidenceText": "Chỉ là tài liệu (CAP_PHEP_HAK_V4.md); chưa có test máy cũ offline sau chuyển thiết bị."
+ },
+ {
+  "id": "VCHHH-35",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "OUTSIDE_REPO",
+  "testRefs": [],
+  "reason": "B01 Production Upgrade (MST 0401447476) là bằng chứng ngoài repo, chạy trên bộ cài 3e92b2ae…/73fcc86c…, khác EXE phát hành f59fdae0…/5a0fa147…; chưa tái lập được trên đúng EXE. Không có test trong repo kiểm hành vi nâng cấp.",
+  "proposedEvidenceText": "Nâng cấp v0.10.0→v0.11.0 đã chạy ở B01 trên bộ cài 3e92b2ae…/73fcc86c… (ngoài repo, MST 0401447476); CHƯA tái lập trên EXE phát hành f59fdae0…/5a0fa147…. Không có test node trong repo."
+ },
+ {
+  "id": "RC-57",
+  "verdict": "KEEP_PASS",
+  "scope": "QA",
+  "testRefs": [
+   "tests/rc1-compatibility.test.mjs (npm run test:rc1)",
+   "tests/capphep-html.mjs (npm run test:capphep)"
+  ],
+  "reason": "Hai script thực chạy cấp phép HTML/RC1 với khóa test; phạm vi QA/SOURCE, không phải EXE phát hành.",
+  "proposedEvidenceText": "QA/SOURCE: npm run test:rc1 và test:capphep chạy E2E License Center RC1 ↔ app bằng khóa test; không phải EXE phát hành."
+ },
+ {
+  "id": "RC-59",
+  "verdict": "DOWNGRADE_PARTIAL",
+  "scope": "OUTSIDE_REPO",
+  "testRefs": [],
+  "reason": "B01 Production Upgrade (MST 0401447476) là bằng chứng ngoài repo, chạy trên bộ cài 3e92b2ae…/73fcc86c…, khác EXE phát hành f59fdae0…/5a0fa147…; chưa tái lập được trên đúng EXE. Không có test trong repo kiểm hành vi nâng cấp.",
+  "proposedEvidenceText": "Nâng cấp v0.10.0→v0.11.0 đã chạy ở B01 trên bộ cài 3e92b2ae…/73fcc86c… (ngoài repo, MST 0401447476); CHƯA tái lập trên EXE phát hành f59fdae0…/5a0fa147…. Không có test node trong repo."
+ },
+ {
+  "id": "RC-60",
+  "verdict": "DOWNGRADE_NOT_RUN",
+  "scope": "NONE",
+  "testRefs": [],
+  "reason": "Câu 'đã kiểm thử toàn bộ trên đúng SHA & EXE' chỉ mô tả, tự xác nhận SELF_REVIEW, không có test.",
+  "proposedEvidenceText": "Chưa có bằng chứng độc lập; SELF_REVIEW không đủ. Cần chạy bộ test trên EXE phát hành với hash cụ thể."
+ }
+]

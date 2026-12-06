@@ -1,0 +1,137 @@
+name: Release audit (post-release)
+
+# Hậu kiểm bộ cài PHÁT HÀNH đã công bố: tải đúng EXE từ GitHub Release, tính SHA-256 độc lập, đối chiếu BUILD_INFO/tag/run/artifact,
+# chạy vòng đời cài/nâng cấp/repair/gỡ/cài lại/rollback, Portable, QA bypass, Standard User thật và GUI NSIS trên Windows.
+# KHÔNG build EXE thay thế bản phát hành. Bản dựng KIỂM THỬ (khóa thử) chỉ dùng để chứng minh payload cùng mã nguồn, không phát hành.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag cần hậu kiểm'
+        default: 'v0.11.0'
+  push:
+    branches: ['audit/**']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-audit:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || 'v0.11.0' }}
+      EXPECT_SETUP: f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb
+      EXPECT_PORTABLE: 5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9
+      EXPECT_OLD_SETUP: 8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11
+      EXPECT_OLD_PORTABLE: 06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Cài gói
+        run: npm ci
+
+      - name: Tải EXE từ Release (REST) và kiểm SHA-256 độc lập
+        shell: pwsh
+        run: |
+          $repo = $env:GITHUB_REPOSITORY
+          foreach ($t in @($env:TAG, 'v0.10.0')) {
+            $dir = Join-Path $env:RUNNER_TEMP ("rel-" + $t); New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            $rel = gh api "repos/$repo/releases/tags/$t" | ConvertFrom-Json
+            foreach ($a in $rel.assets) { gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$($a.id)" > (Join-Path $dir $a.name) }
+            Get-ChildItem $dir | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          }
+          $new = Join-Path $env:RUNNER_TEMP ("rel-" + $env:TAG); $old = Join-Path $env:RUNNER_TEMP 'rel-v0.10.0'
+          $v = $env:TAG.TrimStart('v')
+          $h = @{
+            "$new\VC-Cost-$v-Setup.exe" = $env:EXPECT_SETUP; "$new\VC-Cost-$v-Portable.exe" = $env:EXPECT_PORTABLE
+            "$old\VC-Cost-0.10.0-Setup.exe" = $env:EXPECT_OLD_SETUP; "$old\VC-Cost-0.10.0-Portable.exe" = $env:EXPECT_OLD_PORTABLE }
+          foreach ($k in $h.Keys) { if ((Get-FileHash $k -Algorithm SHA256).Hash.ToLower() -ne $h[$k]) { throw "Sai SHA-256: $k" } }
+          "REL_NEW=$new" | Add-Content $env:GITHUB_ENV; "REL_OLD=$old" | Add-Content $env:GITHUB_ENV
+
+      - name: Đối chiếu xuất xứ (BUILD_INFO, SHA256SUMS, tag, source SHA, run, artifact)
+        run: node scripts/audit-release-provenance.js "${{ env.TAG }}" "${{ env.REL_NEW }}" --expect-setup=${{ env.EXPECT_SETUP }} --expect-portable=${{ env.EXPECT_PORTABLE }} --out="${{ runner.temp }}/provenance-windows.json"
+
+      - name: Hậu kiểm vòng đời trên EXE phát hành (Setup/Portable/Upgrade/Repair/Uninstall/Reinstall/Rollback/Standard User)
+        id: lifecycle
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/audit-released-exe.ps1 -ReleaseDir $env:REL_NEW -BaselineDir $env:REL_OLD -OutDir "$env:RUNNER_TEMP\audit-out" -Version ($env:TAG.TrimStart('v'))
+
+      - name: ACL + DPAPI + HAKR1 production OFF (Windows thật)
+        id: acl
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/test-credui-acl.ps1 *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\credui-acl.log"
+
+      - name: Dựng bản KIỂM THỬ cùng mã nguồn (khóa thử, không phát hành) để chứng minh payload tương đương
+        shell: pwsh
+        run: |
+          node tools/qa-license.js init "$env:RUNNER_TEMP\qa-issuer.pem"
+          npx electron-builder --win dir --x64
+          node scripts/audit-asar-manifest.js dist/win-unpacked/resources/app.asar "$env:RUNNER_TEMP\audit-out\asar-manifest-qa-build.json"
+
+      - name: So payload app.asar phát hành với bản dựng cùng mã nguồn (chỉ được khác policy.qa.json)
+        shell: pwsh
+        run: |
+          $inst = Join-Path $env:RUNNER_TEMP 'asar-probe'
+          $p = Start-Process -FilePath (Join-Path $env:REL_NEW "VC-Cost-$($env:TAG.TrimStart('v'))-Setup.exe") -ArgumentList '/S', "/D=$inst" -PassThru -Wait -WindowStyle Hidden
+          if ($p.ExitCode -ne 0) { throw "Cài probe thất bại $($p.ExitCode)" }
+          node scripts/audit-asar-manifest.js "$inst\resources\app.asar" "$env:RUNNER_TEMP\audit-out\asar-manifest-released.json"
+          node scripts/audit-asar-manifest.js --compare "$env:RUNNER_TEMP\audit-out\asar-manifest-released.json" "$env:RUNNER_TEMP\audit-out\asar-manifest-qa-build.json" --allow=policy.qa.json | Tee-Object "$env:RUNNER_TEMP\audit-out\asar-compare.json"
+          $code = $LASTEXITCODE
+          Start-Process -FilePath (Get-ChildItem $inst -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName -ArgumentList '/S' -Wait -WindowStyle Hidden
+          Remove-Item "$env:APPDATA\VCCost", "$env:LOCALAPPDATA\HAK\VCCost" -Recurse -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw 'Payload phát hành KHÁC bản dựng cùng mã nguồn (ngoài policy.qa.json)' }
+
+      - name: GUI NSIS tương tác trên Setup phát hành (W02/W11)
+        id: nsis_gui
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $s = Join-Path $env:REL_NEW "VC-Cost-$($env:TAG.TrimStart('v'))-Setup.exe"
+          ./scripts/test-nsis-interactive.ps1 -SetupExe $s *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-interactive.log"
+          if (-not (Select-String -Path "$env:RUNNER_TEMP\audit-out\nsis-interactive.log" -Pattern 'NSIS_INTERACTIVE_GUI_PASS' -Quiet)) { throw 'Không đạt NSIS_INTERACTIVE_GUI_PASS' }
+
+      - name: NSIS ca biên trên Setup phát hành (app đang chạy / DB WAL đang mở)
+        id: nsis_edge
+        continue-on-error: true
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $s = Join-Path $env:REL_NEW "VC-Cost-$($env:TAG.TrimStart('v'))-Setup.exe"
+          ./scripts/test-nsis-edge-cases.ps1 -SetupExe $s *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-edge.log"
+          if (-not (Select-String -Path "$env:RUNNER_TEMP\audit-out\nsis-edge.log" -Pattern 'NSIS_EDGE_CASES_PASS' -Quiet)) { throw 'Không đạt NSIS_EDGE_CASES_PASS' }
+
+      - name: Tổng hợp kết quả hậu kiểm
+        if: always()
+        shell: pwsh
+        run: |
+          Copy-Item "$env:RUNNER_TEMP\provenance-windows.json" "$env:RUNNER_TEMP\audit-out\" -ErrorAction SilentlyContinue
+          $sum = "lifecycle=${{ steps.lifecycle.outcome }} nsis_gui=${{ steps.nsis_gui.outcome }} nsis_edge=${{ steps.nsis_edge.outcome }} acl=${{ steps.acl.outcome }}"
+          $sum | Tee-Object "$env:RUNNER_TEMP\audit-out\SUMMARY.txt"
+          "### Hậu kiểm bộ cài phát hành $env:TAG`n$sum" | Add-Content $env:GITHUB_STEP_SUMMARY
+          if (Test-Path "$env:RUNNER_TEMP\audit-out\audit-released-exe.json") {
+            (Get-Content "$env:RUNNER_TEMP\audit-out\audit-released-exe.json" -Raw | ConvertFrom-Json).results | ForEach-Object { "- $(if ($_.ok) {'PASS'} else {'FAIL'}) ``$($_.id)`` $($_.detail)" } | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-audit-evidence
+          path: ${{ runner.temp }}/audit-out
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Kết luận (đỏ nếu bất kỳ pha nào không đạt)
+        if: always() && (steps.lifecycle.outcome == 'failure' || steps.nsis_gui.outcome == 'failure' || steps.nsis_edge.outcome == 'failure' || steps.acl.outcome == 'failure')
+        shell: pwsh
+        run: throw 'Có pha hậu kiểm không đạt — xem artifact release-audit-evidence.'

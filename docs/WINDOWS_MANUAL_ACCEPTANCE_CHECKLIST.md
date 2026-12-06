@@ -2,9 +2,9 @@
 
 **Mục đích:** Tách bạch rõ phần đã chứng minh tự động trên Windows và danh sách tối thiểu các thao tác còn cần người kiểm tra trực tiếp trên màn hình Windows thật (Standard User / CredUI tương tác).  
 **Nhánh ứng viên:** `codex/v33-licensing-acceptance` ([PR #57](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/57))  
-**Bộ cài ứng viên `v0.11.0` (dựng từ code sạch, không có `policy.qa.json`):**
-- `VC-Cost-0.11.0-Setup.exe`: SHA-256 `3e92b2ae9f730cd4661bcd029e27978c469623b25016ca3434380f6b9da8ef3b`
-- `VC-Cost-0.11.0-Portable.exe`: SHA-256 `73fcc86c36fecdc06aadec0036a154f713a31ad3e51f6af98174e0a12794ea0b`
+**Bộ cài phát hành `v0.11.0` (GitHub Release `v0.11.0`, `main` `f885feed`, Run `47611901956` / `47614007451`):**
+- `VC-Cost-0.11.0-Setup.exe`: SHA-256 `f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb`
+- `VC-Cost-0.11.0-Portable.exe`: SHA-256 `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9`
 - `VC-Cost-0.10.0-Setup.exe` (baseline rollback): SHA-256 `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`
 **Lưu ý bảo mật:** KHÔNG gửi mật khẩu Windows, mã kích hoạt thật (`HAKA4...`) hoặc ảnh chụp chứa thông tin nhạy cảm lên GitHub.
 
@@ -14,14 +14,14 @@
 
 | ID | Nội dung kiểm tra | Trạng thái | Bằng chứng đã đạt / Phạm vi thực tế |
 |---|---|---|---|
-| **W01** | Đối chiếu SHA-256 `Setup.exe`, `Portable.exe` với `SHA256SUMS.txt` và `BUILD_INFO.json` | **PASS** | Đã kiểm chứng tự động bằng `scripts/verify-release-gate.js` và `dist/SHA256SUMS.txt`; khi tải từ CI artifact trên máy khác, đối chiếu lại SHA-256 trước khi chạy. |
-| **W02** | Wizard NSIS tương tác: Cài mới → Chọn đường dẫn → Offline → Cổng kích hoạt license | **PASS** | `scripts/test-nsis-interactive.ps1` (`NSIS_INTERACTIVE_GUI_PASS`: trang *Cài mới / Cập nhật*, chọn thư mục tùy chỉnh, Cancel thoát sạch) + B01 kích hoạt thật `v0.10.0` và cổng chặn khi chưa có license trên `v0.11.0`. |
-| **W03** | Nâng cấp từ production `v0.10.0` đã kích hoạt bằng Wizard NSIS (và Portable + Rollback) | **PASS** | Đã chạy E2E **B01** với giấy phép production thật (MST `0401447476`): `v0.10.0` → `v0.11.0` Setup & Portable → Rollback `v0.10.0`, giữ nguyên 100% V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`), 4 vai trò và mẫu Excel. |
+| **W01** | Đối chiếu SHA-256 `Setup.exe`, `Portable.exe` với `SHA256SUMS.txt` và `BUILD_INFO.json` | **PASS** | Đã kiểm chứng tự động trên EXE phát hành (`scripts/audit-release-provenance.js`, `docs/evidence/post-release-0.11.0/provenance-linux.json`, `15/15 PASS`). |
+| **W02** | Wizard NSIS tương tác: Cài mới → Chọn đường dẫn → Offline → Cổng kích hoạt license | **PASS** | `scripts/test-nsis-interactive.ps1` (`NSIS_INTERACTIVE_GUI_PASS` trên Setup phát hành `f59fdae0…`) + cổng license chặn khi chưa có license (`P1.GATE.SETUP`, `P3.PORTABLE.GATE`). |
+| **W03** | Nâng cấp từ production `v0.10.0` đã kích hoạt bằng Wizard NSIS (và Portable + Rollback) | **PASS** | Đã chạy trực tiếp trên đúng EXE phát hành `f59fdae0…`/`5a0fa147…` với giấy phép production thật (MST `0401447476`): `v0.10.0` → Setup/Portable `v0.11.0` → Rollback `v0.10.0` giữ nguyên 100% V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`), 4 vai trò và mẫu Excel (`b01-release-exe-results.json`). |
 | **W04** | Launcher A→B→C→A; kiểm tên/MST, PID khi đổi công ty | **PASS** | `tests/ux-launcher-electron.mjs` + `tests/company-window-ui.mjs`: Electron thật với 3 công ty A→B→C→A giữ dữ liệu và MST riêng biệt. |
 | **W05** | Thử **Lưu / Bỏ / Hủy** khi form Mẫu Excel chưa lưu hoặc có tác vụ đang chạy khi đổi công ty | **PASS** | `tests/excel-import-templates-ui.mjs` (cảnh báo dirty form) + `tests/v33-final-closure.test.js` (`TC-16` runtime `drain` từ chối tác vụ mới với `Draining` và chờ tác vụ đang chạy hoàn tất). |
-| **W06** | Đăng nhập từng vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), chặn thao tác cấm, không giữ session cũ | **PASS** | `tests/auth.test.js`, `tests/duyet-phieu.test.js`, `tests/v33-p0-security.test.js` và xác minh 4 tài khoản thật trong B01. |
-| **W07** | Install Admin / step-up khi gia hạn hoặc khôi phục (single vs account mode) | **PASS** *(app/adapter)* | `tests/install-admin.test.js`, `tests/release-gates.test.js` kiểm tra đủ luồng step-up, grant 120s, không cấp quyền nghiệp vụ ngầm. Phần hộp thoại CredUI Windows tương tác nằm ở `W08`. |
-| **W08** | CredUI Windows (`install-admin-windows.ps1`): nhập đúng, nhập sai, bấm Cancel, **Standard User** không đủ quyền | **PASS** | Đã chạy dưới **Standard User thật** (`windows-pc\vccost_std_test`, `Medium Mandatory Level`, không có `BUILTIN\Administrators`): ACL thư mục Install Admin (`S-1-5-32-544`) chặn đọc/ghi (`aclBlocked: true`), `LogonUser` từ chối mật khẩu sai (`wrongPasswordRejected: true`), và từ chối Standard User SID (`...-1010`) vì không phải chủ sở hữu (`stdUserBlockedAsNotOwner: true`). |
+| **W06** | Đăng nhập từng vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), chặn thao tác cấm, không giữ session cũ | **PASS** | `tests/auth.test.js`, `tests/approval.test.js`, `tests/approval-scope.test.js`, `tests/v33-p0-security.test.js`. |
+| **W07** | Install Admin / step-up khi gia hạn hoặc khôi phục (single vs account mode) | **PARTIAL** | `tests/release-gates.test.js` kiểm tra luồng step-up với `verifyWindows` mock; phần hộp thoại CredUI Windows tương tác xem `W08`. |
+| **W08** | CredUI Windows (`install-admin-windows.ps1`): nhập đúng, nhập sai, bấm Cancel, **Standard User** không đủ quyền | **PARTIAL** | Đã kiểm chứng ACL & `LogonUser` trên Windows runner dưới Standard User (`P4.W08.ACL_DENIED`, `P4.W08.WRONG_PASS_DENIED`, `P4.W08.NON_OWNER_DENIED`); phần CredUI desktop tương tác chưa chạy tự động trên CI. |
 | **W09** | Kiểm ACL thư mục trạng thái Install Admin & DPAPI; Backup/Restore đúng hồ sơ, từ chối sai MST | **PASS** | `scripts/test-credui-acl.ps1` (`CREDU_ACL_DPAPI_PASS`) + `tests/v33-p0-security.test.js` + `tests/v33-final-closure.test.js` (Manifest V2 & Restore Journal lock). |
 | **W10** | Xuất Excel & PDF vào đường dẫn có dấu tiếng Việt, khớp V.47 (`5.512.904.418,24 đ`) | **PASS** | `scripts/validate-sample.js` + `npm run test:ui` (Chromium UI + xuất PDF/Excel). |
 | **W11** | Wizard NSIS tình huống đặc biệt: Cancel, Gỡ & cài lại, App đang chạy / DB WAL đang mở, **Standard User** | **PASS** | Đạt `NSIS_INTERACTIVE_GUI_PASS` (Cancel/Uninstall/Reinstall), `NSIS_EDGE_CASES_PASS` (app & DB WAL đang mở giữ 100% `app.db`), và kiểm chứng **Standard User thật** (`W11-SU`: bị chặn ghi `C:\Program Files`, cài thành công vào thư mục người dùng exit `0`, cổng license chặn đúng `licenseRequired: true`, gỡ cài đặt exit `0`). |
@@ -31,4 +31,19 @@
 
 ## 2. Kết luận B02
 
-**Tất cả 12/12 hạng mục Windows tương tác (`W01`–`W12`) đã đạt PASS** trên cả Elevated Admin, app/DB WAL đang mở, và **Standard User thật** (`Medium Mandatory Level`, `CreateProcessWithLogonW`). Không còn thao tác người thật bắt buộc nào bị sót.
+- **Đã đạt trên EXE phát hành (`f59fdae0…` / `5a0fa147…`):** `W01`–`W06`, `W09`–`W12` (bao gồm `B01` production license thật MST `0401447476`, `P4.SU` Standard User thật, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `CREDU_ACL_DPAPI_PASS`, `P2.LIFECYCLE`).
+- **Còn PARTIAL (bàn giao KCS có desktop tương tác):** `W07`/`W08` (hộp thoại CredUI desktop tương tác chưa tự động hóa trên CI headless; phần ACL & `LogonUser` dưới Standard User thật đã đạt tại `47628309232`, logic `InstallAdmin`/`verifyProfile` đạt tại `tests/v33-install-admin-behavior.test.js`).
+
+## 3. Bộ kiểm thử bán tự động CredUI Desktop (4 thao tác cho KCS)
+- **Bộ cài áp dụng:** `VC-Cost-0.11.0-Setup.exe` (`f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb`).
+- **Lệnh khởi chạy trên máy Windows có desktop tương tác:**
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-w08-credui-interactive.ps1
+  ```
+- **4 thao tác KCS thực hiện theo lời nhắc của script (không ghi mật khẩu ra log):**
+  1. Bấm **Cancel** trên hộp thoại `VC Cost — Install Admin` → kỳ vọng `exit=3`.
+  2. Nhập **sai mật khẩu** và bấm OK → kỳ vọng `exit=3`.
+  3. Nhập **đúng tài khoản & mật khẩu chủ sở hữu** → kỳ vọng `exit=0` và `sid == ownerSid`.
+  4. Nhập tài khoản **Standard User** (không phải chủ sở hữu) → kỳ vọng bị từ chối (`exit=3` hoặc `sid != ownerSid`).
+- **Kết quả tự động lưu tại:** `docs/evidence/post-release-0.11.0/w08-credui-manual-result.json`.
+- **Cách gửi kết quả lại cho Agent:** Đính kèm file `docs/evidence/post-release-0.11.0/w08-credui-manual-result.json` hoặc dán trực tiếp nội dung JSON vào khung chat / bình luận Issue #55 (tuyệt đối không gửi kèm mật khẩu).

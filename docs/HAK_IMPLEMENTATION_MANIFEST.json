@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "standardVersion": "3.3",
-  "status": "ACCEPTANCE_INCOMPLETE",
+  "status": "POST_RELEASE_AUDIT",
   "repository": {
     "url": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH",
     "baseBranch": "main",
-    "baseSha": "adfe936741d74f0def1fdcfb2f0f618e2c53005c",
-    "workBranch": "codex/v33-licensing-acceptance",
+    "baseSha": "f885feed5f595ae700930a76fdddb1c687f73602",
+    "workBranch": "audit/vchhh-0.11.0",
     "pullRequest": 57,
     "sourceVersion": "0.10.0",
-    "targetVersion": "0.11.0 (approved by VCHHH-D01; merge/release pending G4/G5)",
+    "targetVersion": "0.11.0 (released tag v0.11.0 -> f885feed; post-release audit in progress)",
     "headShaSource": "refs/heads/codex/v33-licensing-acceptance và PR #57 checks"
   },
   "permissions": {
@@ -177,11 +177,11 @@
     "rc1Sha256": "6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9"
   },
   "gateStatus": {
-    "G0": "PARTIAL",
+    "G0": "PASS",
     "G1": "PARTIAL",
-    "G2": "PARTIAL",
-    "G3": "PARTIAL",
-    "G4": "BLOCKED",
-    "G5": "BLOCKED"
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PARTIAL",
+    "G5": "PASS"
   }
 }

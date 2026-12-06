@@ -1,0 +1,95 @@
+{
+  "rc1Sha256": "6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9",
+  "results": [
+    {
+      "id": "LC-25",
+      "status": "PARTIAL",
+      "detail": "Sign consumes password & reload prompts again; manual lock & idle timeout UI absent in RC1"
+    },
+    {
+      "id": "LC-26",
+      "status": "PARTIAL",
+      "detail": "Vault export requires re-auth and rejects wrong password; batch/rotation absent in RC1"
+    },
+    {
+      "id": "LC-27",
+      "status": "BLOCKED",
+      "detail": "Vault password rotation UI not implemented in pinned RC1 (6d93ce29)"
+    },
+    {
+      "id": "LC-28",
+      "status": "PASS",
+      "detail": "Fresh Chromium profile: rejects wrong pass/mismatched pubkey/bad JSON; valid .hakkey restores fingerprint"
+    },
+    {
+      "id": "LC-30",
+      "status": "PASS",
+      "detail": "Ledger quota failure in prepared/generated suppresses reply and download"
+    },
+    {
+      "id": "LC-31",
+      "status": "PASS",
+      "detail": "Two concurrent tabs on RC1 origin commit 2 unique ledger rows without overwrite"
+    },
+    {
+      "id": "LC-32",
+      "status": "PASS",
+      "detail": "Export/re-import company catalog preserves vault and ledger"
+    },
+    {
+      "id": "LC-09",
+      "status": "PASS",
+      "detail": "Re-import count unchanged (2->2); malformed JSON rejected without overwrite"
+    },
+    {
+      "id": "LC-08",
+      "status": "PASS",
+      "detail": "Updating company name for same MST preserves issuance ledger"
+    },
+    {
+      "id": "LC-06",
+      "status": "PARTIAL",
+      "detail": "RC1 stores profiles keyed by MST without v1 duplicate-MST merge migration wizard"
+    },
+    {
+      "id": "LC-07",
+      "status": "PARTIAL",
+      "detail": "RC1 validates MST on form/import; malformed import JSON rejected"
+    },
+    {
+      "id": "LC-34",
+      "status": "PASS",
+      "detail": "XSS payload in company/note did not execute; 0 external network requests"
+    },
+    {
+      "id": "LC-33",
+      "status": "PARTIAL",
+      "detail": "RC1 CSV escapes formula cells & omits notes, but lacks RC2 HAKA4-in-note redaction"
+    },
+    {
+      "id": "LC-29",
+      "status": "PASS",
+      "detail": "Missing vault storage does not silently generate a new key and blocks signing"
+    },
+    {
+      "id": "RC-51",
+      "status": "BLOCKED",
+      "detail": "Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O04)"
+    },
+    {
+      "id": "RC-52",
+      "status": "BLOCKED",
+      "detail": "Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O04)"
+    },
+    {
+      "id": "RC-53",
+      "status": "BLOCKED",
+      "detail": "Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O04)"
+    },
+    {
+      "id": "RC-54",
+      "status": "BLOCKED",
+      "detail": "Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O04)"
+    }
+  ]
+}

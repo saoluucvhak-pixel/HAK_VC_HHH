@@ -32,5 +32,4 @@
 ---
 
 ## 3. Tiêu chí đóng Blocker B01
-- [x] Có bằng chứng kiểm tra `v0.10.0` → ứng viên `v0.11.0` giữ nguyên giấy phép production hợp lệ (cả Setup `3e92b2ae...` và Portable `73fcc86c...`, MST `0401447476`).
-- [x] Không phát hiện sai lệch số liệu V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`), mất mẫu Excel (`excel_import_templates`), hay mất 4 vai trò (`ADMIN`/`NHAP`/`DUYET`/`XEM`) sau nâng cấp và rollback về `v0.10.0`.
+- [x] Có bằng chứng kiểm tra trực tiếp `v0.10.0` → đúng EXE phát hành `v0.11.0` (`f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb` / `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9`) giữ nguyên giấy phép production thật (MST `0401447476`) và dữ liệu V.47 (`docs/evidence/post-release-0.11.0/b01-release-exe-results.json`).

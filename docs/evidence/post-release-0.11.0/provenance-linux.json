@@ -1,0 +1,86 @@
+{
+  "tag": "v0.11.0",
+  "repo": "saoluucvhak-pixel/HAK_VC_HHH",
+  "sourceSha": "f885feed5f595ae700930a76fdddb1c687f73602",
+  "workflowRun": "47611901956",
+  "setupSha": "f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb",
+  "portableSha": "5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9",
+  "ok": true,
+  "checks": [
+    {
+      "id": "EXE.SETUP.SHA256",
+      "ok": true,
+      "detail": "f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb (kỳ vọng f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb)"
+    },
+    {
+      "id": "EXE.PORTABLE.SHA256",
+      "ok": true,
+      "detail": "5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9 (kỳ vọng 5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9)"
+    },
+    {
+      "id": "SHA256SUMS.MATCH",
+      "ok": true,
+      "detail": "5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9  VC-Cost-0.11.0-Portable.exe | f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb  VC-Cost-0.11.0-Setup.exe"
+    },
+    {
+      "id": "BUILD_INFO.VERSION",
+      "ok": true,
+      "detail": "0.11.0"
+    },
+    {
+      "id": "BUILD_INFO.KIND",
+      "ok": true,
+      "detail": "production-candidate/Windows"
+    },
+    {
+      "id": "BUILD_INFO.CHECKSUMS",
+      "ok": true,
+      "detail": "checksums == SHA tự tính"
+    },
+    {
+      "id": "RELEASE.STATE",
+      "ok": true,
+      "detail": "draft=false prerelease=false published=2026-12-06T05:38:12Z"
+    },
+    {
+      "id": "RELEASE.ASSET.DIGEST",
+      "ok": true,
+      "detail": "digest GitHub == SHA tự tính"
+    },
+    {
+      "id": "RELEASE.ASSET.SET",
+      "ok": true,
+      "detail": "BUILD_INFO.json,SHA256SUMS.txt,VC-Cost-0.11.0-Portable.exe,VC-Cost-0.11.0-Setup.exe"
+    },
+    {
+      "id": "TAG.COMMIT",
+      "ok": true,
+      "detail": "tag→f885feed5f595ae700930a76fdddb1c687f73602 BUILD_INFO.sourceSha=f885feed5f595ae700930a76fdddb1c687f73602"
+    },
+    {
+      "id": "RELEASE.TARGET",
+      "ok": true,
+      "detail": "f885feed5f595ae700930a76fdddb1c687f73602"
+    },
+    {
+      "id": "SOURCE.PACKAGE.VERSION",
+      "ok": true,
+      "detail": "0.11.0 appId=vn.hak.vccost"
+    },
+    {
+      "id": "CI.RUN",
+      "ok": true,
+      "detail": "Windows build/workflow_dispatch/success/f885fee/att1"
+    },
+    {
+      "id": "ARTIFACT.BYTES==RELEASE",
+      "ok": true,
+      "detail": "artifact 15972492286 (run 47611901956) byte-identical với asset Release"
+    },
+    {
+      "id": "RELEASE.WORKFLOW.USED_RUN",
+      "ok": true,
+      "detail": "Release run 47614007451 dùng run_id 47611901956"
+    }
+  ]
+}

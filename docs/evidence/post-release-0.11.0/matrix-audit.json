@@ -1,0 +1,2385 @@
+{
+ "total": 215,
+ "unique": 215,
+ "duplicates": [],
+ "absent": [],
+ "extra": [],
+ "statusCounts": {
+  "PASS": 157,
+  "N/A": 6,
+  "PARTIAL": 46,
+  "BLOCKED": 6
+ },
+ "passByKind": {
+  "BEHAVIOR": 157,
+  "STRUCTURE": 0,
+  "PROSE": 0,
+  "MISSING_REF": 0
+ },
+ "missingRefFiles": [],
+ "flagged": [],
+ "rows": [
+  {
+   "id": "TC-01",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js",
+    "tests/company-window-ui.mjs",
+    "tests/ux-launcher-electron.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js, tests/company-window-ui.mjs, tests/ux-launcher-electron.mjs"
+  },
+  {
+   "id": "TC-02",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/rc1-compatibility.test.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/company-binding.test.js, tests/rc1-compatibility.test.mjs"
+  },
+  {
+   "id": "TC-03",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-binding.test.js, tests/v33-p0-security.test.js (normalizeMst 13 số → 10-3)"
+  },
+  {
+   "id": "TC-04",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/license-gate-company.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/license-gate-company.test.js"
+  },
+  {
+   "id": "TC-05",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js (clock.dat dùng chung toàn app)"
+  },
+  {
+   "id": "TC-06",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/rc1-compatibility.test.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/company-binding.test.js, tests/rc1-compatibility.test.mjs"
+  },
+  {
+   "id": "TC-07",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "TC-08",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "TC-09",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "src/utils/permissions.js",
+    "electron/main.js",
+    "tests/auth.test.js"
+   ],
+   "missing": [],
+   "evidence": "src/utils/permissions.js, electron/main.js (isMainSender), tests/auth.test.js"
+  },
+  {
+   "id": "TC-10",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/auth.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/auth.test.js (LAST_ADMIN_PROTECTED)"
+  },
+  {
+   "id": "TC-11",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js (BackupService.restore từ chối khác MST)"
+  },
+  {
+   "id": "TC-12",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js (inspect() kiểm tra schema VC Cost)"
+  },
+  {
+   "id": "TC-13",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/migration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/migration.test.js (node:sqlite & better-sqlite3)"
+  },
+  {
+   "id": "TC-14",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/license-gate.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js, tests/license-gate.test.js"
+  },
+  {
+   "id": "TC-15",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/migration.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/migration.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "TC-16",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js (runtime.drain từ chối Draining, A→B→C→A), tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "TC-17",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates-ui.mjs (Lưu/Bỏ/Hủy form chưa lưu)"
+  },
+  {
+   "id": "TC-18",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/storage-safety.test.js",
+    "tests/company-registry.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/storage-safety.test.js, tests/company-registry.test.js (isCompanyDirMissing)"
+  },
+  {
+   "id": "TC-19",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/storage-safety.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/storage-safety.test.js"
+  },
+  {
+   "id": "TC-20",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-registry.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-registry.test.js (validateNewDir)"
+  },
+  {
+   "id": "TC-21",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "src/utils/safePath.js",
+    "tests/hardening.test.js"
+   ],
+   "missing": [],
+   "evidence": "src/utils/safePath.js, tests/hardening.test.js"
+  },
+  {
+   "id": "TC-22",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/license-gate-company.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/license-gate-company.test.js chạy gate.forget(): thư mục dữ liệu/app.db giữ nguyên, giấy phép đã lưu bị bỏ, công ty đang dùng bị từ chối."
+  },
+  {
+   "id": "TC-23",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-registry.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-registry.test.js"
+  },
+  {
+   "id": "TC-24",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js quét renderer/ chỉ dùng vc.theme & vc.tickets.columns, không lưu DB/credential/token."
+  },
+  {
+   "id": "TC-25",
+   "status": "N/A",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Ứng dụng chạy offline hoàn toàn, không tích hợp Google Sheets / OAuth"
+  },
+  {
+   "id": "TC-26",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js"
+  },
+  {
+   "id": "TC-27",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-asar-manifest.js",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (run 47611901956 & 47622291886, EXE f59fdae0…/5a0fa147…): scripts/audit-asar-manifest.js & scripts/audit-released-exe.ps1 xác nhận build sạch ASAR_QA_COUNT=0."
+  },
+  {
+   "id": "TC-28",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1",
+    "scripts/test-nsis-interactive.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (run 47622291886, EXE f59fdae0…/5a0fa147…): scripts/audit-released-exe.ps1 & scripts/test-nsis-interactive.ps1 xác nhận /S cài/gỡ, 5 cờ --qa-* exit 2, không tạo app.db."
+  },
+  {
+   "id": "TC-29",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/validate-sample.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "scripts/validate-sample.js + tests/v33-final-closure.test.js (khớp 100% V.47: 5.512.904.418,24 đ)"
+  },
+  {
+   "id": "TC-30",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "TC-31",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js kiểm permissionFor('license.renew')==='admin' và rt.dispatch chặn khi chưa auth/không phải ADMIN."
+  },
+  {
+   "id": "TC-32",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/auth.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/auth.test.js (AuthService.disable yêu cầu mật khẩu step-up)"
+  },
+  {
+   "id": "TC-33",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-binding.test.js"
+  },
+  {
+   "id": "TC-34",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/migration.test.js"
+   ],
+   "missing": [],
+   "evidence": "BackupService.restore + tests/migration.test.js"
+  },
+  {
+   "id": "TC-35",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js (ConfirmRequired)"
+  },
+  {
+   "id": "TC-36",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/company-binding.test.js và tests/v33-p0-security.test.js chạy startupDecision trên DB thật: legacy/conflict/corrupt, không tự gán MST."
+  },
+  {
+   "id": "TC-37",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/storage-safety.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/storage-safety.test.js (copyData)"
+  },
+  {
+   "id": "TC-38",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js (2 tiến trình Node.js thật BEGIN IMMEDIATE chặn SQLITE_BUSY)"
+  },
+  {
+   "id": "TC-39",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-registry.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-registry.test.js, tests/v33-p0-security.test.js (RegistryCorruptError)"
+  },
+  {
+   "id": "TC-40",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/company-binding.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/company-binding.test.js chặn sửa company_binding/database_id/auth_lockout qua settings.set."
+  },
+  {
+   "id": "TC-41",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/capphep-html.mjs (NhaMay optional; TenCty/DiaChi/MST/SDT required)"
+  },
+  {
+   "id": "TC-42",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/migration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/migration.test.js"
+  },
+  {
+   "id": "TC-43",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js (rt.drain timeout trả lỗi, giữ phiên)"
+  },
+  {
+   "id": "TC-44",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-install-admin-behavior.test.js",
+    "tests/release-gates.test.js",
+    "scripts/run-w08-credui-interactive.ps1"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-install-admin-behavior.test.js (InstallAdmin thật không mở session/quyền nghiệp vụ) & tests/release-gates.test.js; Windows runner 47628309232 đạt W08 ACL/LogonUser; còn CredUI deskto"
+  },
+  {
+   "id": "TC-45",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js nhập V.47 (2.035 phiếu đối tác khác MST chủ DB 0401447476) hợp lệ và giữ nguyên company_binding."
+  },
+  {
+   "id": "TC-46",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js chứng minh BackupService không ghi đè clock.dat/license.haklic ngoài DB."
+  },
+  {
+   "id": "TC-47",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/licensing.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/licensing.test.js kiểm stillValid()=false khi hết hạn giữa phiên."
+  },
+  {
+   "id": "TC-48",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js (sổ hỏng fail-closed, bảo toàn LKG)"
+  },
+  {
+   "id": "TC-49",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs"
+  },
+  {
+   "id": "TC-50",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-install-admin-behavior.test.js",
+    "tests/release-gates.test.js",
+    "scripts/run-w08-credui-interactive.ps1"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-install-admin-behavior.test.js (InstallAdmin.recover thật không mở session/mất tài khoản công ty) & tests/release-gates.test.js; Windows runner 47628309232 đạt W08 ACL/LogonUser; còn"
+  },
+  {
+   "id": "TC-51",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js"
+  },
+  {
+   "id": "TC-52",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js"
+  },
+  {
+   "id": "TC-53",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js chứng minh crash db.tx giữa reset mật khẩu rollback sạch, giữ mật khẩu cũ."
+  },
+  {
+   "id": "TC-54",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, electron/recovery-ipc.js (isLicenseValid)"
+  },
+  {
+   "id": "TC-55",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/recovery-ipc.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/recovery-ipc.test.js chứng minh reset xóa session thật và giữ tài khoản khác."
+  },
+  {
+   "id": "TC-56",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/capphep-html.mjs",
+    "tests/rc1-compatibility.test.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/capphep-html.mjs, tests/rc1-compatibility.test.mjs"
+  },
+  {
+   "id": "TC-57",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js (readDataIdentity CORRUPT)"
+  },
+  {
+   "id": "TC-58",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js + tests/v33-final-closure.test.js (crash từng pha registry/license/settings)"
+  },
+  {
+   "id": "TC-59",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/storage-safety.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/storage-safety.test.js (validateNewDir + copyData)"
+  },
+  {
+   "id": "TC-60",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js (RecoveryFlow 2 phiên đồng thời + cancel giữa verified)"
+  },
+  {
+   "id": "TC-61",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/recovery-ipc.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/recovery-ipc.test.js kiểm default-deny kênh lạ, từ chối iframe/sender lạ và khi rt.draining=true."
+  },
+  {
+   "id": "TC-62",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js",
+    "tests/storage-safety.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js, tests/storage-safety.test.js"
+  },
+  {
+   "id": "TC-63",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/v33-p0-security.test.js chứng minh auth_lockout bền vững qua restart/crash."
+  },
+  {
+   "id": "TC-64",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/test-nsis-edge-cases.ps1"
+   ],
+   "missing": [],
+   "evidence": "scripts/test-nsis-edge-cases.ps1 (NSIS_EDGE_CASES_PASS: app & DB WAL đang mở)"
+  },
+  {
+   "id": "TC-65",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/license-gate-company.test.js",
+    "tests/company-window-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/license-gate-company.test.js, tests/company-window-ui.mjs"
+  },
+  {
+   "id": "TC-66",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "TC-67",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-install-admin-behavior.test.js",
+    "tests/release-gates.test.js",
+    "scripts/run-w08-credui-interactive.ps1"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-install-admin-behavior.test.js (verifyProfile bắt buộc Company Admin & thu hồi khi đổi MK) & tests/release-gates.test.js; Windows runner 47628309232 đạt W08 ACL/LogonUser; còn CredUI"
+  },
+  {
+   "id": "TC-68",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/an-toan-duong-dan.test.js",
+    "tests/hardening.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-gap-closure.test.js (registry/journal hỏng fail closed, giữ license cũ) + tests/an-toan-duong-dan.test.js, tests/hardening.test.js (chặn đường dẫn ngoài thư mục)."
+  },
+  {
+   "id": "TC-69",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/verify-release-gate.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "scripts/verify-release-gate.js + tests/v33-final-closure.test.js (từ chối cancelled/timeout/thiếu artifact/sai SHA/sai checksum/thiếu test)"
+  },
+  {
+   "id": "TC-70",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js + Setup/Portable ASAR_QA_COUNT=0, --qa-check=2"
+  },
+  {
+   "id": "TC-71",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js (mất/hỏng/lùi clock.dat fail-closed CLOCK; nêu rõ giới hạn offline DPAPI không chống snapshot toàn VM)"
+  },
+  {
+   "id": "TC-72",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/v33-final-closure.test.js",
+    "scripts/validate-sample.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js + tests/v33-final-closure.test.js + scripts/validate-sample.js"
+  },
+  {
+   "id": "LC-01",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (golden V4 HAK4/HAKA4/.haksetup)"
+  },
+  {
+   "id": "LC-02",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/licensing.test.js",
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "LC-03",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/licensing.test.js",
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "LC-04",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (product ngoài danh mục không ký)"
+  },
+  {
+   "id": "LC-05",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/licensing.test.js",
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "LC-06",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): RC1 stores profiles keyed by MST without v1 duplicate-MST merge migration wizard"
+  },
+  {
+   "id": "LC-07",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): RC1 validates MST on form/import; malformed import JSON rejected"
+  },
+  {
+   "id": "LC-08",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Updating company name for same MST preserves issuance ledger"
+  },
+  {
+   "id": "LC-09",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Re-import count unchanged (2->2); malformed JSON rejected without overwrite"
+  },
+  {
+   "id": "LC-10",
+   "status": "N/A",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Chức năng issuer, không nằm trong nghiệp vụ VC_HHH"
+  },
+  {
+   "id": "LC-11",
+   "status": "N/A",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Chức năng issuer, không nằm trong nghiệp vụ VC_HHH"
+  },
+  {
+   "id": "LC-12",
+   "status": "N/A",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Chức năng issuer, không nằm trong nghiệp vụ VC_HHH"
+  },
+  {
+   "id": "LC-13",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/licensing.test.js",
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/licensing.test.js, tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (múi giờ VN & chặn ngày quá khứ)"
+  },
+  {
+   "id": "LC-14",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/licensing.test.js",
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "LC-15",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js, tests/v33-final-closure.test.js (fault injection journal giữ license cũ)"
+  },
+  {
+   "id": "LC-16",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "LC-17",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/license-gate-company.test.js",
+    "tests/ux-launcher-electron.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/license-gate-company.test.js, tests/ux-launcher-electron.mjs"
+  },
+  {
+   "id": "LC-18",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-19",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-20",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-21",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-22",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-23",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-24",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-25",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Sign consumes password & reload prompts again; manual lock & idle timeout UI absent in RC1"
+  },
+  {
+   "id": "LC-26",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Vault export requires re-auth and rejects wrong password; batch/rotation absent in RC1"
+  },
+  {
+   "id": "LC-27",
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Vault password rotation UI not implemented in pinned RC1 (6d93ce29)"
+  },
+  {
+   "id": "LC-28",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Fresh Chromium profile: rejects wrong pass/mismatched pubkey/bad JSON; valid .hakkey restore"
+  },
+  {
+   "id": "LC-29",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Missing vault storage does not silently generate a new key and blocks signing"
+  },
+  {
+   "id": "LC-30",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Ledger quota failure in prepared/generated suppresses reply and download"
+  },
+  {
+   "id": "LC-31",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Two concurrent tabs on RC1 origin commit 2 unique ledger rows without overwrite"
+  },
+  {
+   "id": "LC-32",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Export/re-import company catalog preserves vault and ledger"
+  },
+  {
+   "id": "LC-33",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): RC1 CSV escapes formula cells & omits notes, but lacks RC2 HAKA4-in-note redaction"
+  },
+  {
+   "id": "LC-34",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): XSS payload in company/note did not execute; 0 external network requests"
+  },
+  {
+   "id": "LC-35",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/licensing.test.js",
+    "tests/company-binding.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/licensing.test.js, tests/company-binding.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "LC-36",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js, tests/v33-p0-security.test.js (clock rollback/restore fail-closed)"
+  },
+  {
+   "id": "LC-37",
+   "status": "N/A",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Tiêu chí có điều kiện; thu hồi offline chưa phê duyệt"
+  },
+  {
+   "id": "LC-38",
+   "status": "N/A",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Tiêu chí có điều kiện; key rotation chưa phê duyệt"
+  },
+  {
+   "id": "LC-39",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (E2E CapPhep/RC1 test key)"
+  },
+  {
+   "id": "LC-40",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (Chromium Web Crypto)"
+  },
+  {
+   "id": "LC-41",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js chứng minh máy cũ offline giữ nguyên hiệu lực cho tới khi hết hạn tự nhiên."
+  },
+  {
+   "id": "LC-42",
+   "status": "PARTIAL",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "Đã đồng bộ hồ sơ; còn KCS nhân sự độc lập xác nhận (SELF_REVIEW)"
+  },
+  {
+   "id": "LC-43",
+   "status": "BLOCKED",
+   "kind": "PROSE",
+   "refs": [],
+   "missing": [],
+   "evidence": "HAKR1 production OFF theo VCHHH-D04; legacy dùng HAKA4/.haksetup, chuyển đổi chờ O04"
+  },
+  {
+   "id": "LC-44",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-45",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 hai scope đạt (tests/release-gates.test.js); HAKR1 production OFF theo VCHHH-D04"
+  },
+  {
+   "id": "LC-46",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-gap-closure.test.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-gap-closure.test.js, tests/v33-final-closure.test.js"
+  },
+  {
+   "id": "LC-47",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs"
+  },
+  {
+   "id": "LC-48",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js (TC-71 thiếu/hỏng clock fail-closed, nêu rõ giới hạn offline)"
+  },
+  {
+   "id": "VCHHH-01",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js",
+    "tests/company-window-ui.mjs",
+    "tests/ux-launcher-electron.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js, tests/company-window-ui.mjs, tests/ux-launcher-electron.mjs"
+  },
+  {
+   "id": "VCHHH-02",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/company-registry.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-binding.test.js, tests/company-registry.test.js"
+  },
+  {
+   "id": "VCHHH-03",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js, tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "VCHHH-04",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js, tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "VCHHH-05",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js, tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "VCHHH-06",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js, tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "VCHHH-07",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js"
+  },
+  {
+   "id": "VCHHH-08",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js"
+  },
+  {
+   "id": "VCHHH-09",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js",
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js, tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-10",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js"
+  },
+  {
+   "id": "VCHHH-11",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js, tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "VCHHH-12",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/import-pending-trung.test.js",
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/import-pending-trung.test.js, tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-13",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/import-weight.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/import-weight.test.js"
+  },
+  {
+   "id": "VCHHH-14",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/excel-import-templates.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/excel-import-templates.test.js"
+  },
+  {
+   "id": "VCHHH-15",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js",
+    "tests/migration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js, tests/migration.test.js"
+  },
+  {
+   "id": "VCHHH-16",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-17",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-18",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/company-binding.test.js",
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/company-binding.test.js, tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-19",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-20",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/validate-sample.js",
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "scripts/validate-sample.js (khớp 100% V.47), tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-21",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/validate-sample.js",
+    "tests/v33-final-closure.test.js",
+    "tests/reconciliation.test.js"
+   ],
+   "missing": [],
+   "evidence": "scripts/validate-sample.js, tests/v33-final-closure.test.js, tests/reconciliation.test.js"
+  },
+  {
+   "id": "VCHHH-22",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-23",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js"
+  },
+  {
+   "id": "VCHHH-24",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/reconciliation.test.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/reconciliation.test.js, tests/v33-final-closure.test.js (4 bảng kê: 5.512.904.418 đ)"
+  },
+  {
+   "id": "VCHHH-25",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/reconciliation.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/reconciliation.test.js, tests/v33-p0-security.test.js"
+  },
+  {
+   "id": "VCHHH-26",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/approval.test.js",
+    "tests/approval-scope.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/approval.test.js, tests/approval-scope.test.js"
+  },
+  {
+   "id": "VCHHH-27",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/chot-dot-theo-don-vi.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/chot-dot-theo-don-vi.test.js"
+  },
+  {
+   "id": "VCHHH-28",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/chot-dot-theo-don-vi.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/chot-dot-theo-don-vi.test.js"
+  },
+  {
+   "id": "VCHHH-29",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/chot-dot-theo-don-vi.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/chot-dot-theo-don-vi.test.js"
+  },
+  {
+   "id": "VCHHH-30",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/chot-dot-theo-don-vi.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/chot-dot-theo-don-vi.test.js"
+  },
+  {
+   "id": "VCHHH-31",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/integration.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/integration.test.js, npm run test:ui"
+  },
+  {
+   "id": "VCHHH-32",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/backup-imports.test.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/backup-imports.test.js, tests/v33-final-closure.test.js (Manifest V2 & sha256)"
+  },
+  {
+   "id": "VCHHH-33",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-p0-security.test.js",
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-p0-security.test.js, tests/v33-final-closure.test.js (Restore Journal & binding)"
+  },
+  {
+   "id": "VCHHH-34",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js",
+    "tests/excel-import-templates-ui.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js (TC-16 drain), tests/excel-import-templates-ui.mjs"
+  },
+  {
+   "id": "VCHHH-35",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "RC-01",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-02",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-03",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-04",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-05",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-06",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-07",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-08",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-09",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-10",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-11",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-12",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-13",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-14",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-15",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-16",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-17",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-18",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-19",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-20",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-21",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-22",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-23",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-24",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-25",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-26",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js (TC-71 clock.dat fail-closed CLOCK)"
+  },
+  {
+   "id": "RC-27",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "tests/v33-final-closure.test.js (TC-71 clock.dat fail-closed CLOCK)"
+  },
+  {
+   "id": "RC-28",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-29",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-30",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-31",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-32",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-33",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-34",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-35",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-36",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-37",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-38",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-39",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-40",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-41",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-42",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-43",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-44",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-45",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-46",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-47",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-48",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-49",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-50",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/recovery.test.js",
+    "tests/recovery-ui.mjs",
+    "tests/v33-gap-closure.test.js",
+    "electron/recovery-ipc.js"
+   ],
+   "missing": [],
+   "evidence": "tests/recovery.test.js, tests/recovery-ui.mjs, tests/v33-gap-closure.test.js, electron/recovery-ipc.js"
+  },
+  {
+   "id": "RC-51",
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
+  },
+  {
+   "id": "RC-52",
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
+  },
+  {
+   "id": "RC-53",
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
+  },
+  {
+   "id": "RC-54",
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
+   "missing": [],
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
+  },
+  {
+   "id": "RC-55",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "tests/rc1-compatibility.test.mjs, tests/capphep-html.mjs (Golden HAK V4)"
+  },
+  {
+   "id": "RC-56",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/release-gates.test.js",
+    "tests/recovery-ipc.test.js",
+    "tests/recovery-credential.test.js"
+   ],
+   "missing": [],
+   "evidence": "QA Ed25519 test-key đạt (tests/release-gates.test.js, tests/recovery-ipc.test.js, tests/recovery-credential.test.js); HAKR1 production OFF theo VCHHH-D04 chờ O04"
+  },
+  {
+   "id": "RC-57",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/rc1-compatibility.test.mjs",
+    "tests/capphep-html.mjs"
+   ],
+   "missing": [],
+   "evidence": "QA/SOURCE: tests/rc1-compatibility.test.mjs (npm run test:rc1) và tests/capphep-html.mjs (npm run test:capphep) chạy E2E License Center RC1 ↔ app bằng khóa test; không phải EXE phát hành."
+  },
+  {
+   "id": "RC-58",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-final-closure.test.js"
+   ],
+   "missing": [],
+   "evidence": "Setup/Portable 0.11.0 ASAR_QA_COUNT=0, --qa-check=2, tests/v33-final-closure.test.js (TC-70)"
+  },
+  {
+   "id": "RC-59",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "RC-60",
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…): scripts/audit-released-exe.ps1, B01 & KCS subagent đã chạy; chờ ký xác nhận KCS nhân sự có thẩm quyền."
+  }
+ ]
+}
