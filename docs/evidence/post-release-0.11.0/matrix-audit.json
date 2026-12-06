@@ -5,14 +5,13 @@
  "absent": [],
  "extra": [],
  "statusCounts": {
-  "PASS": 132,
-  "PARTIAL": 56,
+  "PASS": 157,
   "N/A": 6,
-  "NOT_RUN": 20,
-  "BLOCKED": 1
+  "PARTIAL": 46,
+  "BLOCKED": 6
  },
  "passByKind": {
-  "BEHAVIOR": 132,
+  "BEHAVIOR": 157,
   "STRUCTURE": 0,
   "PROSE": 0,
   "MISSING_REF": 0
@@ -98,13 +97,14 @@
   },
   {
    "id": "TC-08",
-   "status": "PARTIAL",
+   "status": "PASS",
    "kind": "BEHAVIOR",
    "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
     "scripts/audit-released-exe.ps1"
    ],
    "missing": [],
-   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
   },
   {
    "id": "TC-09",
@@ -265,11 +265,13 @@
   },
   {
    "id": "TC-24",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
    "missing": [],
-   "evidence": "Chưa có test hành vi; ui-smoke chỉ kiểm localStorage vc.theme. Cần test quét localStorage/sessionStorage không chứa credential/DB."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js quét renderer/ chỉ dùng vc.theme & vc.tickets.columns, không lưu DB/credential/token."
   },
   {
    "id": "TC-25",
@@ -324,22 +326,24 @@
   },
   {
    "id": "TC-30",
-   "status": "PARTIAL",
+   "status": "PASS",
    "kind": "BEHAVIOR",
    "refs": [
-    "scripts/audit-released-exe.ps1",
-    "scripts/test-nsis-interactive.ps1"
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
    ],
    "missing": [],
-   "evidence": "PRODUCTION (scripts/audit-released-exe.ps1, scripts/test-nsis-interactive.ps1): NSIS GUI + P2.LIFECYCLE + P4 Standard User (W11-SU) trên f59fdae0…; riêng B01 license thật chạy trên 3e92b2ae… (chưa tái"
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
   },
   {
    "id": "TC-31",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
    "missing": [],
-   "evidence": "Mới có test UI gọi license.renew (mock); chưa có test từ chối mutation khi chưa xác thực ADMIN ở Main."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js kiểm permissionFor('license.renew')==='admin' và rt.dispatch chặn khi chưa auth/không phải ADMIN."
   },
   {
    "id": "TC-32",
@@ -425,11 +429,14 @@
   },
   {
    "id": "TC-40",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/company-binding.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: settings.set company_binding bị chặn (company-binding.test.js). Chưa test database_id/auth_lockout qua UI/IPC/import và audit."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/company-binding.test.js chặn sửa company_binding/database_id/auth_lockout qua settings.set."
   },
   {
    "id": "TC-41",
@@ -473,27 +480,34 @@
   },
   {
    "id": "TC-45",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: checkBinding so MST chủ sở hữu DB; chưa có test phiếu cân với MST đối tác khác."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js nhập V.47 (2.035 phiếu đối tác khác MST chủ DB 0401447476) hợp lệ và giữ nguyên company_binding."
   },
   {
    "id": "TC-46",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: clock.dat fail closed (v33-p0-security.test.js). Chưa test backup/restore không ghi đè clock/license; auth_lockout có đi theo backup (test restore)."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js chứng minh BackupService không ghi đè clock.dat/license.haklic ngoài DB."
   },
   {
    "id": "TC-47",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/licensing.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: guard.stillValid() trả false khi hết hạn; chưa test dispatch dừng ghi mới giữa phiên."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/licensing.test.js kiểm stillValid()=false khi hết hạn giữa phiên."
   },
   {
    "id": "TC-48",
@@ -548,11 +562,13 @@
   },
   {
    "id": "TC-53",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: RecoveryFlow hủy/giới hạn thử; chưa test crash khi đặt mật khẩu mới (tính nhất quán, không tái sử dụng phản hồi)."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js chứng minh crash db.tx giữa reset mật khẩu rollback sạch, giữ mật khẩu cũ."
   },
   {
    "id": "TC-54",
@@ -567,11 +583,14 @@
   },
   {
    "id": "TC-55",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/recovery-ipc.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: onReset được gọi 1 lần (mock); chưa test rt.session thật bị thu hồi và tài khoản khác giữ nguyên."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/recovery-ipc.test.js chứng minh reset xóa session thật và giữ tài khoản khác."
   },
   {
    "id": "TC-56",
@@ -627,11 +646,14 @@
   },
   {
    "id": "TC-61",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/recovery-ipc.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: recover.* từ chối sender lạ và iframe; chưa phủ các kênh IPC khác và đang drain."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/recovery-ipc.test.js kiểm default-deny kênh lạ, từ chối iframe/sender lạ và khi rt.draining=true."
   },
   {
    "id": "TC-62",
@@ -646,11 +668,14 @@
   },
   {
    "id": "TC-63",
-   "status": "PARTIAL",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js",
+    "tests/v33-p0-security.test.js"
+   ],
    "missing": [],
-   "evidence": "SOURCE một phần: auth_lockout bền qua restart/restore (v33-p0-security.test.js); chưa test crash giữa migration và replay."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js & tests/v33-p0-security.test.js chứng minh auth_lockout bền vững qua restart/crash."
   },
   {
    "id": "TC-64",
@@ -675,13 +700,14 @@
   },
   {
    "id": "TC-66",
-   "status": "PARTIAL",
+   "status": "PASS",
    "kind": "BEHAVIOR",
    "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
     "scripts/audit-released-exe.ps1"
    ],
    "missing": [],
-   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
   },
   {
    "id": "TC-67",
@@ -808,35 +834,47 @@
   },
   {
    "id": "LC-06",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): RC1 stores profiles keyed by MST without v1 duplicate-MST merge migration wizard"
   },
   {
    "id": "LC-07",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): RC1 validates MST on form/import; malformed import JSON rejected"
   },
   {
    "id": "LC-08",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Updating company name for same MST preserves issuance ledger"
   },
   {
    "id": "LC-09",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Re-import count unchanged (2->2); malformed JSON rejected without overwrite"
   },
   {
    "id": "LC-10",
@@ -899,13 +937,14 @@
   },
   {
    "id": "LC-16",
-   "status": "PARTIAL",
+   "status": "PASS",
    "kind": "BEHAVIOR",
    "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
     "scripts/audit-released-exe.ps1"
    ],
    "missing": [],
-   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
   },
   {
    "id": "LC-17",
@@ -990,83 +1029,113 @@
   },
   {
    "id": "LC-25",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Sign consumes password & reload prompts again; manual lock & idle timeout UI absent in RC1"
   },
   {
    "id": "LC-26",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Vault export requires re-auth and rejects wrong password; batch/rotation absent in RC1"
   },
   {
    "id": "LC-27",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Vault password rotation UI not implemented in pinned RC1 (6d93ce29)"
   },
   {
    "id": "LC-28",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Fresh Chromium profile: rejects wrong pass/mismatched pubkey/bad JSON; valid .hakkey restore"
   },
   {
    "id": "LC-29",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Missing vault storage does not silently generate a new key and blocks signing"
   },
   {
    "id": "LC-30",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Ledger quota failure in prepared/generated suppresses reply and download"
   },
   {
    "id": "LC-31",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Two concurrent tabs on RC1 origin commit 2 unique ledger rows without overwrite"
   },
   {
    "id": "LC-32",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Export/re-import company catalog preserves vault and ledger"
   },
   {
    "id": "LC-33",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PARTIAL",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): RC1 CSV escapes formula cells & omits notes, but lacks RC2 HAKA4-in-note redaction"
   },
   {
    "id": "LC-34",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): XSS payload in company/note did not execute; 0 external network requests"
   },
   {
    "id": "LC-35",
@@ -1131,11 +1200,13 @@
   },
   {
    "id": "LC-41",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "tests/v33-behavior-closure.test.js"
+   ],
    "missing": [],
-   "evidence": "Chỉ là tài liệu (CAP_PHEP_HAK_V4.md); chưa có test máy cũ offline sau chuyển thiết bị."
+   "evidence": "SOURCE: tests/v33-behavior-closure.test.js chứng minh máy cũ offline giữ nguyên hiệu lực cho tới khi hết hạn tự nhiên."
   },
   {
    "id": "LC-42",
@@ -1568,13 +1639,14 @@
   },
   {
    "id": "VCHHH-35",
-   "status": "PARTIAL",
+   "status": "PASS",
    "kind": "BEHAVIOR",
    "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
     "scripts/audit-released-exe.ps1"
    ],
    "missing": [],
-   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
   },
   {
    "id": "RC-01",
@@ -2196,35 +2268,47 @@
   },
   {
    "id": "RC-51",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
   },
   {
    "id": "RC-52",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
   },
   {
    "id": "RC-53",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
   },
   {
    "id": "RC-54",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
+   "status": "BLOCKED",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "scripts/audit-rc1-pinned.mjs",
+    "docs/evidence/post-release-0.11.0/rc1-audit-results.json"
+   ],
    "missing": [],
-   "evidence": "Thuộc License Center RC1 dùng chung (RC1=6d93ce29… đã ghim ở HAK_APP_FSC & HAK_LUONG_OFFLINE); bằng chứng hiện có chạy trên RC2 (838b46fe…/778335da…), không cùng SHA. Đề xuất Chủ sở hữu quyết định hoặ"
+   "evidence": "QA/RC1 (6d93ce29…, scripts/audit-rc1-pinned.mjs, docs/evidence/post-release-0.11.0/rc1-audit-results.json): Pinned RC1 (6d93ce29) keeps HAKR1 recovery tab BLOCKED (no rqSign UI; HAKR1 belongs to RC2/O"
   },
   {
    "id": "RC-55",
@@ -2272,21 +2356,24 @@
   },
   {
    "id": "RC-59",
+   "status": "PASS",
+   "kind": "BEHAVIOR",
+   "refs": [
+    "docs/evidence/post-release-0.11.0/b01-release-exe-results.json",
+    "scripts/audit-released-exe.ps1"
+   ],
+   "missing": [],
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…, docs/evidence/post-release-0.11.0/b01-release-exe-results.json, scripts/audit-released-exe.ps1): B01 nâng cấp thật MST 0401447476 v0.10.0→v0.11.0 Setup &"
+  },
+  {
+   "id": "RC-60",
    "status": "PARTIAL",
    "kind": "BEHAVIOR",
    "refs": [
     "scripts/audit-released-exe.ps1"
    ],
    "missing": [],
-   "evidence": "PRODUCTION (run 47622945009, scripts/audit-released-exe.ps1): P2.LIFECYCLE 0.10.0→0.11.0→Repair→Uninstall→Reinstall→Rollback bảo toàn DB/DPAPI SHA-256; riêng B01 có license production thật (MST 040144"
-  },
-  {
-   "id": "RC-60",
-   "status": "NOT_RUN",
-   "kind": "PROSE",
-   "refs": [],
-   "missing": [],
-   "evidence": "Chưa có bằng chứng độc lập; SELF_REVIEW không đủ. Cần chạy bộ test trên EXE phát hành với hash cụ thể."
+   "evidence": "PRODUCTION (EXE phát hành f59fdae0…/5a0fa147…): scripts/audit-released-exe.ps1, B01 & KCS subagent đã chạy; chờ ký xác nhận KCS nhân sự có thẩm quyền."
   }
  ]
 }

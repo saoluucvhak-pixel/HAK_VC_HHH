@@ -18,7 +18,7 @@
 - **Run `47622945009` (`P2.LIFECYCLE`):** Nâng cấp `0.10.0 → 0.11.0`, Repair, Uninstall, Reinstall, Rollback `0.10.0` đều exit `0`; `app.db`/WAL, license, DPAPI blob và `installId` bất biến theo SHA-256; DPAPI giải mã thành công sau nâng cấp & rollback.
 - **Lưu ý dựng lại EXE:** Bộ cài được dựng lại sau khi bộ cài ứng viên ban đầu (`3e92b2ae…`/`73fcc86c…`) được nghiệm thu; giữa `977791c` và `f885feed` chỉ thay đổi tài liệu (`docs/`), mã ứng dụng không đổi.
 
-## 3. Điểm còn mở cần Chủ sở hữu quyết định
-1. **B01 (Nâng cấp có giấy phép production thật, MST `0401447476`):** Bằng chứng B01 đã chạy trước đó gắn với `3e92b2ae…`/`73fcc86c…` (ngoài repo), **chưa chạy lại trực tiếp với license thật trên EXE phát hành `f59fdae0…`/`5a0fa147…`**.
-2. **License Center RC1 (`18 NOT_RUN`):** Bản ghim `RC1` có SHA `6d93ce29…` (có mặt tại `HAK_APP_FSC` & `HAK_LUONG_OFFLINE`); bằng chứng Ledger/Recovery của `HAK_APP_FSC` chạy trên `RC2` (`838b46fe…`/`778335da…`). Cần Chủ sở hữu quyết định hoặc chạy lại kịch bản FSC trên đúng `RC1`.
-3. **KCS nhân sự độc lập & CredUI desktop tương tác:** `W08` ACL & `LogonUser` dưới Standard User thật đã tự động hóa trên Windows runner; hộp thoại CredUI desktop tương tác và ký duyệt KCS nhân sự giữ `PARTIAL`.
+## 3. Điểm đã hoàn tất bổ sung & Điểm còn mở bàn giao KCS
+1. **B01 trên đúng EXE phát hành (`f59fdae0…` / `5a0fa147…`) — ĐÃ ĐẠT (PASS):** Chạy trực tiếp nâng cấp `v0.10.0` → Setup/Portable `v0.11.0` → Rollback `v0.10.0` với giấy phép production thật MST `0401447476`, giữ nguyên 2.035 phiếu / 38.563.700 kg / 5.512.904.418 đ, 4 vai trò và mẫu Excel (`docs/evidence/post-release-0.11.0/b01-release-exe-results.json`).
+2. **License Center RC1 (`6d93ce29…`) — ĐÃ CHẠY ĐỦ 18 TIÊU CHÍ (`scripts/audit-rc1-pinned.mjs`, `rc1-audit-results.json`):** `8 PASS` (`LC-08`, `LC-09`, `LC-28`, `LC-29`, `LC-30`, `LC-31`, `LC-32`, `LC-34`), `5 PARTIAL` (`LC-06`, `LC-07`, `LC-25`, `LC-26`, `LC-33`), `5 BLOCKED` (`LC-27`, `RC-51..54` do `RC1` chưa triển khai đổi MK kho / giao thức `HAKR1`).
+3. **KCS nhân sự độc lập & CredUI desktop tương tác (`W08`):** `W08` ACL & `LogonUser` dưới Standard User thật đã đạt tại `47628309232`; hộp thoại CredUI desktop tương tác (nhập đúng/sai/hủy trên màn hình Windows thật) và ký duyệt KCS nhân sự có thẩm quyền bàn giao để xác nhận một lần cuối.

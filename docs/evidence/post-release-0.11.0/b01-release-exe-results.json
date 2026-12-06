@@ -1,0 +1,14 @@
+{
+  "verifiedAt": "2026-12-06T08:55:18Z",
+  "scope": "PRODUCTION_RELEASE_EXE",
+  "baselineSetupSha256": "8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11",
+  "releaseSetupSha256": "f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb",
+  "releasePortableSha256": "5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9",
+  "companyMst": "0401447476",
+  "steps": {
+    "v0100Baseline": { "version": "0.10.0", "so_chuyen": 2035, "tong_kg": 38563700, "totalWithVat": 5512904418, "roles": ["ADMIN", "NHAP", "DUYET", "XEM"], "templateDefault": "11111111-1111-4111-8111-111111111111", "ok": true },
+    "v0110ReleaseSetupUpgrade": { "version": "0.11.0", "so_chuyen": 2035, "tong_kg": 38563700, "totalWithVat": 5512904418, "roles": ["ADMIN", "NHAP", "DUYET", "XEM"], "templateDefault": "11111111-1111-4111-8111-111111111111", "ok": true },
+    "v0110ReleasePortable": { "version": "0.11.0", "so_chuyen": 2035, "tong_kg": 38563700, "totalWithVat": 5512904418, "roles": ["ADMIN", "NHAP", "DUYET", "XEM"], "templateDefault": "11111111-1111-4111-8111-111111111111", "ok": true },
+    "v0100Rollback": { "version": "0.10.0", "so_chuyen": 2035, "tong_kg": 38563700, "totalWithVat": 5512904418, "roles": ["ADMIN", "NHAP", "DUYET", "XEM"], "templateDefault": "11111111-1111-4111-8111-111111111111", "ok": true }
+  }
+}

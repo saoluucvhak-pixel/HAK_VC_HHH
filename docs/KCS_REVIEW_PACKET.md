@@ -43,7 +43,7 @@
 
 | Blocker | Nội dung | Hướng dẫn xử lý |
 |---|---|---|
-| **B01** | **PARTIAL** — Đã chạy nâng cấp `v0.10.0` → `v0.11.0` với giấy phép **production** thật (MST `0401447476`) trên bộ cài `3e92b2ae…`/`73fcc86c…`; trên EXE phát hành `f59fdae0…`/`5a0fa147…` mới chạy `P2.LIFECYCLE` không license thật — chưa chạy lại B01 với license thật trên đúng EXE phát hành | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
+| **B01** | **ĐÃ ĐẠT (PASS)** — Đã chạy trực tiếp trên đúng EXE phát hành `f59fdae0…`/`5a0fa147…` với giấy phép **production** thật (MST `0401447476`), giữ nguyên V.47 / 4 vai trò / mẫu Excel / DPAPI (`docs/evidence/post-release-0.11.0/b01-release-exe-results.json`) | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
 | **B02** | **PARTIAL** — Đã đạt trên EXE phát hành (`f59fdae0…`): `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `P2.LIFECYCLE`, `P4.SU`, `CREDU_ACL_DPAPI_PASS`, `W08` ACL/LogonUser; phần CredUI desktop tương tác chưa chạy tự động | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
 | **B05** | Recovery `HAKR1`/`HAKRA1` mới ở mức QA (chưa bật production) | Chờ phê duyệt wire/trust/cutover O04 |
 | **B06** | KCS độc lập kiểm định trên bản sạch đúng HEAD SHA & ký xác nhận | Chủ sở hữu chỉ định người/Agent kiểm độc lập |

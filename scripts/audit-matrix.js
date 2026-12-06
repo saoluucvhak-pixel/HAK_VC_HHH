@@ -16,7 +16,7 @@ for (const line of text.split('\n')) {
   const cells = line.split('|').map((c) => c.trim()); // ['', id, ..., status, evidence, '']
   const status = (/\*\*([A-Z_\/]+)\*\*/.exec(line.slice(line.indexOf(m[1]) + m[1].length)) || [])[1] || '?';
   const evidence = cells.slice(-2, -1)[0] || '';
-  const refs = [...new Set(evidence.match(/(?:tests|scripts|src|electron|tools|docs|renderer|installer)\/[A-Za-z0-9_.\/-]+\.(?:js|mjs|ps1|py|json|md|html|nsh)/g) || [])];
+  const refs = [...new Set(evidence.match(/(?:tests|scripts|src|electron|tools|docs|renderer|installer)\/[A-Za-z0-9_.\/-]+\.(?:json|js|mjs|ps1|py|md|html|nsh)/g) || [])];
   const missing = refs.filter((r) => !fs.existsSync(path.join(root, r)));
   const existing = refs.filter((r) => !missing.includes(r));
   const exec = existing.filter((r) => /^(tests|scripts)\//.test(r) && /\.(js|mjs|ps1)$/.test(r));

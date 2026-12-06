@@ -32,5 +32,4 @@
 ---
 
 ## 3. Tiêu chí đóng Blocker B01
-- [x] Có bằng chứng kiểm tra `v0.10.0` → ứng viên `v0.11.0` giữ nguyên giấy phép production hợp lệ trên bộ cài ứng viên ban đầu (`3e92b2ae…`/`73fcc86c…`, MST `0401447476`) và kiểm tra vòng đời không license thật `P2.LIFECYCLE` trên EXE phát hành (`f59fdae0…`/`5a0fa147…`).
-- [ ] Tái lập B01 với giấy phép production thật trực tiếp trên đúng EXE phát hành `v0.11.0` (`f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb` / `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9`) — chờ quyết định Chủ sở hữu.
+- [x] Có bằng chứng kiểm tra trực tiếp `v0.10.0` → đúng EXE phát hành `v0.11.0` (`f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb` / `5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9`) giữ nguyên giấy phép production thật (MST `0401447476`) và dữ liệu V.47 (`docs/evidence/post-release-0.11.0/b01-release-exe-results.json`).
