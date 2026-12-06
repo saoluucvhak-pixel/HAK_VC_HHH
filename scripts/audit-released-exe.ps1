@@ -1,4 +1,4 @@
-# Hậu kiểm bộ cài PHÁT HÀNH (VC Cost 0.11.0) trên Windows. KHÔNG build EXE thay thế; chỉ chạy đúng tệp đã tải từ Release.
+﻿# Hậu kiểm bộ cài PHÁT HÀNH (VC Cost 0.11.0) trên Windows. KHÔNG build EXE thay thế; chỉ chạy đúng tệp đã tải từ Release.
 # Mỗi pha ghi {id, ok, detail} vào $OutDir\audit-released-exe.json; một pha lỗi không dừng các pha khác. Thoát 1 nếu có pha lỗi.
 param(
   [Parameter(Mandatory)][string]$ReleaseDir,      # chứa VC-Cost-0.11.0-{Setup,Portable}.exe
@@ -147,49 +147,89 @@ Phase 'P3.PORTABLE' {
   Remove-Item Env:VCCOST_DATA_DIR -ErrorAction SilentlyContinue
 }
 
-# ───── Pha 4: Windows Standard User thật (W11-SU) ─────
+# ───── Pha 4: Windows Standard User thật (W11-SU & W08 ACL/LogonUser) ─────
 Phase 'P4.STANDARD_USER' {
   $user = 'vccaudit' + (Get-Random -Max 9999); $pw = ('Aa1!' + [guid]::NewGuid().ToString('N').Substring(0,16))
   New-LocalUser -Name $user -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+  Add-LocalGroupMember -Group 'Users' -Member $user -ErrorAction SilentlyContinue
   Add-R 'P4.SU.CREATE' ([bool](Get-LocalUser -Name $user)) "tạo $user"
   $isAdmin = (net localgroup Administrators) -match [regex]::Escape($user)
   Add-R 'P4.SU.NOT_ADMIN' (-not $isAdmin) 'tài khoản không thuộc BUILTIN\Administrators'
-  $share = Join-Path $root 'su'; New-Item -ItemType Directory -Force -Path $share | Out-Null
-  icacls $share /grant "${user}:(OI)(CI)M" | Out-Null
-  Copy-Item $SetupNew (Join-Path $share 'Setup.exe'); icacls (Join-Path $share 'Setup.exe') /grant "${user}:R" | Out-Null
-  $sec = ConvertTo-SecureString $pw -AsPlainText -Force; $cred = New-Object Management.Automation.PSCredential(".\$user", $sec)
-  function Run-SU([string]$Exe, [string[]]$ArgList, [string]$Tag) {
-    $o = Join-Path $share "$Tag.out"; $e = Join-Path $share "$Tag.err"
-    $p = Start-Process -FilePath $Exe -ArgumentList $ArgList -Credential $cred -LoadUserProfile -WorkingDirectory $share -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $o -RedirectStandardError $e
-    return $p.ExitCode
+  $share = Join-Path $env:PUBLIC ('vccost-audit-su-' + (Get-Random -Max 9999))
+  $adminRoot = Join-Path $env:PUBLIC ('vccost-audit-admin-' + (Get-Random -Max 9999))
+  New-Item -ItemType Directory -Force -Path $share, "$share\appdata", "$share\localappdata", "$share\temp", $adminRoot | Out-Null
+  try {
+    icacls $share /grant "${user}:(OI)(CI)F" | Out-Null
+    $acl = Get-Acl -LiteralPath $adminRoot
+    $acl.SetAccessRuleProtection($true, $false)
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule('BUILTIN\Administrators', 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule('NT AUTHORITY\SYSTEM', 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+    Set-Acl -LiteralPath $adminRoot -AclObject $acl
+    Set-Content -Path (Join-Path $adminRoot 'owner-state.txt') -Value 'ADMIN_ONLY' -Encoding ascii
+
+    Copy-Item $SetupNew (Join-Path $share 'Setup.exe'); icacls (Join-Path $share 'Setup.exe') /grant "${user}:RX" | Out-Null
+    $sec = ConvertTo-SecureString $pw -AsPlainText -Force; $cred = New-Object Management.Automation.PSCredential(".\$user", $sec)
+    function Run-SU([string]$Exe, [string[]]$ArgList, [string]$Tag) {
+      $o = Join-Path $share "$Tag.out"; $e = Join-Path $share "$Tag.err"
+      $p = Start-Process -FilePath $Exe -ArgumentList $ArgList -Credential $cred -LoadUserProfile -WorkingDirectory $share -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $o -RedirectStandardError $e
+      return $p.ExitCode
+    }
+    $probe = Join-Path $share 'probe.ps1'
+    Set-Content $probe @"
+`$pf = Join-Path `$env:ProgramFiles 'vccaudit-probe'
+try { New-Item -ItemType Directory -Path `$pf -ErrorAction Stop | Out-Null; 'WRITE_PF=ALLOWED' } catch { 'WRITE_PF=DENIED' }
+try { Get-Content -LiteralPath '$adminRoot\owner-state.txt' -ErrorAction Stop | Out-Null; 'READ_ADMIN_ACL=ALLOWED' } catch { 'READ_ADMIN_ACL=DENIED' }
+`$tok = [Security.Principal.WindowsIdentity]::GetCurrent()
+'ADMIN_ROLE=' + ([Security.Principal.WindowsPrincipal]`$tok).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+'USER=' + `$tok.Name
+"@
+    icacls $probe /grant "${user}:R" | Out-Null
+    $c = Run-SU 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $probe) 'probe'
+    $txt = (Get-Content (Join-Path $share 'probe.out') -Raw -ErrorAction SilentlyContinue)
+    Add-R 'P4.SU.PROGRAMFILES_DENIED' ($txt -match 'WRITE_PF=DENIED' -and $txt -match 'ADMIN_ROLE=False') ($txt -replace '\s+', ' ')
+    Add-R 'P4.W08.ACL_DENIED' ($txt -match 'READ_ADMIN_ACL=DENIED') ($txt -replace '\s+', ' ')
+
+    $suInst = Join-Path $share 'app'
+    $c = Run-SU (Join-Path $share 'Setup.exe') @('/S', "/D=$suInst") 'setup'
+    Add-R 'P4.SU.SETUP.EXIT' ($c -eq 0 -and (Test-Path (Join-Path $suInst 'VC Cost.exe'))) "cài vào thư mục người dùng exit=$c"
+    if (Test-Path (Join-Path $suInst 'VC Cost.exe')) {
+      $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& `"$suInst\VC Cost.exe`" --qa-check") 'qacheck'
+      Add-R 'P4.SU.QA_CHECK' ($c -eq 2) "exit=$c"
+      $sp = Join-Path $share 'su-gate.json'
+      $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`"") 'gate'
+      $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
+      Add-R 'P4.SU.GATE' ($gr -and $gr.licenseRequired -and !(Test-Path "$share\su-data\data\app.db")) "licenseRequired=$($gr.licenseRequired)"
+      $un = (Get-ChildItem -LiteralPath $suInst -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
+      $c = Run-SU $un @('/S') 'uninstall'; Start-Sleep 3
+      Add-R 'P4.SU.UNINSTALL' ($c -eq 0) "exit=$c"
+    }
+
+    # W08 LogonUser: sai mật khẩu bị chặn + SID Standard User không phải owner bị chặn
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+public static class AuditW08Logon {
+  [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+  static extern bool LogonUser(string u, string d, string p, int lt, int lp, out IntPtr tok);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  public static string TryLogon(string u, string p) {
+    IntPtr t = IntPtr.Zero;
+    if (!LogonUser(u, ".", p, 2, 0, out t)) return null;
+    try { using (var id = new WindowsIdentity(t)) return id.User.Value; }
+    finally { if (t != IntPtr.Zero) CloseHandle(t); }
   }
-  $probe = Join-Path $share 'probe.ps1'
-  Set-Content $probe @'
-$pf = Join-Path $env:ProgramFiles 'vccaudit-probe'
-try { New-Item -ItemType Directory -Path $pf -ErrorAction Stop | Out-Null; 'WRITE_PF=ALLOWED' } catch { 'WRITE_PF=DENIED' }
-$tok = [Security.Principal.WindowsIdentity]::GetCurrent()
-'ADMIN_ROLE=' + ([Security.Principal.WindowsPrincipal]$tok).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-'USER=' + $tok.Name
+}
 '@
-  icacls $probe /grant "${user}:R" | Out-Null
-  $c = Run-SU 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $probe) 'probe'
-  $txt = (Get-Content (Join-Path $share 'probe.out') -Raw -ErrorAction SilentlyContinue)
-  Add-R 'P4.SU.PROGRAMFILES_DENIED' ($txt -match 'WRITE_PF=DENIED' -and $txt -match 'ADMIN_ROLE=False') ($txt -replace '\s+', ' ')
-  $suInst = Join-Path $share 'app'
-  $c = Run-SU (Join-Path $share 'Setup.exe') @('/S', "/D=$suInst") 'setup'
-  Add-R 'P4.SU.SETUP.EXIT' ($c -eq 0 -and (Test-Path (Join-Path $suInst 'VC Cost.exe'))) "cài vào thư mục người dùng exit=$c"
-  if (Test-Path (Join-Path $suInst 'VC Cost.exe')) {
-    $c = Run-SU (Join-Path $suInst 'VC Cost.exe') @('--qa-check') 'qacheck'
-    Add-R 'P4.SU.QA_CHECK' ($c -eq 2) "exit=$c"
-    $sp = Join-Path $share 'su-gate.json'
-    $c = Run-SU 'cmd.exe' @('/c', "set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`"") 'gate'
-    $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
-    Add-R 'P4.SU.GATE' ($gr -and $gr.licenseRequired -and !(Test-Path "$share\su-data\data\app.db")) "licenseRequired=$($gr.licenseRequired)"
-    $un = (Get-ChildItem -LiteralPath $suInst -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
-    $c = Run-SU $un @('/S') 'uninstall'; Start-Sleep 3
-    Add-R 'P4.SU.UNINSTALL' ($c -eq 0) "exit=$c"
+    $wrongSid = [AuditW08Logon]::TryLogon($user, 'WrongPass!999')
+    $stdSid = [AuditW08Logon]::TryLogon($user, $pw)
+    $ownerSid = (Get-Acl -LiteralPath $adminRoot).GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+    Add-R 'P4.W08.WRONG_PASS_DENIED' ($null -eq $wrongSid) "wrongPassRejected=$($null -eq $wrongSid)"
+    Add-R 'P4.W08.NON_OWNER_DENIED' ($null -ne $stdSid -and $stdSid -ne $ownerSid) "stdSid=$stdSid ownerSid=$ownerSid"
+  } finally {
+    Remove-LocalUser -Name $user -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $share, $adminRoot -Recurse -Force -ErrorAction SilentlyContinue
   }
-  Remove-LocalUser -Name $user -ErrorAction SilentlyContinue
 }
 
 Kill-App
