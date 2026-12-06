@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [0.11.1] — Đồng bộ phát hành chính thức với kết quả hậu kiểm v0.11.0 (schema 10, không đổi)
+- **Đồng bộ hồ sơ & kiểm thử hậu kiểm (không sửa lỗi mã nguồn sản phẩm so với `0.11.0`)**: Phát hành `0.11.1` đồng bộ trực tiếp từ nhánh `main` (`a771c21`) sau khi hoàn tất đợt hậu kiểm có điều kiện của `0.11.0`; giữ nguyên bản phát hành `0.11.0` (`v0.11.0`).
+- **Bằng chứng & công cụ hậu kiểm bổ sung**: Bổ sung kiểm thử hành vi (`tests/v33-behavior-closure.test.js`, `tests/v33-install-admin-behavior.test.js`), kiểm định 18 tiêu chí `License Center V2.0 RC1` ghim đúng SHA `6d93ce29…` (`scripts/audit-rc1-pinned.mjs`), kiểm chứng 2 ca **Standard User** trên Windows cô lập (`scripts/audit-su-two-cases.ps1`, `docs/evidence/post-release-0.11.0/su-two-cases-results.json`), gói kiểm thử bán tự động `W08` (`scripts/run-w08-credui-interactive.ps1`), và đồng bộ ma trận 215 tiêu chí (`151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A`).
+- **Thông số & trạng thái giữ nguyên**: Giữ nguyên Product ID (`com.hakgroup.vccost`), App ID (`vn.hak.vccost`), public key HAK V4, 4 vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), `HAKR1`/`HAKRA1` production **OFF** (`VCHHH-D04`), và các tồn đọng `PARTIAL`/`BLOCKED` đã được phê duyệt (`W08`, `B01`, chữ ký KCS nhân sự, nâng cấp `RC1` dùng chung).
+
 ## [0.11.0] — Chuẩn hóa và nghiệm thu HAK Master Standard V3.3 (schema 10, không đổi)
 - **Registry v2 & Định danh MST canonical đầy đủ (`src/licensing/registry.js`, `binding.js`)**: Nâng cấp `normalizeMst` chuẩn hóa 13 số liền thành `10-3` và giữ số `0` đầu; bỏ gộp chi nhánh theo 10 số đầu (`mstCore`), mỗi trụ sở và chi nhánh là một hồ sơ độc lập. Bổ sung `database_id` (UUID), trạng thái gỡ tombstone (`REMOVED`), ghi atomic + Last Known Good (`LKG`), migration tự động `v1 → v2` (có sao lưu `.v1.bak`) và fail-closed khi sổ hỏng (`RECOVERY_REQUIRED`).
 - **Preflight chỉ đọc & Khôi phục an toàn (`binding.js`, `BackupService.js`)**: Phân biệt `MISSING` vs `CORRUPT` ở chế độ chỉ đọc trước khi mở/migrate DB; chặn khôi phục backup khác MST và yêu cầu xác nhận khi cùng MST khác `database_id`.

@@ -128,13 +128,14 @@ test('TC-69: cổng nghiệm thu từ chối CI cancelled, timeout, thiếu arti
   const dir = tmp();
   const sha = 'a'.repeat(40);
   try {
-    const setupPath = path.join(dir, 'VC-Cost-0.11.0-Setup.exe');
-    const portPath = path.join(dir, 'VC-Cost-0.11.0-Portable.exe');
+    const pkgVer = require('../package.json').version;
+    const setupPath = path.join(dir, `VC-Cost-${pkgVer}-Setup.exe`);
+    const portPath = path.join(dir, `VC-Cost-${pkgVer}-Portable.exe`);
     fs.writeFileSync(setupPath, 'setup-binary');
     fs.writeFileSync(portPath, 'portable-binary');
     const h1 = crypto.createHash('sha256').update('setup-binary').digest('hex');
     const h2 = crypto.createHash('sha256').update('portable-binary').digest('hex');
-    fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), `${h1}  VC-Cost-0.11.0-Setup.exe\n${h2}  VC-Cost-0.11.0-Portable.exe\n`);
+    fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), `${h1}  VC-Cost-${pkgVer}-Setup.exe\n${h2}  VC-Cost-${pkgVer}-Portable.exe\n`);
     fs.writeFileSync(path.join(dir, 'BUILD_INFO.json'), JSON.stringify({ sourceSha: sha }));
 
     // Đủ điều kiện → PASS

@@ -1,3 +1,13 @@
+# VC Cost 0.11.1 — schema SQLite 10 (không đổi)
+
+## Đồng bộ phát hành chính thức sau hậu kiểm `v0.11.0` (`v0.11.1`)
+
+- Đồng bộ bản phát hành chính thức từ `main` đã hoàn tất hậu kiểm (`a771c21`); không có thay đổi sửa lỗi mã nguồn sản phẩm so với `v0.11.0`, và giữ nguyên bản phát hành `v0.11.0`.
+- Bổ sung đầy đủ bộ test hành vi (`tests/v33-behavior-closure.test.js`, `tests/v33-install-admin-behavior.test.js`), kiểm chứng `License Center V2.0 RC1` (`6d93ce29…`), kiểm chứng Standard User trên Windows cô lập (`P4.SU.QA_CHECK`, `P4.SU.GATE`, `P4.SU.UI_WINDOW`), gói kiểm thử `W08` và ma trận 215 tiêu chí (`151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A`).
+- Giữ nguyên **Product ID** (`com.hakgroup.vccost`), **App ID** (`vn.hak.vccost`), public key HAK V4, chính sách cấp phép, 4 vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), `HAKR1`/`HAKRA1` production **OFF**, cùng các tồn đọng đã chấp thuận (`W08`, `B01`, chữ ký KCS nhân sự, nâng cấp `RC1` dùng chung).
+
+---
+
 # VC Cost 0.11.0 — schema SQLite 10 (không đổi)
 
 ## Phát hành V3.3 (`v0.11.0`, nâng cấp từ `v0.10.0`)
