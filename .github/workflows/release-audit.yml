@@ -65,6 +65,12 @@ jobs:
         shell: pwsh
         run: ./scripts/audit-released-exe.ps1 -ReleaseDir $env:REL_NEW -BaselineDir $env:REL_OLD -OutDir "$env:RUNNER_TEMP\audit-out" -Version ($env:TAG.TrimStart('v'))
 
+      - name: ACL + DPAPI + HAKR1 production OFF (Windows thật)
+        id: acl
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/test-credui-acl.ps1 *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\credui-acl.log"
+
       - name: Dựng bản KIỂM THỬ cùng mã nguồn (khóa thử, không phát hành) để chứng minh payload tương đương
         shell: pwsh
         run: |
@@ -104,12 +110,6 @@ jobs:
           $s = Join-Path $env:REL_NEW "VC-Cost-$($env:TAG.TrimStart('v'))-Setup.exe"
           ./scripts/test-nsis-edge-cases.ps1 -SetupExe $s *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-edge.log"
           if (-not (Select-String -Path "$env:RUNNER_TEMP\audit-out\nsis-edge.log" -Pattern 'NSIS_EDGE_CASES_PASS' -Quiet)) { throw 'Không đạt NSIS_EDGE_CASES_PASS' }
-
-      - name: ACL + DPAPI + HAKR1 production OFF (Windows thật)
-        id: acl
-        continue-on-error: true
-        shell: pwsh
-        run: ./scripts/test-credui-acl.ps1 *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\credui-acl.log"
 
       - name: Tổng hợp kết quả hậu kiểm
         if: always()

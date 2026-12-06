@@ -54,12 +54,14 @@ if ((Test-Path $appData) -or (Test-Path $licDir)) { throw "Hồ sơ dữ liệu 
 $inst = Join-Path $root 'setup'
 $exe = Join-Path $inst 'VC Cost.exe'
 $asarIn = Join-Path $inst 'resources\app.asar'
+$refAsar = Join-Path $root 'ref-app.asar'
 Phase 'P1.NEW.SETUP' {
   $code = Run-Installer $SetupNew @('/S', "/D=$inst")
   Add-R 'P1.NEW.SETUP.EXIT' ($code -eq 0 -and (Test-Path $exe)) "exit=$code"
   $list = node -e "console.log(require('@electron/asar').listPackage(process.argv[1]).filter(f=>/policy\.qa\.json|test-issuer|qa-license/i.test(f)).length)" $asarIn
   Add-R 'P1.ASAR_QA_COUNT' ($list.Trim() -eq '0') "ASAR_QA_COUNT=$($list.Trim())"
-  node scripts/audit-asar-manifest.js $asarIn (Join-Path $OutDir 'asar-manifest-setup.json')
+  Copy-Item $asarIn $refAsar   # Setup sau gỡ/cài đè thư mục khác sẽ dọn bản cũ → giữ bản tham chiếu
+  node scripts/audit-asar-manifest.js $refAsar (Join-Path $OutDir 'asar-manifest-setup.json')
   Add-R 'P1.ASAR.MANIFEST' ($LASTEXITCODE -eq 0) "asar manifest exit=$LASTEXITCODE"
 }
 Phase 'P1.QA.BYPASS' {
@@ -101,14 +103,14 @@ Phase 'P2.LIFECYCLE' {
   # nâng cấp
   $c = Run-Installer $SetupNew @('/S', "/D=$inst2")
   Add-R 'P2.UPGRADE.EXIT' ($c -eq 0) "exit=$c"
-  Add-R 'P2.UPGRADE.PAYLOAD' ((Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $asarIn)) 'app.asar sau nâng cấp == app.asar cài mới'
+  Add-R 'P2.UPGRADE.PAYLOAD' ((Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $refAsar)) 'app.asar sau nâng cấp == app.asar cài mới'
   $g = Smoke-Gate $exe2 $appData 'upgrade'
   Add-R 'P2.UPGRADE.GATE' ($g.exit -ne 0 -and $g.result.licenseRequired) 'sau nâng cấp, cổng giấy phép production vẫn chặn khi chưa có license hợp lệ'
   Kill-App; Assert-Preserved 'UPGRADE'
   Add-R 'P2.UPGRADE.DPAPI_DECRYPT' ((& $dpDec) -eq 'True') 'blob DPAPI giải mã được sau nâng cấp'
   # repair (chạy lại cùng Setup đè lên bản đã cài)
   $c = Run-Installer $SetupNew @('/S', "/D=$inst2")
-  Add-R 'P2.REPAIR.EXIT' ($c -eq 0 -and (Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $asarIn)) "exit=$c"
+  Add-R 'P2.REPAIR.EXIT' ($c -eq 0 -and (Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $refAsar)) "exit=$c"
   Assert-Preserved 'REPAIR'
   # gỡ
   $un = (Get-ChildItem -LiteralPath $inst2 -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
@@ -117,7 +119,7 @@ Phase 'P2.LIFECYCLE' {
   Assert-Preserved 'UNINSTALL'
   # cài lại
   $c = Run-Installer $SetupNew @('/S', "/D=$inst2")
-  Add-R 'P2.REINSTALL.EXIT' ($c -eq 0 -and (Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $asarIn)) "exit=$c"
+  Add-R 'P2.REINSTALL.EXIT' ($c -eq 0 -and (Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $refAsar)) "exit=$c"
   Assert-Preserved 'REINSTALL'
   # rollback về 0.10.0
   Kill-App
@@ -147,9 +149,9 @@ Phase 'P3.PORTABLE' {
 
 # ───── Pha 4: Windows Standard User thật (W11-SU) ─────
 Phase 'P4.STANDARD_USER' {
-  $user = 'vccaudit' + (Get-Random -Max 9999); $pw = ('Aa1!' + [guid]::NewGuid().ToString('N'))
-  net user $user $pw /add | Out-Null
-  Add-R 'P4.SU.CREATE' ($LASTEXITCODE -eq 0) "tạo $user"
+  $user = 'vccaudit' + (Get-Random -Max 9999); $pw = ('Aa1!' + [guid]::NewGuid().ToString('N').Substring(0,16))
+  New-LocalUser -Name $user -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+  Add-R 'P4.SU.CREATE' ([bool](Get-LocalUser -Name $user)) "tạo $user"
   $isAdmin = (net localgroup Administrators) -match [regex]::Escape($user)
   Add-R 'P4.SU.NOT_ADMIN' (-not $isAdmin) 'tài khoản không thuộc BUILTIN\Administrators'
   $share = Join-Path $root 'su'; New-Item -ItemType Directory -Force -Path $share | Out-Null
@@ -187,7 +189,7 @@ $tok = [Security.Principal.WindowsIdentity]::GetCurrent()
     $c = Run-SU $un @('/S') 'uninstall'; Start-Sleep 3
     Add-R 'P4.SU.UNINSTALL' ($c -eq 0) "exit=$c"
   }
-  net user $user /delete | Out-Null
+  Remove-LocalUser -Name $user -ErrorAction SilentlyContinue
 }
 
 Kill-App
