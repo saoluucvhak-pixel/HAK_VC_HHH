@@ -11,7 +11,8 @@
    - `scripts/audit-rc1-pinned.mjs` (Playwright Chromium thật trên đúng blob git `RC1` SHA `6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9`).
 2. **Kết quả chạy lệnh kiểm định trực tiếp:**
    - `npm test`: **360/360 PASS** (`0 fail`, `0 skipped`).
-   - `node scripts/audit-matrix.js`: `215` ID duy nhất (`157 PASS` / `157 BEHAVIOR`, `46 PARTIAL`, `6 BLOCKED`, `6 N/A`, `0 NOT_RUN`, `0 flagged`, `0 missingRefFiles`).
+   - `node scripts/audit-matrix.js`: `215` ID duy nhất (`151 PASS` / `151 BEHAVIOR`, `52 PARTIAL`, `6 BLOCKED`, `6 N/A`, `0 NOT_RUN`, `0 flagged`, `0 missingRefFiles`; đã hạ `6` ID `B01` & `G3` về `PARTIAL` do thiếu `run/job`, `installId` và `licenseRequired: false` sau mở lại trên hồ sơ đã kích hoạt).
+   - `scripts/audit-su-two-cases.ps1` (`docs/evidence/post-release-0.11.0/su-two-cases-results.json`): Đạt `P4.SU.QA_CHECK` (`exit=2`), `P4.SU.GATE` (`licenseRequired=true`, `app.db=false`) và `P4.SU.UI_WINDOW` (`"Kích hoạt VC Cost"`) dưới Standard User thật trên Windows cô lập; làm rõ `exit=267011` tại `47633943518`/`146033662071` là `BLOCKED_ENV` của harness/ScheduledTask trên runner headless.
    - `npm run validate -- tests/fixtures/sample-v47.xlsx ...`: Khớp **100%** Golden V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ` Excel; `5.512.904.418 đ` tổng 4 bảng kê `HAK 416.454.167`, `HHH 4.074.119.881`, `QC 624.215.138`, `ĐH 398.115.232`).
    - `npm run test:rc1`: **PASS** (`RC1 COMPATIBILITY E2E OK`).
 3. **Đối chiếu SHA-256 EXE phát hành & RC1:**

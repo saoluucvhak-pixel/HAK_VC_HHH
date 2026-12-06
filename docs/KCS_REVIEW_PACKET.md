@@ -43,7 +43,7 @@
 
 | Blocker | Nội dung | Hướng dẫn xử lý |
 |---|---|---|
-| **B01** | **ĐÃ ĐẠT (PASS)** — Đã chạy trực tiếp trên đúng EXE phát hành `f59fdae0…`/`5a0fa147…` với giấy phép **production** thật (MST `0401447476`), giữ nguyên V.47 / 4 vai trò / mẫu Excel / DPAPI (`docs/evidence/post-release-0.11.0/b01-release-exe-results.json`) | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
-| **B02** | **PARTIAL** — Đã đạt trên EXE phát hành (`f59fdae0…`): `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `P2.LIFECYCLE`, `P4.SU`, `CREDU_ACL_DPAPI_PASS`, `W08` ACL/LogonUser; phần CredUI desktop tương tác chưa chạy tự động | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
+| **B01** | **PARTIAL** — `P2.LIFECYCLE` (`47633943518`/`146033662071`) & V.47 (`CI` `47636060904`) đạt theo phần; `b01-release-exe-results.json` (MST `0401447476`) chưa gắn `run/job`, `installId` và kiểm chứng `licenseRequired: false` sau mở lại trên hồ sơ đã kích hoạt | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
+| **B02** | **PARTIAL** — Đã đạt trên EXE phát hành (`f59fdae0…`): `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `P2.LIFECYCLE`, `CREDU_ACL_DPAPI_PASS`, `W08` ACL/LogonUser, và 2 ca Standard User `P4.SU.QA_CHECK`/`P4.SU.GATE`/`UI_WINDOW` trên Windows cô lập (`su-two-cases-results.json`, trong khi runner headless `47633943518` bị `BLOCKED_ENV`); phần CredUI desktop tương tác (`W08`) chờ nhân sự KCS | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
 | **B05** | Recovery `HAKR1`/`HAKRA1` mới ở mức QA (chưa bật production) | Chờ phê duyệt wire/trust/cutover O04 |
 | **B06** | KCS độc lập kiểm định trên bản sạch đúng HEAD SHA & ký xác nhận | Chủ sở hữu chỉ định người/Agent kiểm độc lập |

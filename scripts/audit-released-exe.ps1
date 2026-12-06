@@ -205,21 +205,23 @@ try { Get-Content -LiteralPath '$adminRoot\owner-state.txt' -ErrorAction Stop | 
         Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
       }
       Copy-Item "$share\*.err" $OutDir -ErrorAction SilentlyContinue
-      Add-R 'P4.SU.QA_CHECK' ($c -eq 2) "exit=$c"
+      Add-R 'P4.SU.QA_CHECK' ($c -eq 2) $(if ($c -eq 267011) { "exit=$c (BLOCKED_ENV: ScheduledTask thiếu SeBatchLogonRight / WinSta0 headless)" } else { "exit=$c" })
       $sp = Join-Path $share 'su-gate.json'
       $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`"") 'gate'
       $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
+      $stGateCode = $null
       if (-not $gr) {
         $tn2 = 'VCCAuditSUGate_' + (Get-Random -Max 9999)
         $act2 = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`""
         Register-ScheduledTask -TaskName $tn2 -Action $act2 -User "$env:COMPUTERNAME\$user" -Password $pw -RunLevel Limited -Force | Out-Null
         Start-ScheduledTask -TaskName $tn2; Start-Sleep 3
         for ($i=0; $i -lt 25; $i++) { if ((Get-ScheduledTask -TaskName $tn2).State -ne 'Running') { break }; Start-Sleep 1 }
+        $stGateCode = (Get-ScheduledTaskInfo -TaskName $tn2).LastTaskResult
         Unregister-ScheduledTask -TaskName $tn2 -Confirm:$false -ErrorAction SilentlyContinue
         $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
       }
       Copy-Item "$share\*.err" $OutDir -ErrorAction SilentlyContinue
-      Add-R 'P4.SU.GATE' ($gr -and $gr.licenseRequired -and !(Test-Path "$share\su-data\data\app.db")) "licenseRequired=$($gr.licenseRequired)"
+      Add-R 'P4.SU.GATE' ($gr -and $gr.licenseRequired -and !(Test-Path "$share\su-data\data\app.db")) $(if (-not $gr -and $stGateCode -eq 267011) { "licenseRequired= (BLOCKED_ENV: ScheduledTask exit=$stGateCode thiếu SeBatchLogonRight / WinSta0 headless)" } else { "licenseRequired=$($gr.licenseRequired)" })
       $un = (Get-ChildItem -LiteralPath $suInst -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
       $c = Run-SU $un @('/S') 'uninstall'; Start-Sleep 3
       Add-R 'P4.SU.UNINSTALL' ($c -eq 0) "exit=$c"

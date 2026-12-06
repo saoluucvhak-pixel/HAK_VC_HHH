@@ -1,0 +1,28 @@
+﻿{
+    "verifiedAt":  "2026-12-06T10:34:44Z",
+    "environment":  "LOCAL_ISOLATED_WINDOWS_INTERACTIVE_DESKTOP",
+    "setupSha256":  "f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb",
+    "standardUserAccount":  "vccsu_62968",
+    "isAdministrator":  false,
+    "cases":  {
+                  "P4.SU.QA_CHECK":  {
+                                         "ok":  true,
+                                         "exitCode":  2,
+                                         "expected":  2
+                                     },
+                  "P4.SU.GATE":  {
+                                     "ok":  true,
+                                     "exitCode":  1,
+                                     "licenseRequired":  true,
+                                     "error":  "ChÆ°a kÃ­ch hoáº¡t VC Cost trÃªn mÃ¡y nÃ y.",
+                                     "appDbCreated":  false
+                                 },
+                  "P4.SU.UI_WINDOW":  {
+                                          "ok":  true,
+                                          "processCount":  4,
+                                          "responding":  true,
+                                          "mainWindowTitle":  "Kích hoạt VC Cost",
+                                          "appDbCreated":  false
+                                      }
+              }
+}

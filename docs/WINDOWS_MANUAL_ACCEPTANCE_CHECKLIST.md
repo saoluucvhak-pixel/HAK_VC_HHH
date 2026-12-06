@@ -16,7 +16,7 @@
 |---|---|---|---|
 | **W01** | Đối chiếu SHA-256 `Setup.exe`, `Portable.exe` với `SHA256SUMS.txt` và `BUILD_INFO.json` | **PASS** | Đã kiểm chứng tự động trên EXE phát hành (`scripts/audit-release-provenance.js`, `docs/evidence/post-release-0.11.0/provenance-linux.json`, `15/15 PASS`). |
 | **W02** | Wizard NSIS tương tác: Cài mới → Chọn đường dẫn → Offline → Cổng kích hoạt license | **PASS** | `scripts/test-nsis-interactive.ps1` (`NSIS_INTERACTIVE_GUI_PASS` trên Setup phát hành `f59fdae0…`) + cổng license chặn khi chưa có license (`P1.GATE.SETUP`, `P3.PORTABLE.GATE`). |
-| **W03** | Nâng cấp từ production `v0.10.0` đã kích hoạt bằng Wizard NSIS (và Portable + Rollback) | **PASS** | Đã chạy trực tiếp trên đúng EXE phát hành `f59fdae0…`/`5a0fa147…` với giấy phép production thật (MST `0401447476`): `v0.10.0` → Setup/Portable `v0.11.0` → Rollback `v0.10.0` giữ nguyên 100% V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`), 4 vai trò và mẫu Excel (`b01-release-exe-results.json`). |
+| **W03** | Nâng cấp từ production `v0.10.0` đã kích hoạt bằng Wizard NSIS (và Portable + Rollback) | **PARTIAL** | `P2.LIFECYCLE` (`47633943518`/`146033662071`) đạt giữ SHA-256 DB/license/DPAPI/`installId` & giải mã DPAPI; `b01-release-exe-results.json` (MST `0401447476`, `2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`, 4 vai trò) chưa gắn `run/job`, `installId` và kiểm chứng `licenseRequired: false` sau mở lại trên hồ sơ đã kích hoạt. |
 | **W04** | Launcher A→B→C→A; kiểm tên/MST, PID khi đổi công ty | **PASS** | `tests/ux-launcher-electron.mjs` + `tests/company-window-ui.mjs`: Electron thật với 3 công ty A→B→C→A giữ dữ liệu và MST riêng biệt. |
 | **W05** | Thử **Lưu / Bỏ / Hủy** khi form Mẫu Excel chưa lưu hoặc có tác vụ đang chạy khi đổi công ty | **PASS** | `tests/excel-import-templates-ui.mjs` (cảnh báo dirty form) + `tests/v33-final-closure.test.js` (`TC-16` runtime `drain` từ chối tác vụ mới với `Draining` và chờ tác vụ đang chạy hoàn tất). |
 | **W06** | Đăng nhập từng vai trò (`ADMIN`, `NHAP`, `DUYET`, `XEM`), chặn thao tác cấm, không giữ session cũ | **PASS** | `tests/auth.test.js`, `tests/approval.test.js`, `tests/approval-scope.test.js`, `tests/v33-p0-security.test.js`. |
@@ -24,15 +24,17 @@
 | **W08** | CredUI Windows (`install-admin-windows.ps1`): nhập đúng, nhập sai, bấm Cancel, **Standard User** không đủ quyền | **PARTIAL** | Đã kiểm chứng ACL & `LogonUser` trên Windows runner dưới Standard User (`P4.W08.ACL_DENIED`, `P4.W08.WRONG_PASS_DENIED`, `P4.W08.NON_OWNER_DENIED`); phần CredUI desktop tương tác chưa chạy tự động trên CI. |
 | **W09** | Kiểm ACL thư mục trạng thái Install Admin & DPAPI; Backup/Restore đúng hồ sơ, từ chối sai MST | **PASS** | `scripts/test-credui-acl.ps1` (`CREDU_ACL_DPAPI_PASS`) + `tests/v33-p0-security.test.js` + `tests/v33-final-closure.test.js` (Manifest V2 & Restore Journal lock). |
 | **W10** | Xuất Excel & PDF vào đường dẫn có dấu tiếng Việt, khớp V.47 (`5.512.904.418,24 đ`) | **PASS** | `scripts/validate-sample.js` + `npm run test:ui` (Chromium UI + xuất PDF/Excel). |
-| **W11** | Wizard NSIS tình huống đặc biệt: Cancel, Gỡ & cài lại, App đang chạy / DB WAL đang mở, **Standard User** | **PASS** | Đạt `NSIS_INTERACTIVE_GUI_PASS` (Cancel/Uninstall/Reinstall), `NSIS_EDGE_CASES_PASS` (app & DB WAL đang mở giữ 100% `app.db`), và kiểm chứng **Standard User thật** (`W11-SU`: bị chặn ghi `C:\Program Files`, cài thành công vào thư mục người dùng exit `0`, cổng license chặn đúng `licenseRequired: true`, gỡ cài đặt exit `0`). |
+| **W11** | Wizard NSIS tình huống đặc biệt: Cancel, Gỡ & cài lại, App đang chạy / DB WAL đang mở, **Standard User** | **PASS** | Đạt `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS` (`47633943518`/`146033662071`). Với Standard User thật trên `f59fdae0…`: runner headless `47633943518` bị `BLOCKED_ENV` ở `P4.SU.QA_CHECK` (`267011`) & `P4.SU.GATE` (`licenseRequired=`) do harness/ScheduledTask thiếu `SeBatchLogonRight`; đã chạy lại 2 ca + mở UI thật trên Windows cô lập (`su-two-cases-results.json`, `vccsu_62968`): `QA_CHECK exit=2`, `GATE licenseRequired=true`, `UI_WINDOW="Kích hoạt VC Cost"`, `app.db=false`. |
 | **W12** | Kiểm tra hết hạn / gia hạn và cảnh báo đồng hồ (`clock.dat` fail-closed) | **PASS** | `tests/license-gate.test.js`, `tests/v33-p0-security.test.js`, `tests/v33-final-closure.test.js` (`TC-71` xóa/hỏng/lùi `clock.dat` fail closed `CLOCK`). |
 
 ---
 
 ## 2. Kết luận B02
 
-- **Đã đạt trên EXE phát hành (`f59fdae0…` / `5a0fa147…`):** `W01`–`W06`, `W09`–`W12` (bao gồm `B01` production license thật MST `0401447476`, `P4.SU` Standard User thật, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `CREDU_ACL_DPAPI_PASS`, `P2.LIFECYCLE`).
-- **Còn PARTIAL (bàn giao KCS có desktop tương tác):** `W07`/`W08` (hộp thoại CredUI desktop tương tác chưa tự động hóa trên CI headless; phần ACL & `LogonUser` dưới Standard User thật đã đạt tại `47628309232`, logic `InstallAdmin`/`verifyProfile` đạt tại `tests/v33-install-admin-behavior.test.js`).
+- **Đã đạt trên EXE phát hành (`f59fdae0…` / `5a0fa147…`):** `W01`–`W02`, `W04`–`W06`, `W09`–`W12` (bao gồm 2 ca Standard User `P4.SU.QA_CHECK`/`P4.SU.GATE`/`UI_WINDOW` trên Windows cô lập `su-two-cases-results.json`, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS`, `CREDU_ACL_DPAPI_PASS`, `P2.LIFECYCLE`).
+- **Còn PARTIAL (bàn giao KCS / QA riêng):**
+  - `W03` (`B01`): cần bổ sung bằng chứng nâng cấp trên hồ sơ đã kích hoạt có gắn `run/job`, `installId` và kiểm tra `licenseRequired: false` sau mở lại (qua kênh QA riêng).
+  - `W07`/`W08` (hộp thoại CredUI desktop tương tác chưa tự động hóa trên CI headless; phần ACL & `LogonUser` dưới Standard User thật đã đạt tại `47628309232`, logic `InstallAdmin`/`verifyProfile` đạt tại `tests/v33-install-admin-behavior.test.js`).
 
 ## 3. Bộ kiểm thử bán tự động CredUI Desktop (4 thao tác cho KCS)
 - **Bộ cài áp dụng:** `VC-Cost-0.11.0-Setup.exe` (`f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb`).
