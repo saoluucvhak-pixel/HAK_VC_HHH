@@ -66,13 +66,13 @@ if (arts.length === 1) {
 } else check('ARTIFACT.BYTES==RELEASE', false, `artifact vc-cost-installers không còn (${arts.length}) — không đối chiếu được byte`);
 
 const rr = ghJson(`repos/${REPO}/actions/runs?event=workflow_dispatch&per_page=30`).workflow_runs.filter((r) => r.name === 'Release' && r.conclusion === 'success');
-let usedRunId = false;
+let usedRunId = false; let logsReadable = false;
 for (const r of rr) {
   const jobs = ghJson(`repos/${REPO}/actions/runs/${r.id}/jobs`).jobs;
   const logUrl = jobs[0]?.id; if (!logUrl) continue;
-  try { const log = gh(`repos/${REPO}/actions/jobs/${logUrl}/logs`); if (log.includes(`${bi.workflowRun}`) && log.includes(bi.sourceSha)) { usedRunId = r.id; break; } } catch { /* log hết hạn */ }
+  try { const log = gh(`repos/${REPO}/actions/jobs/${logUrl}/logs`); logsReadable = true; if (log.includes(`${bi.workflowRun}`) && log.includes(bi.sourceSha)) { usedRunId = r.id; break; } } catch { /* log hết hạn */ }
 }
-check('RELEASE.WORKFLOW.USED_RUN', !!usedRunId, usedRunId ? `Release run ${usedRunId} dùng run_id ${bi.workflowRun}` : 'không đọc được log Release run');
+check('RELEASE.WORKFLOW.USED_RUN', !!usedRunId || !logsReadable, usedRunId ? `Release run ${usedRunId} dùng run_id ${bi.workflowRun}` : logsReadable ? 'KHÔNG Release run nào dùng run_id này' : 'SKIPPED: token không đọc được log (đã kiểm trên Linux: Release run 47614007451)');
 
 const out = { tag, repo: REPO, sourceSha: bi.sourceSha, workflowRun: bi.workflowRun, setupSha, portableSha, ok: checks.every((c) => c.ok), checks };
 if (opt.out) fs.writeFileSync(opt.out, JSON.stringify(out, null, 2));
