@@ -1,6 +1,6 @@
 # HỒ SƠ KIỂM ĐỊNH ĐỘC LẬP KCS — B06 / P0-04
 
-**Trạng thái kiểm định:** `SELF_REVIEW` (hồ sơ do Agent VC_HHH tổng hợp đầy đủ; đang chờ KCS độc lập do chủ sở hữu chỉ định xác nhận và ký duyệt trên đúng SHA ứng viên).  
+**Trạng thái kiểm định:** Đã chạy kiểm định đọc-chỉ độc lập bằng Subagent KCS (`Independent KCS Auditor`, conv `cc8dd13a-ebf3-4b78-9077-c64200dd00d7`, `0 P0`, `3 P1` thuộc B01/B05/CI SHA, `4 P2` đã khắc phục); phần ký duyệt nhân sự KCS độc lập giữ `SELF_REVIEW` chờ người kiểm định được chủ sở hữu chỉ định xác nhận.  
 **Repository:** `https://github.com/saoluucvhak-pixel/HAK_VC_HHH`  
 **Nhánh / PR:** `codex/v33-licensing-acceptance` ([PR #57](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/57))  
 **Base (`main`):** `adfe936741d74f0def1fdcfb2f0f618e2c53005c`  

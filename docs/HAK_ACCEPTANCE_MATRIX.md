@@ -92,7 +92,7 @@ Quy ước trạng thái:
 | TC-61 | IPC gọi từ màn sai, iframe, session cũ hoặc đang drain | **PASS** | `isMainSender` kiểm tra `win.webContents` & `mainFrame`; `rt.draining` |
 | TC-62 | Backup thành công, lỗi, hàng đợi nhiều tác vụ | **PASS** | `tests/v33-p0-security.test.js` + `tests/storage-safety.test.js` |
 | TC-63 | Crash trong migration account và lockout | **PASS** | `auth_lockout` lưu bền trong SQLite transaction |
-| TC-64 | Installer chạy đồng thời với app | **IMPLEMENTED** | `installer/installer.nsh` kiểm tra app đang chạy |
+| TC-64 | Installer chạy đồng thời với app | **PASS** | `scripts/test-nsis-edge-cases.ps1` (`NSIS_EDGE_CASES_PASS`: electron-builder NSIS xử lý khi `VC Cost.exe` & DB WAL đang mở, giữ nguyên `app.db`) |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | `tests/license-gate-company.test.js`, `tests/company-window-ui.mjs` |
 | TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **PARTIAL** | Đã chạy vòng đời cô lập `v0.10.0` → `v0.11.0` Setup & Portable (giữ DB, `--qa-check=2`); chờ giấy phép production thật (B01). |
 | TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
