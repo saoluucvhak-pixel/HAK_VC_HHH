@@ -198,7 +198,7 @@ try { Get-Content -LiteralPath '$adminRoot\owner-state.txt' -ErrorAction Stop | 
         # Fallback: chạy qua ScheduledTask (LogonType Interactive/Limited) khi Start-Process -Credential thiếu interactive desktop trên runner
         $tn = 'VCCAuditSU_' + (Get-Random -Max 9999)
         $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& `"$suInst\VC Cost.exe`" --qa-check > `"$share\qacheck-st.out`" 2> `"$share\qacheck-st.err`""
-        Register-ScheduledTask -TaskName $tn -Action $act -User ".\$user" -Password $pw -RunLevel Limited -Force | Out-Null
+        Register-ScheduledTask -TaskName $tn -Action $act -User "$env:COMPUTERNAME\$user" -Password $pw -RunLevel Limited -Force | Out-Null
         Start-ScheduledTask -TaskName $tn; Start-Sleep 3
         for ($i=0; $i -lt 20; $i++) { if ((Get-ScheduledTask -TaskName $tn).State -ne 'Running') { break }; Start-Sleep 1 }
         $c = (Get-ScheduledTaskInfo -TaskName $tn).LastTaskResult
@@ -212,7 +212,7 @@ try { Get-Content -LiteralPath '$adminRoot\owner-state.txt' -ErrorAction Stop | 
       if (-not $gr) {
         $tn2 = 'VCCAuditSUGate_' + (Get-Random -Max 9999)
         $act2 = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`""
-        Register-ScheduledTask -TaskName $tn2 -Action $act2 -User ".\$user" -Password $pw -RunLevel Limited -Force | Out-Null
+        Register-ScheduledTask -TaskName $tn2 -Action $act2 -User "$env:COMPUTERNAME\$user" -Password $pw -RunLevel Limited -Force | Out-Null
         Start-ScheduledTask -TaskName $tn2; Start-Sleep 3
         for ($i=0; $i -lt 25; $i++) { if ((Get-ScheduledTask -TaskName $tn2).State -ne 'Running') { break }; Start-Sleep 1 }
         Unregister-ScheduledTask -TaskName $tn2 -Confirm:$false -ErrorAction SilentlyContinue
