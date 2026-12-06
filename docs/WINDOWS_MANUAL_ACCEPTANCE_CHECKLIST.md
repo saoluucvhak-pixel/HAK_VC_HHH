@@ -46,3 +46,4 @@
   3. Nhập **đúng tài khoản & mật khẩu chủ sở hữu** → kỳ vọng `exit=0` và `sid == ownerSid`.
   4. Nhập tài khoản **Standard User** (không phải chủ sở hữu) → kỳ vọng bị từ chối (`exit=3` hoặc `sid != ownerSid`).
 - **Kết quả tự động lưu tại:** `docs/evidence/post-release-0.11.0/w08-credui-manual-result.json`.
+- **Cách gửi kết quả lại cho Agent:** Đính kèm file `docs/evidence/post-release-0.11.0/w08-credui-manual-result.json` hoặc dán trực tiếp nội dung JSON vào khung chat / bình luận Issue #55 (tuyệt đối không gửi kèm mật khẩu).
