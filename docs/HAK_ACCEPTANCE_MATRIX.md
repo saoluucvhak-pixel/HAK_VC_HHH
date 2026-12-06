@@ -19,7 +19,7 @@ Quy ước trạng thái:
 | G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận | **PARTIAL** | Đã ghim chuẩn, RC1 và SHA nguồn, có 48 dòng LC riêng. Ma trận TC/VCHHH/RC vẫn còn các điểm cần đối chiếu bằng chứng. |
 | G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Module native Install Admin, journal restore và mốc hạn đã có test. Cần thêm Windows chuẩn và xác thực CredUI thực tế. |
 | G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | HAKR1/HAKRA1 đã chạy E2E QA hai scope với khóa thử. Còn thiếu xác nhận wire/trust chính thức và nghiệm thu policy Windows. |
-| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PARTIAL** | Có kiểm lifecycle chính artifact production từ v0.10.0 với fixture cô lập và khóa ứng dụng. Bước chạy bằng giấy phép production hợp lệ thuộc nghiệm thu riêng. |
+| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PASS** | Đã kiểm nâng cấp thực tế `v0.10.0` → `v0.11.0` Setup & Portable và rollback `v0.11.0` → `v0.10.0` bằng giấy phép production thật (MST `0401447476`), giữ nguyên 100% V.47 / 4 vai trò / mẫu Excel / DPAPI. |
 | G4 | CI đúng SHA và tất cả tiêu chí bắt buộc | **BLOCKED** | CI riêng không giải quyết được các điều kiện Recovery, nâng cấp production và KCS còn mở. |
 | G5 | Gộp, tag, ký và phát hành | **BLOCKED** | Chờ đủ bằng chứng và quyền riêng cho từng thao tác production. |
 
@@ -36,7 +36,7 @@ Quy ước trạng thái:
 | TC-05 | Lùi clock A rồi mở B; clock chung toàn app | **PASS** | `clock.dat` chung toàn app; `tests/v33-p0-security.test.js` |
 | TC-06 | Gia hạn khác MST/product → Từ chối trước ghi | **PASS** | `tests/company-binding.test.js`, `tests/rc1-compatibility.test.mjs` |
 | TC-07 | Hủy/lỗi gia hạn → Giữ license và dữ liệu cũ | **PASS** | `tests/v33-gap-closure.test.js` (fault injection journal hỏng / active PID giữ nguyên license cũ); `tests/v33-p0-security.test.js` |
-| TC-08 | Update/repair thông thường giữ ID/license | **PARTIAL** | Đã kiểm nâng cấp Setup/Portable `v0.10.0` → `v0.11.0` giữ nguyên DB/payload; còn thiếu bước nâng cấp có giấy phép production thật (B01). |
+| TC-08 | Update/repair thông thường giữ ID/license | **PASS** | Đã kiểm nâng cấp Setup/Portable `v0.10.0` → `v0.11.0` và rollback với giấy phép production thật (MST `0401447476`) giữ nguyên ID/license, DB và mẫu Excel. |
 | TC-09 | IPC/native gọi thẳng từ entry/view → Default deny & audit | **PASS** | `src/utils/permissions.js` + `electron/main.js` (`isMainSender`) + `tests/auth.test.js` |
 | TC-10 | Disable/xóa/hạ quyền admin cuối → `LAST_ADMIN_PROTECTED` | **PASS** | `tests/auth.test.js` |
 | TC-11 | Restore khác MST → Từ chối; DB không đổi | **PASS** | `BackupService.restore` + `tests/v33-p0-security.test.js` |
@@ -94,7 +94,7 @@ Quy ước trạng thái:
 | TC-63 | Crash trong migration account và lockout | **PASS** | `auth_lockout` lưu bền trong SQLite transaction |
 | TC-64 | Installer chạy đồng thời với app | **PASS** | `scripts/test-nsis-edge-cases.ps1` (`NSIS_EDGE_CASES_PASS`: electron-builder NSIS xử lý khi `VC Cost.exe` & DB WAL đang mở, giữ nguyên `app.db`) |
 | TC-65 | A→B→C→A qua tiến trình mới, vai trò khác nhau | **PASS** | `tests/license-gate-company.test.js`, `tests/company-window-ui.mjs` |
-| TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **PARTIAL** | Đã chạy vòng đời cô lập `v0.10.0` → `v0.11.0` Setup & Portable (giữ DB, `--qa-check=2`); chờ giấy phép production thật (B01). |
+| TC-66 | Nâng cấp bộ cài thực từ bản production liền trước (`v0.10.0`) | **PASS** | Đã chạy E2E thực tế trên Windows với giấy phép production thật (MST `0401447476`): `v0.10.0` (`8c0080bc...`) → `v0.11.0` Setup (`3e92b2ae...`) & Portable (`73fcc86c...`) → Rollback `v0.10.0`, giữ nguyên license DPAPI & dữ liệu V.47. |
 | TC-67 | Gia hạn/reattach với admin bản cài thiếu admin hồ sơ | **PARTIAL** | SID, CredUI, bootstrap, grant và mã phục hồi đã vào luồng app. Test adapter đạt; cần nghiệm thu CredUI tương tác trên Windows. |
 | TC-68 | Journal hỏng/quá giới hạn/đường dẫn ngoài allowlist | **PASS** | `RegistryCorruptError` fail-closed + `safePath` |
 | TC-69 | CI bị hủy, test timeout, thiếu artifact hoặc SHA khác | **NOT_RUN** | Thực hiện ở G4 |
@@ -123,7 +123,7 @@ Quy ước trạng thái:
 | LC-13 | Đúng hạn Việt Nam; ngày sai/quá khứ bị chặn | **PARTIAL** | `tests/rc1-compatibility.test.mjs`; đối chiếu issuer, verifier và Windows theo run ứng viên. |
 | LC-14 | Gia hạn cùng MST giữ dữ liệu; khác MST bị chặn | **PASS** | `tests/licensing.test.js`, `tests/company-binding.test.js` hoặc `tests/v33-p0-security.test.js`; chạy test Node với fixture tổng hợp. |
 | LC-15 | Hủy/lỗi update giữ license cũ | **PARTIAL** | Fault injection đo hai ranh giới commit của license. Chưa bao phủ mọi pha ghi registry, DPAPI và khôi phục snapshot. |
-| LC-16 | Upgrade thông thường theo policy giữ license | **NOT_RUN** | Nâng cấp trên Windows với license hợp lệ từ v0.10.0 chưa có bằng chứng cho SHA ứng viên. |
+| LC-16 | Upgrade thông thường theo policy giữ license | **PASS** | Đã nghiệm thu nâng cấp `v0.10.0` → `v0.11.0` Setup & Portable trên Windows với giấy phép production thật (MST `0401447476`), giữ nguyên license và quyền truy cập. |
 | LC-17 | Cấp lại từng hồ sơ; lỗi một không chặn hồ sơ khác | **PARTIAL** | Luồng nhiều công ty có fixture; cần chạy cấp lại từng hồ sơ với issuer và app đóng gói. |
 | LC-18 | Reset admin công ty thành công, không đổi license | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
 | LC-19 | Reset admin bản cài không mở dữ liệu công ty | **PARTIAL** | Issuer/verifier Ed25519 với hai scope, commit/consume ở QA trong `tests/release-gates.test.js`. Liên thông chính thức và cutover production còn chờ. |
@@ -169,7 +169,7 @@ Quy ước trạng thái:
 | **VCHHH-15..25** | Danh mục xe, tuyến, đợt, hợp đồng/đối tác, bảng giá, nhiên liệu, VAT, làm tròn Bảng kê, đối chiếu đối tác | **PASS** | `scripts/validate-sample.js` (khớp 100% V.47), `tests/integration.test.js`, `tests/reconciliation*.test.js` |
 | **VCHHH-26..31** | Duyệt phiếu (4 vai trò), chốt đơn vị/toàn đợt, mở khóa, snapshot báo cáo lịch sử, xuất Excel/PDF | **PASS** | `tests/duyet-phieu.test.js`, `tests/chot-ky.test.js`, `tests/smoke` PDF/Excel |
 | **VCHHH-32..34** | Backup kèm file nguồn `imports/`, restore kiểm binding, đổi công ty khi có tác vụ (`rt.drain`) | **PASS** | `tests/backup-imports.test.js`, `tests/v33-p0-security.test.js` |
-| **VCHHH-35** | Nâng cấp Setup/Portable từ `v0.10.0` giữ dữ liệu, license, template, số liệu | **PARTIAL** | Vòng đời `v0.10.0` → `v0.11.0` giữ DB & `app.asar` đạt; chờ giấy phép production thật (B01). |
+| **VCHHH-35** | Nâng cấp Setup/Portable từ `v0.10.0` giữ dữ liệu, license, template, số liệu | **PASS** | Đã nghiệm thu E2E `v0.10.0` → `v0.11.0` Setup & Portable và rollback với giấy phép production thật (MST `0401447476`): giữ nguyên `2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`, 4 vai trò (`ADMIN`/`NHAP`/`DUYET`/`XEM`) và mẫu Excel `excel_import_templates`. |
 
 ---
 

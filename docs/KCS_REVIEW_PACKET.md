@@ -43,7 +43,7 @@
 
 | Blocker | Nội dung | Hướng dẫn xử lý |
 |---|---|---|
-| **B01** | Nghiệm thu nâng cấp `v0.10.0` → ứng viên bằng giấy phép **production** thật | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
+| **B01** | **ĐÃ ĐẠT (PASS)** — Nghiệm thu nâng cấp `v0.10.0` → `v0.11.0` (Setup & Portable) và rollback bằng giấy phép **production** thật (MST `0401447476`), giữ nguyên V.47 / 4 vai trò / mẫu Excel / DPAPI | Xem [PRODUCTION_LICENSE_REQUEST_GUIDE.md](PRODUCTION_LICENSE_REQUEST_GUIDE.md) |
 | **B02** | Kiểm thử tương tác Windows (Wizard NSIS Cancel/Repair/app đang chạy, CredUI Windows Hello/Standard User, ACL) | Xem [WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md](WINDOWS_MANUAL_ACCEPTANCE_CHECKLIST.md) |
 | **B05** | Recovery `HAKR1`/`HAKRA1` mới ở mức QA (chưa bật production) | Chờ phê duyệt wire/trust/cutover O04 |
 | **B06** | KCS độc lập kiểm định trên bản sạch đúng HEAD SHA & ký xác nhận | Chủ sở hữu chỉ định người/Agent kiểm độc lập |

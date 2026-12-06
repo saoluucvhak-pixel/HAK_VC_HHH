@@ -32,5 +32,5 @@
 ---
 
 ## 3. Tiêu chí đóng Blocker B01
-- [ ] Có bằng chứng kiểm tra `v0.10.0` → ứng viên giữ nguyên giấy phép production hợp lệ (cả Setup và Portable).
-- [ ] Không phát hiện sai lệch số liệu V.47, mất mẫu Excel hoặc mất tài khoản sau nâng cấp/rollback.
+- [x] Có bằng chứng kiểm tra `v0.10.0` → ứng viên `v0.11.0` giữ nguyên giấy phép production hợp lệ (cả Setup `3e92b2ae...` và Portable `73fcc86c...`, MST `0401447476`).
+- [x] Không phát hiện sai lệch số liệu V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418 đ`), mất mẫu Excel (`excel_import_templates`), hay mất 4 vai trò (`ADMIN`/`NHAP`/`DUYET`/`XEM`) sau nâng cấp và rollback về `v0.10.0`.

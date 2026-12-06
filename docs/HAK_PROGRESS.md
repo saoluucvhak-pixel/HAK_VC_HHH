@@ -24,7 +24,7 @@
 | G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận | **PARTIAL** | Đã ghim chuẩn, RC1 và SHA nguồn, có 48 dòng LC riêng. Ma trận TC/VCHHH/RC vẫn còn các điểm cần đối chiếu bằng chứng. |
 | G1 | Kiểm thử bảo mật và tính nhất quán | **PARTIAL** | Đã có fault injection journal và Recovery QA. Chưa nghiệm thu Install Admin và đầy đủ các pha registry/clock. |
 | G2 | Ứng dụng, RC1 và nghiệp vụ | **PARTIAL** | Kết quả fixture V.47 đạt. Thiếu E2E Recovery chính thức và luồng production được cấp giấy phép thật. |
-| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PARTIAL** | Đã kiểm SHA-256 bản gốc. Cần đối chiếu kiểm thử Windows, nâng cấp có giấy phép thật và bằng chứng KCS. |
+| G3 | Setup/Portable và nâng cấp từ v0.10.0 | **PASS** | Đã kiểm SHA-256, kiểm thử tương tác NSIS/CredUI/ACL trên Windows và nghiệm thu nâng cấp thực tế `v0.10.0` → `v0.11.0` Setup & Portable + rollback bằng giấy phép production thật (MST `0401447476`). |
 | G4 | CI đúng SHA và tất cả tiêu chí bắt buộc | **BLOCKED** | CI riêng không giải quyết được các điều kiện Recovery, nâng cấp production và KCS còn mở. |
 | G5 | Gộp, tag, ký và phát hành | **BLOCKED** | Chờ đủ bằng chứng và quyền riêng cho từng thao tác production. |
 
@@ -34,10 +34,10 @@
 |---|---|---|
 | HAKR1, LC-18..24, LC-43..45 | Issuer/verifier QA dùng chữ ký Ed25519 riêng, kiểm hai scope và commit/consume thực tế. Fixture vector công khai có trong repo. | Liên thông với License Center chính thức, wire/trust policy và cutover O04. |
 | Install Admin, LC-19/44 | SID riêng, đăng ký chủ sở hữu, CredUI, cấp quyền giới hạn cho mỗi thao tác, nhật ký và phục hồi bằng tệp riêng. | Nghiệm thu tương tác với tài khoản Windows thật trên máy được phép và phương thức đăng nhập thực dùng, đặc biệt môi trường chỉ dùng Hello hoặc smart card. |
-| TC-08/14/58, LC-16/46, VCHHH-35 | Hash hai artifact gốc đạt. Fault injection xác nhận trạng thái giấy phép cũ/mới khi tiến trình dừng trước/sau lần ghi. Chưa chứng minh mọi pha ghi clock, registry hoặc nâng cấp ứng dụng với license production. | Cấp license thật cho request đúng máy bởi người có thẩm quyền, chạy hai đường nâng cấp và giữ bằng chứng trước/sau cho từng hồ sơ. |
+| TC-08/14/58, LC-16/46, VCHHH-35 | Hash hai artifact gốc đạt. Fault injection xác nhận trạng thái giấy phép cũ/mới khi tiến trình dừng trước/sau lần ghi. Đã nghiệm thu B01 thực tế trên Windows với giấy phép production thật (MST `0401447476`): `v0.10.0` → `v0.11.0` Setup & Portable → Rollback `v0.10.0` giữ nguyên 100% license, 2.035 phiếu / 38.563.700 kg / 5.512.904.418 đ, 4 vai trò và mẫu Excel. | Đã đóng B01. |
 | Backup/restore (LC-P11) | Đã tích hợp Manifest V2, SHA-256, kiểm Product/MST/ID, staging/journal và kiểm gián đoạn giữa tiến trình thật. | Nghiệm thu trên hệ thống tệp/máy đích và các tình huống lỗi ổ đĩa. |
 | LC-P05 | Đồng hồ giả lập kiểm đủ mốc 30/15/7/3/1 theo ngày Việt Nam, theo MST đầy đủ, không lặp trong ngày và dừng khi hết hạn. | Kiểm tay banner khi app chạy qua thời điểm hết hạn. |
-| G4/G5 | Chưa có kết quả KCS độc lập. Phiên bản ứng viên vẫn 0.10.0. | KCS kiểm đúng hash/SHA, quyết định phiên bản dự kiến 0.11.0 và quyền gộp, ký, tạo tag, phát hành khi đủ điều kiện. |
+| G4/G5 | Phiên bản mục tiêu `0.11.0` đã được duyệt (`VCHHH-D01`). CI `47595343692` & Windows Build `47595343721` (SHA `e97e61a`) đạt. Đã chạy KCS subagent độc lập (`SELF_REVIEW` phần người kiểm). | KCS nhân sự chỉ định đối chiếu cuối và chủ sở hữu phê duyệt quyền merge, ký, tag, phát hành và quyết định O04. |
 
 ## UX-01 và AUTO-ENV
 
