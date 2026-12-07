@@ -11,7 +11,7 @@
    - `scripts/audit-rc1-pinned.mjs` (Playwright Chromium thật trên đúng blob git `RC1` SHA `6d93ce29e4be6c5af5ca5ca3daee42f744b4da84daa7279d7de3eff1df94edd9`).
 2. **Kết quả chạy lệnh kiểm định trực tiếp:**
    - `npm test`: **360/360 PASS** (`0 fail`, `0 skipped`).
-   - `node scripts/audit-matrix.js`: `215` ID duy nhất (`151 PASS` / `151 BEHAVIOR`, `52 PARTIAL`, `6 BLOCKED`, `6 N/A`, `0 NOT_RUN`, `0 flagged`, `0 missingRefFiles`; đã hạ `6` ID `B01` & `G3` về `PARTIAL` do thiếu `run/job`, `installId` và `licenseRequired: false` sau mở lại trên hồ sơ đã kích hoạt).
+   - `node scripts/audit-matrix.js`: `215` ID duy nhất (`151 PASS` / `151 BEHAVIOR`, `52 PARTIAL`, `6 BLOCKED`, `6 N/A`, `0 NOT_RUN`, `0 flagged`, `0 missingRefFiles`; giữ các ID B01/G3 liên quan ở `PARTIAL` cho hồ sơ nhiều tài khoản và `installId`; bằng chứng một người dùng xem bên dưới).
    - `scripts/audit-su-two-cases.ps1` (`docs/evidence/post-release-0.11.0/su-two-cases-results.json`): Đạt `P4.SU.QA_CHECK` (`exit=2`), `P4.SU.GATE` (`licenseRequired=true`, `app.db=false`) và `P4.SU.UI_WINDOW` (`"Kích hoạt VC Cost"`) dưới Standard User thật trên Windows cô lập; làm rõ `exit=267011` tại `47633943518`/`146033662071` là `BLOCKED_ENV` của harness/ScheduledTask trên runner headless.
    - `npm run validate -- tests/fixtures/sample-v47.xlsx ...`: Khớp **100%** Golden V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ` Excel; `5.512.904.418 đ` tổng 4 bảng kê `HAK 416.454.167`, `HHH 4.074.119.881`, `QC 624.215.138`, `ĐH 398.115.232`).
    - `npm run test:rc1`: **PASS** (`RC1 COMPATIBILITY E2E OK`).
@@ -21,7 +21,7 @@
    - `VC-Cost-0.11.1-Setup.exe`: `2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9` (`7a19ac6`, Release `v0.11.1` id `471272281`).
    - `VC-Cost-0.11.1-Portable.exe`: `58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48` (`7a19ac6`, Release `v0.11.1` id `471272281`).
    - `VC-Cost-0.10.0-Setup.exe`: `8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11`.
-   - `B01` cô lập `v0.10.0 → v0.11.1` (`docs/evidence/post-release-0.11.0/b01-0.11.1-isolated-results.json`, Run build `47661186095`, Release `47663433318`, SHA `7a19ac6`): đã xác minh nguyên nhân `VCCOST_SMOKE=1` trả `exit=1` trước đó (kỳ đã chốt `chot_ky` trong DB sao chép), chạy mở UI thật (`"VC Cost — Chi phí vận chuyển"`, `licensePromptShown: false`) đạt `ok: true` trên cả `v0.10.0` baseline, `v0.11.1` Setup, mở lại `v0.11.1`, `v0.11.1` Portable và Rollback `v0.10.0`; bảo toàn `licenseShaPreserved: true`, `databaseId: 5ddca9c4-e113-4a66-b805-b4bf21cdd58b`, `schemaVersion: 10`, `integrity: ok`, `2035` chuyến / `38563700 kg` / `5512904418240` (`5.512.904.418,24 đ`) ở chế độ `SINGLE_USER` (`userCount: 0`, `installId: null`); giữ `B01` **`PARTIAL`** do chưa kiểm nâng cấp chế độ nhiều tài khoản.
+   - `B01` cô lập `v0.10.0 → v0.11.1` (`docs/evidence/post-release-0.11.0/b01-0.11.1-isolated-results.json`, Run build `47661186095`, Release `47663433318`, SHA `7a19ac6`): đã xác minh nguyên nhân `VCCOST_SMOKE=1` trả `exit=1` trước đó (kỳ đã chốt `chot_ky` trong DB sao chép), chạy mở UI thật (`"VC Cost — Chi phí vận chuyển"`, `licensePromptShown: false`) đạt `ok: true` trên cả `v0.10.0` baseline, `v0.11.1` Setup, mở lại `v0.11.1`, `v0.11.1` Portable và Rollback `v0.10.0`; bảo toàn `licenseShaPreserved: true`, `databaseId: 5ddca9c4-e113-4a66-b805-b4bf21cdd58b`, `schemaVersion: 10`, `integrity: ok`, `2035` chuyến / `38563700 kg` / `5512904418240` (`5.512.904.418,24 đ`) ở chế độ `SINGLE_USER` (`userCount: 0`, `installId: null`); giữ `B01` **`PARTIAL`**: còn nâng cấp chế độ nhiều tài khoản và đối chiếu `installId` trước/sau; run build/release trên chỉ xác định xuất xứ EXE, không phải run kiểm nhiều tài khoản.
    - `W08` CredUI Windows Desktop (`docs/evidence/post-release-0.11.0/w08-credui-manual-result.json`): đã chạy thực tế bằng tài khoản QA Standard User (`vccqa_own_9545` / `vccqa_std_3206`, không dùng mật khẩu chủ sở hữu) — `W08-CANCEL` (`exit=3`), `W08-WRONG-PASS` (`exit=3`), `W08-VALID-QA-OWNER` (`exit=0`, `sidMatchesOwner=true`), `W08-NON-OWNER-SU` (`exit=0`, `sidMatchesOwner=false`) đều `ok: true`.
 4. **Rà soát PR #58 & Workflow khi merge `main`:**
    - Không sửa mã nguồn sản phẩm (`src/`, `electron/`, `renderer/`, `package.json`).
@@ -32,5 +32,5 @@
 ## 2. Xác nhận của Nhân sự KCS Có Thẩm Quyền (Chờ ký tay — Agent không tự ký thay)
 
 - **Người kiểm định được chỉ định:** `___________________________`
-- **Kết quả kiểm CredUI Desktop (`W08`, `scripts/run-w08-credui-interactive.ps1`):** `[ ] PASS  [ ] FAIL`
+- **Bằng chứng W08:** 4/4 ca trình xác thực desktop QA đạt, xem [JSON](w08-credui-manual-result.json); không thay thế W07 cấp ứng dụng. **Xác nhận của người kiểm:** `[ ] PASS  [ ] FAIL`
 - **Chữ ký / Xác nhận G4:** `___________________________` | **Ngày:** `____/____/2026`
