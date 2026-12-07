@@ -1,0 +1,128 @@
+name: NSIS rerun 0.11.1 (2 ca, harness từ PR #61)
+
+# Chạy lại ĐÚNG 2 ca NSIS trên EXE phát hành v0.11.1 (không build, không chạy lại toàn bộ hậu kiểm).
+# - tag/  : checkout tag 7a19ac63 (chỉ để đối chiếu nguồn phát hành)
+# - pr/   : checkout SHA chính xác của PR #61 (chứa script đã sửa); script gọi bằng đường dẫn tuyệt đối từ đây
+# Mỗi ca chạy trên một runner Windows riêng (thư mục cài + hồ sơ sạch, độc lập).
+on:
+  push:
+    branches: ['claude/zealous-bardeen-opute6']
+    paths: ['.github/workflows/nsis-rerun.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nsis-rerun-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG_SHA: 7a19ac63c612d16fb5ecc58659989cac18d4cc71
+  PR_SHA: 6a123387c67890ef32c401c1ef2e45f87106fff3
+  EXPECT_SETUP: 2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  nsis-wizard:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG_SHA }}', path: tag, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.PR_SHA }}', path: pr, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Chạy ca Wizard
+        id: run
+        shell: pwsh
+        run: |
+          $case = 'wizard'; $script = 'test-nsis-interactive.ps1'; $marker = 'NSIS_INTERACTIVE_GUI_PASS'
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'nsis-out'; New-Item -ItemType Directory -Force $out | Out-Null
+          $log = Join-Path $out "nsis-$case.log"
+          function L($m) { $m | Tee-Object -FilePath $log -Append }
+          $tagHead = (git -C "$env:GITHUB_WORKSPACE\tag" rev-parse HEAD).Trim()
+          $prHead  = (git -C "$env:GITHUB_WORKSPACE\pr" rev-parse HEAD).Trim()
+          L "TAG_SHA(checkout)=$tagHead"; L "PR_SHA(checkout)=$prHead"; L "WORKFLOW_SHA=$env:GITHUB_SHA"
+          if ($tagHead -ne $env:TAG_SHA -or $prHead -ne $env:PR_SHA) { L 'DỪNG: sai SHA checkout'; exit 90 }
+          $sess = (Get-Process -Id $PID).SessionId
+          L "Runner: user=$env:USERNAME session=$sess UserInteractive=$([Environment]::UserInteractive) image=$env:ImageOS/$env:ImageVersion"
+          $dir = Join-Path $env:RUNNER_TEMP 'rel-v0.11.1'; New-Item -ItemType Directory -Force $dir | Out-Null
+          $rel = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v0.11.1" | ConvertFrom-Json
+          $a = $rel.assets | Where-Object name -eq 'VC-Cost-0.11.1-Setup.exe'
+          gh api -H 'Accept: application/octet-stream' "repos/$env:GITHUB_REPOSITORY/releases/assets/$($a.id)" > (Join-Path $dir $a.name)
+          $exe = Join-Path $dir $a.name
+          $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          L "EXE=$exe"; L "EXE_SHA256=$sha"
+          if ($sha -ne $env:EXPECT_SETUP) { L "DỪNG: SHA-256 không khớp (mong đợi $env:EXPECT_SETUP)"; exit 91 }
+          $abs = Join-Path "$env:GITHUB_WORKSPACE\pr\scripts" $script
+          L "SCRIPT_EXEC=$abs"; L "SCRIPT_SHA256=$((Get-FileHash $abs -Algorithm SHA256).Hash.ToLower())"
+          Push-Location "$env:GITHUB_WORKSPACE\pr"
+          npm ci --silent 2>&1 | Out-Null
+          $psArgs = @('-NoProfile','-NonInteractive','-File',$abs,'-SetupExe',$exe,'-ExpectedVersion','0.11.1')
+          & pwsh @psArgs *>&1 | Tee-Object -FilePath $log -Append
+          $code = $LASTEXITCODE
+          Pop-Location
+          L "EXIT_CODE=$code"
+          $hasMarker = [bool](Select-String -Path $log -Pattern $marker -Quiet)
+          $verdict = if ($code -eq 0 -and $hasMarker) { 'PASS' } else { 'FAIL' }
+          L "VERDICT=$verdict marker=$hasMarker"
+          "### Ca $case: $verdict (exit=$code, marker=$hasMarker)`nEXE SHA-256 ``$sha```nPR harness ``$prHead`` / tag ``$tagHead`` / workflow ``$env:GITHUB_SHA``" | Add-Content $env:GITHUB_STEP_SUMMARY
+          if ($verdict -ne 'PASS') { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: nsis-wizard-evidence, path: '${{ runner.temp }}/nsis-out', if-no-files-found: warn, retention-days: 30 }
+
+  nsis-edge:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.TAG_SHA }}', path: tag, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.PR_SHA }}', path: pr, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Chạy ca edge
+        id: run
+        shell: pwsh
+        run: |
+          $case = 'edge'; $script = 'test-nsis-edge-cases.ps1'; $marker = 'NSIS_EDGE_CASES_PASS'
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'nsis-out'; New-Item -ItemType Directory -Force $out | Out-Null
+          $log = Join-Path $out "nsis-$case.log"
+          function L($m) { $m | Tee-Object -FilePath $log -Append }
+          $tagHead = (git -C "$env:GITHUB_WORKSPACE\tag" rev-parse HEAD).Trim()
+          $prHead  = (git -C "$env:GITHUB_WORKSPACE\pr" rev-parse HEAD).Trim()
+          L "TAG_SHA(checkout)=$tagHead"; L "PR_SHA(checkout)=$prHead"; L "WORKFLOW_SHA=$env:GITHUB_SHA"
+          if ($tagHead -ne $env:TAG_SHA -or $prHead -ne $env:PR_SHA) { L 'DỪNG: sai SHA checkout'; exit 90 }
+          $sess = (Get-Process -Id $PID).SessionId
+          L "Runner: user=$env:USERNAME session=$sess UserInteractive=$([Environment]::UserInteractive) image=$env:ImageOS/$env:ImageVersion"
+          $dir = Join-Path $env:RUNNER_TEMP 'rel-v0.11.1'; New-Item -ItemType Directory -Force $dir | Out-Null
+          $rel = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v0.11.1" | ConvertFrom-Json
+          $a = $rel.assets | Where-Object name -eq 'VC-Cost-0.11.1-Setup.exe'
+          gh api -H 'Accept: application/octet-stream' "repos/$env:GITHUB_REPOSITORY/releases/assets/$($a.id)" > (Join-Path $dir $a.name)
+          $exe = Join-Path $dir $a.name
+          $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          L "EXE=$exe"; L "EXE_SHA256=$sha"
+          if ($sha -ne $env:EXPECT_SETUP) { L "DỪNG: SHA-256 không khớp (mong đợi $env:EXPECT_SETUP)"; exit 91 }
+          $abs = Join-Path "$env:GITHUB_WORKSPACE\pr\scripts" $script
+          L "SCRIPT_EXEC=$abs"; L "SCRIPT_SHA256=$((Get-FileHash $abs -Algorithm SHA256).Hash.ToLower())"
+          Push-Location "$env:GITHUB_WORKSPACE\pr"
+          npm ci --silent 2>&1 | Out-Null
+          $psArgs = @('-NoProfile','-NonInteractive','-File',$abs,'-SetupExe',$exe)
+          & pwsh @psArgs *>&1 | Tee-Object -FilePath $log -Append
+          $code = $LASTEXITCODE
+          Pop-Location
+          L "EXIT_CODE=$code"
+          # Dọn tiến trình còn sót (chỉ trong runner tạm này)
+          Get-Process -Name 'VC Cost','VC-Cost-0.11.1-Setup' -ErrorAction SilentlyContinue | ForEach-Object { L "Còn sót: $($_.Name) PID $($_.Id)"; Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+          $hasMarker = [bool](Select-String -Path $log -Pattern $marker -Quiet)
+          $verdict = if ($code -eq 0 -and $hasMarker) { 'PASS' } else { 'FAIL' }
+          L "VERDICT=$verdict marker=$hasMarker"
+          "### Ca $case: $verdict (exit=$code, marker=$hasMarker)`nEXE SHA-256 ``$sha```nPR harness ``$prHead`` / tag ``$tagHead`` / workflow ``$env:GITHUB_SHA``" | Add-Content $env:GITHUB_STEP_SUMMARY
+          if ($verdict -ne 'PASS') { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: nsis-edge-evidence, path: '${{ runner.temp }}/nsis-out', if-no-files-found: warn, retention-days: 30 }
