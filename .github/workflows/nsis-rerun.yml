@@ -68,7 +68,7 @@ jobs:
           $hasMarker = [bool](Select-String -Path $log -Pattern $marker -Quiet)
           $verdict = if ($code -eq 0 -and $hasMarker) { 'PASS' } else { 'FAIL' }
           L "VERDICT=$verdict marker=$hasMarker"
-          "### Ca $case: $verdict (exit=$code, marker=$hasMarker)`nEXE SHA-256 ``$sha```nPR harness ``$prHead`` / tag ``$tagHead`` / workflow ``$env:GITHUB_SHA``" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "### Ca ${case} - $verdict (exit=$code, marker=$hasMarker)`nEXE SHA-256 ``$sha```nPR harness ``$prHead`` / tag ``$tagHead`` / workflow ``$env:GITHUB_SHA``" | Add-Content $env:GITHUB_STEP_SUMMARY
           if ($verdict -ne 'PASS') { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -121,7 +121,7 @@ jobs:
           $hasMarker = [bool](Select-String -Path $log -Pattern $marker -Quiet)
           $verdict = if ($code -eq 0 -and $hasMarker) { 'PASS' } else { 'FAIL' }
           L "VERDICT=$verdict marker=$hasMarker"
-          "### Ca $case: $verdict (exit=$code, marker=$hasMarker)`nEXE SHA-256 ``$sha```nPR harness ``$prHead`` / tag ``$tagHead`` / workflow ``$env:GITHUB_SHA``" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "### Ca ${case} - $verdict (exit=$code, marker=$hasMarker)`nEXE SHA-256 ``$sha```nPR harness ``$prHead`` / tag ``$tagHead`` / workflow ``$env:GITHUB_SHA``" | Add-Content $env:GITHUB_STEP_SUMMARY
           if ($verdict -ne 'PASS') { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
