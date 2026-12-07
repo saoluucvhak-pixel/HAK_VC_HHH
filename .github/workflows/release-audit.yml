@@ -8,7 +8,11 @@ on:
     inputs:
       tag:
         description: 'Tag cần hậu kiểm'
-        default: 'v0.11.0'
+        type: choice
+        default: 'v0.11.1'
+        options:
+          - 'v0.11.1'
+          - 'v0.11.0'
   push:
     branches: ['audit/**']
 
@@ -26,13 +30,43 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag || 'v0.11.0' }}
-      EXPECT_SETUP: f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb
-      EXPECT_PORTABLE: 5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9
+      TAG: ${{ inputs.tag || 'v0.11.1' }}
       EXPECT_OLD_SETUP: 8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11
       EXPECT_OLD_PORTABLE: 06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593
     steps:
+      - name: Ghim SHA nguồn và checksum theo Release được chọn
+        id: target
+        shell: pwsh
+        run: |
+          switch -CaseSensitive ($env:TAG) {
+            'v0.11.1' {
+              $source = '7a19ac63c612d16fb5ecc58659989cac18d4cc71'
+              $setup = '2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9'
+              $portable = '58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48'
+            }
+            'v0.11.0' {
+              $source = 'f885feed5f595ae700930a76fdddb1c687f73602'
+              $setup = 'f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb'
+              $portable = '5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9'
+            }
+            default { throw "Release chưa được ghim: $env:TAG" }
+          }
+          "source=$source" | Add-Content $env:GITHUB_OUTPUT
+          "EXPECT_SETUP=$setup" | Add-Content $env:GITHUB_ENV
+          "EXPECT_PORTABLE=$portable" | Add-Content $env:GITHUB_ENV
+
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.source }}
+          persist-credentials: false
+      - name: Xác minh SHA nguồn của bản dựng đối chiếu
+        shell: pwsh
+        env:
+          AUDIT_SOURCE: ${{ steps.target.outputs.source }}
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:AUDIT_SOURCE) { throw "Sai SHA nguồn đối chiếu: $actual" }
+          Write-Host "Audit $env:TAG source=$actual"
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - name: Cài gói
