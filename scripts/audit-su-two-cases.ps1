@@ -1,13 +1,13 @@
 ﻿param(
   [Parameter(Mandatory = $true)][string]$SetupExe,
-  [string]$OutJson = 'docs/evidence/post-release-0.11.0/su-two-cases-results.json'
+  [string]$ExpectedSha = '2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9',
+  [string]$OutJson = 'docs/evidence/post-release-0.11.0/su-two-cases-0.11.1-results.json'
 )
 
 $ErrorActionPreference = 'Stop'
-$expectedSha = 'f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb'
 $actualSha = (Get-FileHash -LiteralPath $SetupExe -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualSha -ne $expectedSha) {
-  throw "SHA-256 mismatch: got $actualSha, expected $expectedSha"
+if ($actualSha -ne $ExpectedSha) {
+  throw "SHA-256 mismatch: got $actualSha, expected $ExpectedSha"
 }
 
 $user = 'vccsu_' + (Get-Random -Maximum 99999)

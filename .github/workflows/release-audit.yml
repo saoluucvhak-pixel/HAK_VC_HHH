@@ -132,7 +132,7 @@ jobs:
         shell: pwsh
         run: |
           $s = Join-Path $env:REL_NEW "VC-Cost-$($env:TAG.TrimStart('v'))-Setup.exe"
-          ./scripts/test-nsis-interactive.ps1 -SetupExe $s *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-interactive.log"
+          ./scripts/test-nsis-interactive.ps1 -SetupExe $s -ExpectedVersion "$($env:TAG.TrimStart('v'))" *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-interactive.log"
           if (-not (Select-String -Path "$env:RUNNER_TEMP\audit-out\nsis-interactive.log" -Pattern 'NSIS_INTERACTIVE_GUI_PASS' -Quiet)) { throw 'Không đạt NSIS_INTERACTIVE_GUI_PASS' }
 
       - name: NSIS ca biên trên Setup phát hành (app đang chạy / DB WAL đang mở)
