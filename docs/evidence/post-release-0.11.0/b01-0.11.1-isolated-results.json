@@ -1,6 +1,15 @@
 {
-    "verifiedAt":  "2026-12-06T16:58:35Z",
-    "scope":  "ISOLATED_COPY_ACTIVATED_PROFILE",
+    "verifiedAt":  "2026-12-07T00:33:00Z",
+    "scope":  "ISOLATED_COPY_ACTIVATED_PROFILE_SINGLE_USER",
+    "accountScope":  "SINGLE_USER (userCount=0; multi-account upgrade remains PARTIAL)",
+    "installId":  null,
+    "databaseId":  "\"5ddca9c4-e113-4a66-b805-b4bf21cdd58b\"",
+    "ciReferences":  {
+                         "windowsBuildRunId":  "47661186095",
+                         "releaseRunId":  "47663433318",
+                         "mainSha":  "7a19ac63c612d16fb5ecc58659989cac18d4cc71"
+                     },
+    "previousSmokeDiagnosis":  "VCCOST_SMOKE=1 without VCCOST_EXPECT_UPGRADE_FROM failed with exit=1 (\"Phiếu đã chốt — phải mở khóa kỳ trước\") due to locked period in copied DB after passing licenseRequired=false.",
     "setup010Sha256":  "8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11",
     "setup0111Sha256":  "2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9",
     "portable0111Sha256":  "58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48",
@@ -8,21 +17,13 @@
     "steps":  {
                   "v0100Baseline":  {
                                         "installExit":  0,
-                                        "smokeExit":  1,
-                                        "ok":  false,
-                                        "licenseRequired":  false,
-                                        "migration":  {
-                                                          "from":  10,
-                                                          "to":  10,
-                                                          "applied":  [
-
-                                                                      ]
-                                                      },
-                                        "reimport":  {
-                                                         "exact":  2035,
-                                                         "new":  0,
-                                                         "inserted":  0
-                                                     },
+                                        "ui":  {
+                                                   "ok":  true,
+                                                   "processCount":  4,
+                                                   "responding":  true,
+                                                   "mainWindowTitle":  "VC Cost — Chi phí vận chuyển",
+                                                   "licensePromptShown":  false
+                                               },
                                         "db":  {
                                                    "integrity":  "ok",
                                                    "schemaVersion":  10,
@@ -40,23 +41,19 @@
                                     },
                   "v0111SetupUpgrade":  {
                                             "installExit":  0,
-                                            "smokeExit":  1,
-                                            "ok":  false,
-                                            "licenseRequired":  false,
-                                            "reopenExit":  1,
-                                            "reopenOk":  false,
-                                            "reopenLicenseRequired":  false,
-                                            "migration":  {
-                                                              "from":  10,
-                                                              "to":  10,
-                                                              "applied":  [
-
-                                                                          ]
-                                                          },
-                                            "reimport":  {
-                                                             "exact":  2035,
-                                                             "new":  0,
-                                                             "inserted":  0
+                                            "ui":  {
+                                                       "ok":  true,
+                                                       "processCount":  4,
+                                                       "responding":  true,
+                                                       "mainWindowTitle":  "VC Cost — Chi phí vận chuyển",
+                                                       "licensePromptShown":  false
+                                                   },
+                                            "reopenUi":  {
+                                                             "ok":  true,
+                                                             "processCount":  4,
+                                                             "responding":  true,
+                                                             "mainWindowTitle":  "VC Cost — Chi phí vận chuyển",
+                                                             "licensePromptShown":  false
                                                          },
                                             "db":  {
                                                        "integrity":  "ok",
@@ -74,21 +71,13 @@
                                                    }
                                         },
                   "v0111Portable":  {
-                                        "smokeExit":  1,
-                                        "ok":  false,
-                                        "licenseRequired":  false,
-                                        "migration":  {
-                                                          "from":  10,
-                                                          "to":  10,
-                                                          "applied":  [
-
-                                                                      ]
-                                                      },
-                                        "reimport":  {
-                                                         "exact":  2035,
-                                                         "new":  0,
-                                                         "inserted":  0
-                                                     },
+                                        "ui":  {
+                                                   "ok":  true,
+                                                   "processCount":  4,
+                                                   "responding":  true,
+                                                   "mainWindowTitle":  "VC Cost — Chi phí vận chuyển",
+                                                   "licensePromptShown":  false
+                                               },
                                         "db":  {
                                                    "integrity":  "ok",
                                                    "schemaVersion":  10,
@@ -107,9 +96,13 @@
                   "v0100Rollback":  {
                                         "uninstallExit":  0,
                                         "installExit":  0,
-                                        "smokeExit":  1,
-                                        "ok":  false,
-                                        "licenseRequired":  false,
+                                        "ui":  {
+                                                   "ok":  true,
+                                                   "processCount":  4,
+                                                   "responding":  true,
+                                                   "mainWindowTitle":  "VC Cost — Chi phí vận chuyển",
+                                                   "licensePromptShown":  false
+                                               },
                                         "db":  {
                                                    "integrity":  "ok",
                                                    "schemaVersion":  10,

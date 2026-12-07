@@ -1,0 +1,32 @@
+{
+    "verifiedAt":  "2026-12-07T00:30:20Z",
+    "environment":  "WINDOWS_DESKTOP_INTERACTIVE_QA_STANDARD_USER",
+    "setupSha256":  "2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9",
+    "qaOwnerAccount":  "vccqa_own_9545",
+    "qaOtherStandardUser":  "vccqa_std_3206",
+    "ownerSid":  "S-1-5-21-1690802660-607200479-1325346318-1029",
+    "cases":  {
+                  "W08-CANCEL":  {
+                                     "ok":  true,
+                                     "exitCode":  3,
+                                     "expectedExit":  3
+                                 },
+                  "W08-WRONG-PASS":  {
+                                         "ok":  true,
+                                         "exitCode":  3,
+                                         "expectedExit":  3
+                                     },
+                  "W08-VALID-QA-OWNER":  {
+                                             "ok":  true,
+                                             "exitCode":  0,
+                                             "sid":  "S-1-5-21-1690802660-607200479-1325346318-1029",
+                                             "sidMatchesOwner":  true
+                                         },
+                  "W08-NON-OWNER-SU":  {
+                                           "ok":  true,
+                                           "exitCode":  0,
+                                           "sid":  "S-1-5-21-1690802660-607200479-1325346318-1030",
+                                           "sidMatchesOwner":  false
+                                       }
+              }
+}
