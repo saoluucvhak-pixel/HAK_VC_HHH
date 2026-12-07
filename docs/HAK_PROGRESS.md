@@ -22,11 +22,11 @@
 | Gate | Phạm vi | Trạng thái | Bằng chứng |
 |---|---|---|---|
 | G0 | Nguồn chuẩn, baseline, kiểm kê, quyền và ma trận 215 ID | **PASS** | Đã tách đủ 215 ID riêng biệt (`72 TC + 48 LC + 35 VCHHH + 60 RC`), kiểm toán cơ học `scripts/audit-matrix.js` (`0` flagged, `0` missing ref). |
-| G1 | Kiểm thử bảo mật, fault injection, đa tiến trình, clock, Standard User | **PARTIAL** | `SOURCE` toàn bộ test hành vi (`tests/v33-*.test.js`, `windows.yml` DPAPI) & `W08` ACL/LogonUser đạt; còn CredUI desktop tương tác (`W08`) bàn giao KCS desktop. |
-| G2 | Ứng dụng, RC1 tương thích và nghiệp vụ V.47 | **PASS** | V.47 khớp 100% (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), 4 bảng kê, 4 vai trò, `test:ui` 6/6, `test:rc1`, `test:capphep`, `scripts/audit-rc1-pinned.mjs` (`RC1 6d93ce29`). |
-| G3 | Setup/Portable phát hành, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PARTIAL** | `PRODUCTION` EXE `f59fdae0…`/`5a0fa147…`: `P1/P2/P3`, `ASAR_QA_COUNT=0`, 5 cờ `--qa-*` exit 2, `NSIS_INTERACTIVE_GUI_PASS`, `NSIS_EDGE_CASES_PASS` đạt (`47633943518`/`146033662071`); 2 ca `P4.SU.QA_CHECK`/`P4.SU.GATE` `BLOCKED_ENV` trên runner headless, đã đạt trên Windows cô lập (`su-two-cases-results.json`). `B01` còn `PARTIAL` do thiếu `run/job`, `installId` và `licenseRequired: false` sau mở lại trên hồ sơ đã kích hoạt. |
-| G4 | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | Hậu kiểm `151 PASS, 52 PARTIAL, 0 NOT_RUN, 6 BLOCKED, 6 N/A` (`0 flagged`); chờ KCS nhân sự độc lập ký, kiểm CredUI desktop `W08` và đối chiếu `B01` trên hồ sơ đã kích hoạt qua kênh QA riêng. |
-| G5 | Gộp `main`, tag `v0.11.0`, ký và phát hành | **PASS** | Đã merge PR #57 vào `main` (`f885feed5f595ae700930a76fdddb1c687f73602`), tag `v0.11.0` và phát hành Release (`2026-12-06T05:38:12Z`, run `47614007451`). Đang hậu kiểm trên `audit/vchhh-0.11.0`. |
+| G1 | Kiểm thử bảo mật, fault injection, đa tiến trình, clock, Standard User | **PARTIAL** | `SOURCE` các test hành vi và DPAPI; [W08 CredUI desktop](evidence/post-release-0.11.0/w08-credui-manual-result.json) đạt 4/4 ở trình xác thực Windows QA; không thay thế kiểm `W07` ở cấp ứng dụng. |
+| G2 | Ứng dụng, RC1 tương thích và nghiệp vụ V.47 | **PASS** | V.47 khớp 100% (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`), 4 bảng kê, 4 vai trò; `test:ui` 6/6, `test:rc1`, `test:capphep`. B01 theo dõi riêng ở G3. |
+| G3 | Setup/Portable phát hành, QA/Production separation, nâng cấp & rollback `v0.10.0` | **PARTIAL** | `B01` 0.10.0 → 0.11.1: [hồ sơ cô lập đã kích hoạt, một người dùng](evidence/post-release-0.11.0/b01-0.11.1-isolated-results.json) qua Setup, mở lại, Portable và rollback; dữ liệu và giấy phép được giữ. Chưa xác minh nhiều tài khoản và `installId` (`null` trong hồ sơ thử). [Audit #13](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47723166227) kiểm EXE 0.11.0; không dùng kết quả đó để đánh giá EXE 0.11.1. |
+| G4 | Full CI đúng SHA, ma trận 215 ID và KCS độc lập | **PARTIAL** | 151 PASS, 52 PARTIAL, 6 BLOCKED, 6 N/A trên 215 tiêu chí. Chờ B01 nhiều tài khoản/`installId` và chữ ký KCS có thẩm quyền; không dùng kết quả một người dùng để nâng PASS. |
+| G5 | Trạng thái phát hành | **PASS** | Release [0.11.1](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.1) đã phát hành từ `7a19ac6` qua run `47663433318`. Trạng thái phát hành không thay cho G3/G4 hậu kiểm; không tag, ký hoặc phát hành lại. |
 
 ## Phụ thuộc còn mở
 
@@ -34,10 +34,10 @@
 |---|---|---|
 | HAKR1, LC-18..24, LC-43..45 | Issuer/verifier QA dùng chữ ký Ed25519 riêng, kiểm hai scope và commit/consume thực tế. Fixture vector công khai có trong repo. | Liên thông với License Center chính thức, wire/trust policy và cutover O04. |
 | Install Admin, LC-19/44 | SID riêng, đăng ký chủ sở hữu, CredUI, cấp quyền giới hạn cho mỗi thao tác, nhật ký và phục hồi bằng tệp riêng. | Nghiệm thu tương tác với tài khoản Windows thật trên máy được phép và phương thức đăng nhập thực dùng, đặc biệt môi trường chỉ dùng Hello hoặc smart card. |
-| TC-08/30/66, LC-16, VCHHH-35, RC-59 | `P2.LIFECYCLE` (`47633943518`/`146033662071`) giữ SHA-256 DB/license/DPAPI/`installId` & giải mã DPAPI; V.47 (`2.035` phiếu, `38.563.700 kg`, `5.512.904.418,24 đ`, 4 vai trò) đạt tại `CI` (`47636060904`); `b01-release-exe-results.json` ghi nhận MST `0401447476` nhưng chưa gắn `run/job`, `installId` và kiểm chứng `licenseRequired: false` sau mở lại. | **PARTIAL**: Cần đối chiếu nâng cấp `v0.10.0 → v0.11.0` trên hồ sơ đã kích hoạt qua kênh QA riêng (kèm `run/job`, `installId`, `licenseRequired: false` sau mở lại). |
+| TC-08/30/66, LC-16, VCHHH-35, RC-59 | `B01` 0.10.0 → 0.11.1: [hồ sơ cô lập đã kích hoạt, một người dùng](evidence/post-release-0.11.0/b01-0.11.1-isolated-results.json) qua Setup, mở lại, Portable và rollback; dữ liệu và giấy phép được giữ. Chưa xác minh nhiều tài khoản và `installId` (`null` trong hồ sơ thử). | **PARTIAL**: Kiểm hồ sơ nhiều tài khoản đã kích hoạt bằng đúng EXE 0.11.1, xác nhận tài khoản/quyền, dữ liệu, giấy phép và `installId` trước/sau; ghi run/job hoặc hồ sơ kiểm độc lập. |
 | Backup/restore (LC-P11) | Đã tích hợp Manifest V2, SHA-256, kiểm Product/MST/ID, staging/journal và kiểm gián đoạn giữa tiến trình thật. | Nghiệm thu trên hệ thống tệp/máy đích và các tình huống lỗi ổ đĩa. |
 | LC-P05 | Đồng hồ giả lập kiểm đủ mốc 30/15/7/3/1 theo ngày Việt Nam, theo MST đầy đủ, không lặp trong ngày và dừng khi hết hạn. | Kiểm tay banner khi app chạy qua thời điểm hết hạn. |
-| G4/G5 | Phiên bản mục tiêu `0.11.0` đã được duyệt (`VCHHH-D01`). CI `47595343692` & Windows Build `47595343721` (SHA `e97e61a`) đạt. Đã chạy KCS subagent độc lập (`SELF_REVIEW` phần người kiểm). | KCS nhân sự chỉ định đối chiếu cuối và chủ sở hữu phê duyệt quyền merge, ký, tag, phát hành và quyết định O04. |
+| G4/G5 | Release v0.11.1 đã phát hành; PR #61 chỉ cập nhật hậu kiểm. | KCS có thẩm quyền đối chiếu, ký xác nhận; không yêu cầu phát hành lại. |
 
 ## UX-01 và AUTO-ENV
 
