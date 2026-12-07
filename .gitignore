@@ -5,3 +5,4 @@ dist/
 docs/screenshots/
 src/licensing/policy.qa.json
 __pycache__/
+.b01-v0100-*/

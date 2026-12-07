@@ -30,6 +30,7 @@ jobs:
       BUILD_INSTALLERS: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'codex/release-')) || (github.event_name == 'workflow_dispatch' && inputs.installers) }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # B01: test dùng mã nguồn tag v0.10.0
 
       - uses: actions/setup-node@v4
         with:

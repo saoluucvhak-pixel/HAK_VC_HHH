@@ -1,0 +1,53 @@
+{
+  "scope": "QA_INTEGRATION_REAL_0.10.0_SOURCE",
+  "production": false,
+  "oldVersion": "0.10.0",
+  "steps": {
+    "before": {
+      "users": [
+        {
+          "ten_dang_nhap": "admin",
+          "vai_tro": "ADMIN",
+          "trang_thai": "ACTIVE"
+        },
+        {
+          "ten_dang_nhap": "nhap1",
+          "vai_tro": "NHAP",
+          "trang_thai": "ACTIVE"
+        },
+        {
+          "ten_dang_nhap": "duyet1",
+          "vai_tro": "DUYET",
+          "trang_thai": "ACTIVE"
+        },
+        {
+          "ten_dang_nhap": "xem1",
+          "vai_tro": "XEM",
+          "trang_thai": "ACTIVE"
+        }
+      ],
+      "nPhieu": 25,
+      "sumKg": 425325,
+      "phieuSha": "ffa4fac646a20e4a058097e3ac42025b24b10f2f78572bc9c65b10d40982ab1c",
+      "schema": 10,
+      "integrity": "ok",
+      "installId": "KHÔNG_CÓ_Ở_0.10.0"
+    },
+    "afterUpgrade": {
+      "loginAll4": true,
+      "rolesUnchanged": true,
+      "permissionsUnchanged": true,
+      "phieuSha": "ffa4fac646a20e4a058097e3ac42025b24b10f2f78572bc9c65b10d40982ab1c",
+      "nPhieu": 25,
+      "duplicateKeys": 0,
+      "integrity": "ok",
+      "installIdCreatedByUpgrade": false
+    },
+    "rollback": {
+      "loginAll4": true,
+      "usersEqualBefore": true,
+      "phieuShaEqualBefore": true,
+      "integrity": "ok"
+    }
+  }
+}

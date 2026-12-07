@@ -1,0 +1,22 @@
+name: B01 multi-account QA (v0.10.0 -> v0.11.1 -> rollback)
+on:
+  push:
+    branches: ['claude/zealous-bardeen-opute6']
+    paths: ['tests/b01-upgrade-multi-account.test.js', '.github/workflows/b01-qa.yml']
+permissions: { contents: read }
+jobs:
+  b01:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node --no-warnings --test tests/b01-upgrade-multi-account.test.js
+        env: { B01_EVIDENCE_OUT: '${{ runner.temp }}/b01-multi-account-qa.json' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'b01-qa-${{ matrix.os }}', path: '${{ runner.temp }}/b01-multi-account-qa.json', if-no-files-found: warn }
