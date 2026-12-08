@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag cần hậu kiểm'
-        default: 'v0.11.0'
+        description: 'Tag cần hậu kiểm (để trống để chọn Stable mới nhất)'
+        type: string
+        required: false
   push:
     branches: ['audit/**']
 
@@ -26,9 +27,7 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag || 'v0.11.0' }}
-      EXPECT_SETUP: f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb
-      EXPECT_PORTABLE: 5a0fa147b06dd1a497ba4f21370dbef716878655682679af66e76d54e4562aa9
+      REQUESTED_TAG: ${{ inputs.tag }}
       EXPECT_OLD_SETUP: 8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11
       EXPECT_OLD_PORTABLE: 06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593
     steps:
@@ -38,23 +37,42 @@ jobs:
       - name: Cài gói
         run: npm ci
 
-      - name: Tải EXE từ Release (REST) và kiểm SHA-256 độc lập
+      - name: Tải Release và đối chiếu checksum từ chứng từ phát hành
         shell: pwsh
         run: |
           $repo = $env:GITHUB_REPOSITORY
-          foreach ($t in @($env:TAG, 'v0.10.0')) {
-            $dir = Join-Path $env:RUNNER_TEMP ("rel-" + $t); New-Item -ItemType Directory -Force -Path $dir | Out-Null
-            $rel = gh api "repos/$repo/releases/tags/$t" | ConvertFrom-Json
-            foreach ($a in $rel.assets) { gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$($a.id)" > (Join-Path $dir $a.name) }
-            Get-ChildItem $dir | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          $tag = $env:REQUESTED_TAG
+          if (-not $tag) { $tag = gh api "repos/$repo/releases/latest" --jq .tag_name }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Tag phát hành không hợp lệ.' }
+          $v = $tag.Substring(1)
+          $new = Join-Path $env:RUNNER_TEMP ("rel-" + $tag)
+          $old = Join-Path $env:RUNNER_TEMP 'baseline-v0.10.0'
+          gh release download $tag -R $repo -D $new -p "*.exe" -p "SHA256SUMS.txt" -p "BUILD_INFO.json"
+          if ($LASTEXITCODE -ne 0) { throw "Không tải được Release $tag" }
+          gh release download v0.10.0 -R $repo -D $old -p "*.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Không tải được bản gốc v0.10.0' }
+          $build = Get-Content (Join-Path $new 'BUILD_INFO.json') -Raw | ConvertFrom-Json
+          if ($build.sourceSha -notmatch '^[a-fA-F0-9]{40}$' -or $build.versions.app -ne $v) { throw 'BUILD_INFO không hợp lệ.' }
+          $sums = Get-Content (Join-Path $new 'SHA256SUMS.txt')
+          foreach ($kind in @('Setup', 'Portable')) {
+            $file = "VC-Cost-$v-$kind.exe"
+            $pattern = '^([a-fA-F0-9]{64})  ' + [regex]::Escape($file) + '$'
+            $entry = @($sums | Select-String -Pattern $pattern)
+            if ($entry.Count -ne 1) { throw "Checksum không duy nhất cho $file." }
+            $expected = $entry[0].Matches[0].Groups[1].Value.ToLowerInvariant()
+            $actual = (Get-FileHash (Join-Path $new $file) -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actual -ne $expected -or $build.checksums -cnotcontains "$actual  $file") { throw "Sai SHA-256: $file" }
+            "EXPECT_$($kind.ToUpperInvariant())=$expected" | Add-Content $env:GITHUB_ENV
           }
-          $new = Join-Path $env:RUNNER_TEMP ("rel-" + $env:TAG); $old = Join-Path $env:RUNNER_TEMP 'rel-v0.10.0'
-          $v = $env:TAG.TrimStart('v')
-          $h = @{
-            "$new\VC-Cost-$v-Setup.exe" = $env:EXPECT_SETUP; "$new\VC-Cost-$v-Portable.exe" = $env:EXPECT_PORTABLE
-            "$old\VC-Cost-0.10.0-Setup.exe" = $env:EXPECT_OLD_SETUP; "$old\VC-Cost-0.10.0-Portable.exe" = $env:EXPECT_OLD_PORTABLE }
-          foreach ($k in $h.Keys) { if ((Get-FileHash $k -Algorithm SHA256).Hash.ToLower() -ne $h[$k]) { throw "Sai SHA-256: $k" } }
-          "REL_NEW=$new" | Add-Content $env:GITHUB_ENV; "REL_OLD=$old" | Add-Content $env:GITHUB_ENV
+          if ((Get-FileHash (Join-Path $old 'VC-Cost-0.10.0-Setup.exe')).Hash.ToLowerInvariant() -ne $env:EXPECT_OLD_SETUP -or
+              (Get-FileHash (Join-Path $old 'VC-Cost-0.10.0-Portable.exe')).Hash.ToLowerInvariant() -ne $env:EXPECT_OLD_PORTABLE) {
+            throw 'Sai SHA-256 của bản gốc.'
+          }
+          "TAG=$tag" | Add-Content $env:GITHUB_ENV
+          "VERSION=$v" | Add-Content $env:GITHUB_ENV
+          "AUDIT_SOURCE=$($build.sourceSha)" | Add-Content $env:GITHUB_ENV
+          "REL_NEW=$new" | Add-Content $env:GITHUB_ENV
+          "REL_OLD=$old" | Add-Content $env:GITHUB_ENV
 
       - name: Đối chiếu xuất xứ (BUILD_INFO, SHA256SUMS, tag, source SHA, run, artifact)
         run: node scripts/audit-release-provenance.js "${{ env.TAG }}" "${{ env.REL_NEW }}" --expect-setup=${{ env.EXPECT_SETUP }} --expect-portable=${{ env.EXPECT_PORTABLE }} --out="${{ runner.temp }}/provenance-windows.json"
@@ -71,12 +89,24 @@ jobs:
         shell: pwsh
         run: ./scripts/test-credui-acl.ps1 *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\credui-acl.log"
 
-      - name: Dựng bản KIỂM THỬ cùng mã nguồn (khóa thử, không phát hành) để chứng minh payload tương đương
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.AUDIT_SOURCE }}
+          path: audit-source
+          persist-credentials: false
+
+      - name: Dựng bản kiểm thử từ đúng commit nguồn phát hành
         shell: pwsh
+        working-directory: audit-source
         run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:AUDIT_SOURCE) { throw 'Sai commit dựng đối chiếu' }
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'Không cài được dependency của nguồn đối chiếu' }
           node tools/qa-license.js init "$env:RUNNER_TEMP\qa-issuer.pem"
+          if ($LASTEXITCODE -ne 0) { throw 'Không tạo được giấy phép thử' }
           npx electron-builder --win dir --x64
-          node scripts/audit-asar-manifest.js dist/win-unpacked/resources/app.asar "$env:RUNNER_TEMP\audit-out\asar-manifest-qa-build.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Không dựng được bản đối chiếu' }
+          node ../scripts/audit-asar-manifest.js dist/win-unpacked/resources/app.asar "$env:RUNNER_TEMP\audit-out\asar-manifest-qa-build.json"
 
       - name: So payload app.asar phát hành với bản dựng cùng mã nguồn (chỉ được khác policy.qa.json)
         shell: pwsh
@@ -98,7 +128,7 @@ jobs:
         shell: pwsh
         run: |
           $s = Join-Path $env:REL_NEW "VC-Cost-$($env:TAG.TrimStart('v'))-Setup.exe"
-          ./scripts/test-nsis-interactive.ps1 -SetupExe $s *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-interactive.log"
+          ./scripts/test-nsis-interactive.ps1 -SetupExe $s -ExpectedVersion $env:VERSION *>&1 | Tee-Object "$env:RUNNER_TEMP\audit-out\nsis-interactive.log"
           if (-not (Select-String -Path "$env:RUNNER_TEMP\audit-out\nsis-interactive.log" -Pattern 'NSIS_INTERACTIVE_GUI_PASS' -Quiet)) { throw 'Không đạt NSIS_INTERACTIVE_GUI_PASS' }
 
       - name: NSIS ca biên trên Setup phát hành (app đang chạy / DB WAL đang mở)

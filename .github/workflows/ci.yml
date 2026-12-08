@@ -13,12 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       # --ignore-scripts: không tải binary Electron / build better-sqlite3 (test chạy bằng node:sqlite)
       - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: node tests/test-comprehensive.js
+      - run: npm run validate -- tests/fixtures/sample-v47.xlsx "$RUNNER_TEMP/v47-check"
+      - run: node scripts/audit-matrix.js
       - run: npm test
       # cùng bộ test nhưng bằng driver của bản đóng gói (better-sqlite3, N-API prebuilt) để hai driver không lệch nhau
       - run: npm test

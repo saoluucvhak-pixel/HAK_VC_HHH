@@ -203,9 +203,19 @@ const App = (() => {
     if (!result) return;
     const frame = h('iframe', { class: 'print-preview-frame', title: 'Bản in A4',
       sandbox: 'allow-modals allow-same-origin', srcdoc: result.html });
+    let frameReady = false;
+    frame.addEventListener('load', () => { frameReady = true; });
     modal({ title: 'Xem trước bản in', wide: true, body: frame, actions: [
       { label: 'Đóng', primary: false },
-      { label: 'In / Lưu PDF từ trình duyệt', primary: false, keepOpen: true, onClick: () => frame.contentWindow.print() },
+      { label: window.vcApi?.isElectron ? 'In trực tiếp' : 'In / Lưu PDF từ trình duyệt', primary: false, keepOpen: true, onClick: () => {
+        const view = frame.contentWindow;
+        if (!frameReady || !view || typeof view.print !== 'function') {
+          toast('Bản in chưa sẵn sàng. Vui lòng thử lại.', true);
+          return;
+        }
+        view.focus();
+        view.print();
+      } },
       { label: 'Xuất PDF', primary: false, keepOpen: true, onClick: () => exportXlsx(`export.${kind}Pdf`, params) },
       { label: 'Xuất Excel', keepOpen: true, onClick: () => exportXlsx(`export.${kind}`, params) },
     ] });
@@ -525,8 +535,9 @@ const App = (() => {
     };
   }
   let navSeq = 0;
+  let currentParams = {};
   async function go(id, params = {}) {
-    current = id; renderNav();
+    current = id; currentParams = params; renderNav();
     const seq = ++navSeq;                     // mỗi lần chuyển màn là một "phiên": phản hồi về chậm của màn cũ không được ghi đè màn mới
     const [v, p] = resolve(id);
     const view = clear(document.getElementById('view'));
@@ -542,7 +553,7 @@ const App = (() => {
     document.getElementById('main').scrollTop = 0;
     refreshInfo();
   }
-  const reload = () => go(current);
+  const reload = ({ preserveParams = false } = {}) => go(current, preserveParams ? currentParams : {});
   const pageHead = (title, subtitle, ...actions) => h('div', { class: 'row', style: { marginBottom: '12px' } }, h('div', { class: 'grow' }, h('h1', {}, title), subtitle ? h('p', { class: 'sub', style: { margin: 0 } }, subtitle) : null), ...actions);
 
   async function start() {

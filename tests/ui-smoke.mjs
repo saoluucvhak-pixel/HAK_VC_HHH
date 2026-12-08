@@ -114,6 +114,13 @@ await ticketEditor.getByLabel('Ghi chú', { exact: true }).fill('Ghi chú smoke 
 await ticketEditor.getByRole('button', { name: 'Lưu thay đổi' }).click();
 await page.getByText('Cần ghi lý do sửa phiếu', { exact: true }).waitFor();
 await ticketEditor.getByLabel('Lý do sửa (bắt buộc)', { exact: true }).fill('Kiểm tra giao diện sửa phiếu');
+const weightInput = ticketEditor.getByLabel('Cân lần 1 (kg)', { exact: true });
+const weightBefore = await weightInput.inputValue();
+await weightInput.fill('không phải số');
+await ticketEditor.getByRole('button', { name: 'Lưu thay đổi' }).click();
+await page.getByText('Cân lần 1 (kg): nhập số hợp lệ.', { exact: true }).waitFor();
+await weightInput.fill(weightBefore);
+await ticketEditor.getByLabel('Tài xế', { exact: true }).fill('Nguyễn Tài Xế');
 await ticketEditor.getByRole('button', { name: 'Lưu thay đổi' }).click();
 await ticketEditor.waitFor({ state: 'hidden', timeout: 5000 }).catch(async (err) => {
   const toasts = await page.locator('#toasts').innerText();
@@ -121,6 +128,18 @@ await ticketEditor.waitFor({ state: 'hidden', timeout: 5000 }).catch(async (err)
   throw new Error(`Lưu phiếu cân: ${toasts}; ô không hợp lệ: ${JSON.stringify(invalid)}`, { cause: err });
 });
 await page.getByText('Đã lưu phiếu cân', { exact: true }).waitFor();
+await page.keyboard.press('Control+k');
+await page.getByPlaceholder(/Tìm phiếu cân, biển số xe/).fill('1688');
+await page.locator('.quick-results').getByText('#1688', { exact: true }).first().click();
+await page.locator('.modal').getByText('Nguyễn Tài Xế', { exact: true }).waitFor();
+await page.locator('.modal').getByRole('button', { name: 'Đóng', exact: true }).click();
+
+await nav('rp:carrier');
+await page.getByRole('button', { name: 'Xem trước bản in', exact: true }).click();
+const reportPreview = page.locator('.modal iframe.print-preview-frame');
+await reportPreview.contentFrame().locator('body').getByText(/TỔNG HỢP|THEO ĐƠN VỊ/i).first().waitFor();
+if (!/@page.*A4/s.test(await reportPreview.getAttribute('srcdoc'))) errors.push('Bản in báo cáo thiếu CSS khổ A4');
+await page.locator('.modal').getByRole('button', { name: 'Đóng', exact: true }).click();
 await nav('dashboard');
 await page.getByRole('button', { name: /Kiểm soát rủi ro/ }).click();
 const riskRow = page.locator('.modal tbody tr').first();

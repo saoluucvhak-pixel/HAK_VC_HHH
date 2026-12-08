@@ -57,10 +57,8 @@ check('CI.RUN', run.name === 'Windows build' && run.event === 'workflow_dispatch
 
 const arts = ghJson(`repos/${REPO}/actions/runs/${bi.workflowRun}/artifacts`).artifacts.filter((a) => a.name === 'vc-cost-installers' && !a.expired);
 if (arts.length === 1) {
-  const zip = path.join(dir, '_artifact.zip');
-  fs.writeFileSync(zip, execFileSync('gh', ['api', '-H', 'Accept: application/vnd.github+json', `repos/${REPO}/actions/artifacts/${arts[0].id}/zip`], { maxBuffer: 1 << 30 }));
-  const ext = path.join(dir, '_artifact'); fs.rmSync(ext, { recursive: true, force: true }); fs.mkdirSync(ext);
-  execFileSync(process.platform === 'win32' ? 'tar' : 'unzip', process.platform === 'win32' ? ['-xf', zip, '-C', ext] : ['-q', zip, '-d', ext]);
+  const ext = fs.mkdtempSync(path.join(dir, '_artifact-'));
+  execFileSync('gh', ['run', 'download', String(bi.workflowRun), '-R', REPO, '-n', 'vc-cost-installers', '-D', ext]);
   const same = [setupName, portableName].every((n) => fs.existsSync(path.join(ext, n)) && sha256(path.join(ext, n)) === sha256(path.join(dir, n)));
   check('ARTIFACT.BYTES==RELEASE', same, `artifact ${arts[0].id} (run ${bi.workflowRun}) byte-identical với asset Release`);
 } else check('ARTIFACT.BYTES==RELEASE', false, `artifact vc-cost-installers không còn (${arts.length}) — không đối chiếu được byte`);
@@ -72,7 +70,7 @@ for (const r of rr) {
   const logUrl = jobs[0]?.id; if (!logUrl) continue;
   try { const log = gh(`repos/${REPO}/actions/jobs/${logUrl}/logs`); logsReadable = true; if (log.includes(`${bi.workflowRun}`) && log.includes(bi.sourceSha)) { usedRunId = r.id; break; } } catch { /* log hết hạn */ }
 }
-check('RELEASE.WORKFLOW.USED_RUN', !!usedRunId || !logsReadable, usedRunId ? `Release run ${usedRunId} dùng run_id ${bi.workflowRun}` : logsReadable ? 'KHÔNG Release run nào dùng run_id này' : 'SKIPPED: token không đọc được log (đã kiểm trên Linux: Release run 47614007451)');
+check('RELEASE.WORKFLOW.USED_RUN', !!usedRunId, usedRunId ? `Release run ${usedRunId} dùng run_id ${bi.workflowRun}` : logsReadable ? 'KHÔNG Release run nào dùng run_id này' : 'Không đọc được log phát hành để đối chiếu run_id');
 
 const out = { tag, repo: REPO, sourceSha: bi.sourceSha, workflowRun: bi.workflowRun, setupSha, portableSha, ok: checks.every((c) => c.ok), checks };
 if (opt.out) fs.writeFileSync(opt.out, JSON.stringify(out, null, 2));

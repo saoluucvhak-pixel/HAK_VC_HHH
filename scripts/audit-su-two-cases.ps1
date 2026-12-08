@@ -1,10 +1,21 @@
 ﻿param(
   [Parameter(Mandatory = $true)][string]$SetupExe,
-  [string]$OutJson = 'docs/evidence/post-release-0.11.0/su-two-cases-results.json'
+  [string]$OutJson = 'su-two-cases-results.json',
+  [string]$ExpectedSha = ''
 )
 
 $ErrorActionPreference = 'Stop'
-$expectedSha = 'f59fdae09a0c7a9c299e2c9b1186736133f2d8878df06b4e2568a8779bad52eb'
+$SetupExe = (Resolve-Path -LiteralPath $SetupExe).Path
+$setupName = Split-Path -Leaf $SetupExe
+if (-not $ExpectedSha) {
+  $sums = Join-Path (Split-Path -Parent $SetupExe) 'SHA256SUMS.txt'
+  $pattern = '^([a-fA-F0-9]{64})\s+\*?' + [regex]::Escape($setupName) + '$'
+  if (Test-Path -LiteralPath $sums) {
+    $hits = @(Select-String -LiteralPath $sums -Pattern $pattern)
+    if ($hits.Count -eq 1) { $ExpectedSha = $hits[0].Matches[0].Groups[1].Value }
+  }
+}
+if ($ExpectedSha -notmatch '^[a-fA-F0-9]{64}$') { throw 'Cần -ExpectedSha hoặc SHA-256 của Setup trong SHA256SUMS.txt.' }
 $actualSha = (Get-FileHash -LiteralPath $SetupExe -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actualSha -ne $expectedSha) {
   throw "SHA-256 mismatch: got $actualSha, expected $expectedSha"
@@ -18,7 +29,7 @@ New-LocalUser -Name $user -Password (ConvertTo-SecureString $pw -AsPlainText -Fo
 
 try {
   icacls $share /grant "${user}:(OI)(CI)F" | Out-Null
-  $setupCopy = Join-Path $share 'VC-Cost-0.11.0-Setup.exe'
+  $setupCopy = Join-Path $share $setupName
   Copy-Item -LiteralPath $SetupExe -Destination $setupCopy
   icacls $setupCopy /grant "${user}:RX" | Out-Null
 

@@ -64,6 +64,7 @@ function createHandlers(app, env = {}) {
     return writeExport(buf, name);
   };
   const printDocs = new Map([
+    ['report', { document: ({ kind, filter }) => documents.reportDoc(app, kind, filter || {}), render: templates.reportHtml }],
     ['statement', { document: ({ filter, reconBatchId }) => documents.statementDoc(app, filter || {}, { reconBatchId }), render: templates.statementHtml }],
     ['priceSheet', { document: (params) => forms.priceDoc(app, params), render: formHtml.priceHtml }],
     ['tauSummary', { document: ({ filter }) => forms.tauSummaryDoc(app, filter || {}), render: formHtml.tauSummaryHtml }],
@@ -77,7 +78,7 @@ function createHandlers(app, env = {}) {
   };
   const printPdf = (kind, params) => {
     const { html, file } = printable(kind, params);
-    return writePdf(html, `${file}_${stamp()}.pdf`);
+    return writePdf(html, `${file}_${stamp()}.pdf`, kind === 'report' ? { landscape: true } : {});
   };
   const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
@@ -357,7 +358,7 @@ function createHandlers(app, env = {}) {
     'print.preview': ({ kind, params }) => ({ html: printable(kind, params).html }),
     'export.paymentPack': async ({ filter, reconBatchId }) => { const d = documents.statementDoc(app, filter || {}, { reconBatchId }); return writeExport(await exporters.paymentPackWorkbook(d), `HoSoQuyetToan_${d.st.don_vi.ma}_${stamp()}.xlsx`); },
     'export.report': async ({ kind, filter }) => { const d = documents.reportDoc(app, kind, filter || {}); return writeExport(await exporters.reportWorkbook(d), `${d.file}_${stamp()}.xlsx`); },
-    'export.reportPdf': async ({ kind, filter }) => { const d = documents.reportDoc(app, kind, filter || {}); return writePdf(templates.reportHtml(d), `${d.file}_${stamp()}.pdf`, { landscape: true }); },
+    'export.reportPdf': (params) => printPdf('report', params),
     'export.timeline': async ({ bien_so, tu_ngay, den_ngay }) => writeExport(await exporters.timelineWorkbook(bien_so, app.reports.timeline(bien_so, { tu_ngay, den_ngay }), { tu_ngay, den_ngay }), `ChiTietXe_${bien_so}_${stamp()}.xlsx`),
 
     'export.priceSheet': async (o) => {

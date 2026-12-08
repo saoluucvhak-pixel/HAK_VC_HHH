@@ -4,6 +4,7 @@
  * định dạng ngày/tiền/kg/tấn, dòng tổng (SUBTOTAL), số phiếu & biển số kiểu TEXT, font Arial.
  */
 const ExcelJS = require('exceljs');
+const { fmtVN } = require('../utils/numfmt');
 
 const FONT = { name: 'Times New Roman', size: 11 };
 const FMT = { money: '#,##0;[Red]-#,##0;-', money2: '#,##0.00;[Red]-#,##0.00;-', kg: '#,##0', tan: '#,##0.000', date: 'dd/mm/yyyy hh:mm', day: 'dd/mm/yyyy', int: '#,##0', pct: '0.##' };
@@ -94,10 +95,10 @@ async function ticketsWorkbook(data, filter, { labels = null, nhapBoQua = 0 } = 
       { header: 'Ngày giờ cân 1', key: 'ngay_gio_can_1', fmt: 'date', width: 17 },
       { header: 'Ngày giờ cân 2', key: 'ngay_gio_can_2', fmt: 'date', width: 17 },
       { header: 'Biển số', key: 'bien_so', text: true, width: 12 },
-      { header: 'Đơn vị VC', key: 'don_vi', width: 10 },
+      { header: 'Đơn vị VC', key: 'don_vi', text: true, width: 10 },
       { header: 'Nơi xuất', value: (r) => r.noi_xuat || r.noi_xuat_goc, text: true, width: 14 },
-      { header: 'Nơi đến', key: 'noi_den', width: 14 },
-      { header: 'Tuyến', key: 'tuyen', width: 12 },
+      { header: 'Nơi đến', key: 'noi_den', text: true, width: 14 },
+      { header: 'Tuyến', key: 'tuyen', text: true, width: 12 },
       { header: 'Cân lần 1', key: 'can_lan_1', fmt: 'kg' },
       { header: 'Cân lần 2', key: 'can_lan_2', fmt: 'kg' },
       { header: 'KL hàng (KG)', key: 'kl_hang_kg', fmt: 'kg', sum: true },
@@ -129,7 +130,7 @@ async function timelineWorkbook(bienSo, rows, f) {
       { header: 'Giờ cân 2', key: 'ngay_gio_can_2', fmt: 'date', width: 17 },
       { header: 'Số phiếu', key: 'so_phieu', text: true, count: true },
       { header: 'Nơi xuất', value: (x) => x.noi_xuat || x.noi_xuat_goc, text: true },
-      { header: 'Nơi đến', key: 'noi_den' },
+      { header: 'Nơi đến', key: 'noi_den', text: true },
       { header: 'KL (KG)', key: 'kl_hang_kg', fmt: 'kg', sum: true },
       { header: 'KL (tấn)', key: 'kl_hang_tan', fmt: 'tan', sum: true },
       { header: 'Đơn giá', key: 'don_gia', fmt: 'money' },
@@ -296,7 +297,7 @@ async function statementWorkbook(doc) {
   r = printTable(ws, r, cols, st.lines, { totals: ['', 'CỘNG', null, st.so_chuyen, Math.round(st.tong_tan * 1000), st.tong_tan, null, st.tien_truoc_vat] });
   const lab = (text, value, bold) => { r++; ws.mergeCells(r, 1, r, 7); const a = ws.getCell(r, 1); a.value = text; a.font = { ...FONT, bold }; a.alignment = { horizontal: 'right' }; const b = ws.getCell(r, 8); b.value = value; b.numFmt = FMT.money; b.font = { ...FONT, bold }; b.border = BOX; };
   lab('Cộng tiền hàng (chưa VAT)', st.tien_truoc_vat, true);
-  for (const v of st.vatLines) lab(`Thuế GTGT ${v.vat_percent}% (trên ${Number(v.thanh_tien).toLocaleString('vi-VN')})`, v.tien_vat, false);
+  for (const v of st.vatLines) lab(`Thuế GTGT ${v.vat_percent}% (trên ${fmtVN(v.thanh_tien, 0, 3)})`, v.tien_vat, false);
   lab('TỔNG CỘNG THANH TOÁN', st.tong_tien, true);
   r += 2;
   ws.mergeCells(r, 1, r, NC); ws.getCell(r, 1).value = `Bằng chữ: ${doc.bangChu}`; ws.getCell(r, 1).font = { ...FONT, italic: true, bold: true }; ws.getCell(r, 1).alignment = { wrapText: true, vertical: 'top' }; ws.getRow(r).height = 30; r++;
@@ -354,7 +355,7 @@ async function statementWorkbook(doc) {
     rc.rows.forEach((x, i) => { if (x.ket_luan !== 'KHOP') for (let c = 1; c <= NR; c++) w4.getCell(hr + 1 + i, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFBECEB' } }; });
     w4.getRow(hr).height = 32; for (let c = 1; c <= NR; c++) w4.getCell(hr, c).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     q++; const c = rc.counts;
-    w4.mergeCells(q, 1, q, NR); w4.getCell(q, 1).value = `Tổng ${rc.rows.length} xe: ${c.KHOP} khớp · ${c.LECH} lệch · ${c.CHI_BEN_A} chỉ Bên A có · ${c.CHI_BEN_B} chỉ Bên B có. Chênh lệch (B − A) = ${t.chenh_kg.toLocaleString('vi-VN')} kg (${(t.chenh_kg / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} tấn). Chi phí thanh toán theo khối lượng cân của Bên A; các xe lệch cần rà soát phiếu cân trước khi ký.`;
+    w4.mergeCells(q, 1, q, NR); w4.getCell(q, 1).value = `Tổng ${rc.rows.length} xe: ${c.KHOP} khớp · ${c.LECH} lệch · ${c.CHI_BEN_A} chỉ Bên A có · ${c.CHI_BEN_B} chỉ Bên B có. Chênh lệch (B − A) = ${fmtVN(t.chenh_kg, 0, 3)} kg (${fmtVN(t.chenh_kg / 1000, 0, 3)} tấn). Chi phí thanh toán theo khối lượng cân của Bên A; các xe lệch cần rà soát phiếu cân trước khi ký.`;
     w4.getCell(q, 1).font = { ...FONT, size: 9, italic: true }; w4.getCell(q, 1).alignment = { wrapText: true, vertical: 'top' }; w4.getRow(q).height = 40; q++;
     w4.mergeCells(q, 1, q, NR); w4.getCell(q, 1).value = 'Hai bên thống nhất:   ☐ Khớp toàn bộ      ☐ Có chênh lệch, xử lý: ………………………………………………'; w4.getCell(q, 1).font = { ...FONT, bold: true, italic: true }; q += 2;
     w4.mergeCells(q, 5, q, NR); w4.getCell(q, 5).value = `${benB.noi_ky || '……………'}, ngày ……… tháng ……… năm ………`; w4.getCell(q, 5).font = { ...FONT, italic: true }; w4.getCell(q, 5).alignment = { horizontal: 'center' }; q++;
@@ -399,7 +400,7 @@ async function reportWorkbook(doc) {
   ];
   if (def.dot) cols.push({ header: 'KL giám định (tấn)', w: 14, fmt: 'tan', get: (x) => x.kl_giam_dinh_tan }, { header: 'Chênh (GĐ − cân)', w: 13, fmt: 'tan', get: (x) => x.chenh_giam_dinh_tan });
   cols.push(
-    { header: 'Đơn giá (đ/tấn)', w: 15, align: 'right', get: (x) => (x.don_gia || []).map((g) => Number(g).toLocaleString('vi-VN')).join(' / ') },
+    { header: 'Đơn giá (đ/tấn)', w: 15, align: 'right', get: (x) => (x.don_gia || []).map((g) => fmtVN(g, 0, 3)).join(' / ') },
     { header: 'Thành tiền (đ)', w: 17, fmt: 'money', get: (x) => x.tien_truoc_vat },
     { header: 'VAT (đ)', w: 15, fmt: 'money', get: (x) => x.tien_vat },
     { header: 'Tổng tiền (đ)', w: 17, fmt: 'money', get: (x) => x.tong_tien },
@@ -438,8 +439,8 @@ async function importIssuesWorkbook(rows, meta = {}, issueWarn = {}) {
   const cols = [
     { header: 'Dòng trong file', key: 'source_row', fmt: 'int', width: 11 }, { header: 'Phân loại', key: 'loai', width: 30, count: true },
     { header: 'Vấn đề', key: 'problem', width: 46 }, { header: 'Cách xử lý', key: 'fix', width: 52 },
-    { header: 'Số phiếu', key: 'so_phieu', text: true, width: 12 }, { header: 'Biển số', key: 'bien_so', width: 12 },
-    { header: 'Cân 1', value: (x) => toDate(x.ngay_gio_can_1), fmt: 'date', width: 17 }, { header: 'KL (kg)', key: 'kl_hang_kg', fmt: 'kg', width: 12 }, { header: 'Nơi xuất', key: 'noi_xuat', width: 18 },
+    { header: 'Số phiếu', key: 'so_phieu', text: true, width: 12 }, { header: 'Biển số', key: 'bien_so', text: true, width: 12 },
+    { header: 'Cân 1', value: (x) => toDate(x.ngay_gio_can_1), fmt: 'date', width: 17 }, { header: 'KL (kg)', key: 'kl_hang_kg', fmt: 'kg', width: 12 }, { header: 'Nơi xuất', key: 'noi_xuat', text: true, width: 18 },
   ];
   addTable(wb.addWorksheet('Dòng cần xử lý'), { title: 'CÁC DÒNG CẦN XỬ LÝ SAU KHI IMPORT', subtitle: `File: ${meta.fileName || ''} · ${lines.length} dòng cần xử lý`, cols, rows: lines, totalLabel: 'Số dòng' });
   return done(wb);
@@ -488,16 +489,16 @@ async function paymentPackWorkbook(doc) {
   w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${st.so_chuyen} chuyến (${st.so_xe} xe)`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
   r0++;
   w0.mergeCells(r0, 1, r0, 4); w0.getCell(r0, 1).value = 'Tổng khối lượng vận chuyển:'; w0.getCell(r0, 1).font = { ...FONT, bold: true };
-  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${(st.tong_tan || 0).toLocaleString('vi-VN', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} tấn (${(st.tong_kg || 0).toLocaleString('vi-VN')} kg)`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
+  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${fmtVN(st.tong_tan || 0, 3)} tấn (${fmtVN(st.tong_kg || 0, 0, 3)} kg)`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
   r0++;
   w0.mergeCells(r0, 1, r0, 4); w0.getCell(r0, 1).value = 'Cước vận chuyển trước thuế:'; w0.getCell(r0, 1).font = { ...FONT, bold: true };
-  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${(st.tien_truoc_vat || 0).toLocaleString('vi-VN')} đ`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
+  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${fmtVN(st.tien_truoc_vat || 0, 0, 3)} đ`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
   r0++;
   w0.mergeCells(r0, 1, r0, 4); w0.getCell(r0, 1).value = 'Thuế GTGT (VAT):'; w0.getCell(r0, 1).font = { ...FONT, bold: true };
-  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${(st.tien_vat || 0).toLocaleString('vi-VN')} đ`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
+  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${fmtVN(st.tien_vat || 0, 0, 3)} đ`; w0.getCell(r0, 5).font = { ...FONT, bold: true }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
   r0++;
   w0.mergeCells(r0, 1, r0, 4); w0.getCell(r0, 1).value = 'TỔNG CỘNG THANH TOÁN:'; w0.getCell(r0, 1).font = { ...FONT, size: 13, bold: true, color: { argb: 'FFB4453B' } };
-  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${(st.tong_tien || 0).toLocaleString('vi-VN')} đ`; w0.getCell(r0, 5).font = { ...FONT, size: 14, bold: true, color: { argb: 'FFB4453B' } }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
+  w0.mergeCells(r0, 5, r0, 8); w0.getCell(r0, 5).value = `${fmtVN(st.tong_tien || 0, 0, 3)} đ`; w0.getCell(r0, 5).font = { ...FONT, size: 14, bold: true, color: { argb: 'FFB4453B' } }; w0.getCell(r0, 5).alignment = { horizontal: 'right' };
   r0++;
   mg0(`(Bằng chữ: ${doc.bangChu})`, { size: 11, italic: true, bold: true });
   r0 += 3;

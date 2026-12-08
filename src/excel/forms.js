@@ -1,4 +1,5 @@
 'use strict';
+const { fmtVN } = require('../utils/numfmt');
 /** Excel in/ký cho 3 biểu mẫu: Tổng hợp xuất hàng tàu · Chi tiết vận chuyển · Bảng tính đơn giá. Times New Roman, kẻ viền, A4, 2 bên ký. */
 const { FONT, FMT, BOX, PRINT_HEAD, newWb, done, signParties, partyLines, printTable, printSetup } = require('./exporters');
 const { dmy } = require('../print/documents');
@@ -82,12 +83,12 @@ async function detailWorkbook(doc) {
     const cols = [
       { header: 'STT', w: 5, align: 'center' }, { header: 'Số phiếu', w: 9, text: true }, { header: 'Ngày giờ cân 1', w: 14, align: 'center' }, { header: 'Ngày giờ cân 2', w: 14, align: 'center' },
       { header: 'Biển số', w: 10, text: true }, { header: 'Cân lần 1 (KG)', w: 10, fmt: 'kg' }, { header: 'Cân lần 2 (KG)', w: 10, fmt: 'kg' }, { header: 'KL hàng (KG)', w: 10, fmt: 'kg' },
-      { header: 'KL (Tấn)', w: 9, fmt: 'tan' }, { header: 'Nơi xuất', w: 13 }, { header: 'Nơi đến', w: 13 }, { header: 'Đơn giá', w: 9, fmt: 'money' }, { header: 'Thành tiền', w: 12, fmt: 'money' },
+      { header: 'KL (Tấn)', w: 9, fmt: 'tan' }, { header: 'Nơi xuất', w: 13, text: true }, { header: 'Nơi đến', w: 13, text: true }, { header: 'Đơn giá', w: 9, fmt: 'money' }, { header: 'Thành tiền', w: 12, fmt: 'money' },
     ];
     cols.forEach((c, i) => { const cell = ws.getCell(r, i + 1); cell.value = c.header; cell.fill = PRINT_HEAD; cell.border = BOX; cell.font = { ...FONT, bold: true }; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; ws.getColumn(i + 1).width = c.w; });
     ws.getRow(r).height = 32; const head = r; r++;
     const dt = (iso) => (iso ? `${dmy(iso.slice(0, 10))} ${iso.slice(11, 16)}` : '');
-    const put = (row, vals, { bold = false, fill = false } = {}) => vals.forEach((v, i) => { const c = ws.getCell(row, i + 1); c.value = v === undefined || v === '' ? null : v; c.border = BOX; c.font = { ...FONT, bold };
+    const put = (row, vals, { bold = false, fill = false } = {}) => vals.forEach((v, i) => { const c = ws.getCell(row, i + 1); c.value = v == null ? null : cols[i].text ? String(v) : v === '' ? null : v; c.border = BOX; c.font = { ...FONT, bold };
       c.alignment = { vertical: 'middle', horizontal: cols[i].fmt ? 'right' : (i === 0 || i === 2 || i === 3 ? 'center' : 'left') }; if (cols[i].fmt) c.numFmt = FMT[cols[i].fmt]; if (cols[i].text) c.numFmt = '@'; if (fill) c.fill = PRINT_HEAD; });
     let n = 0;
     for (const x of sec.xes) {
@@ -115,7 +116,7 @@ function addPriceSheets(wb, doc) {
     r = topBlock(ws, r, NC, A);
     r++;
     r = merged(ws, r, NC, 'BẢNG TÍNH ĐƠN GIÁ VẬN CHUYỂN', { bold: true, size: 15 }, 'center', 26);
-    r = merged(ws, r, NC, `( Bảng giá hiệu lực ngày ${dmy(doc.sh.ngay)}${doc.sh.gia_dau_ap_dung != null ? ` · giá dầu áp dụng ${Number(doc.sh.gia_dau_ap_dung).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} đ/lít` : ''} )`, { italic: true }, 'center'); r++;
+    r = merged(ws, r, NC, `( Bảng giá hiệu lực ngày ${dmy(doc.sh.ngay)}${doc.sh.gia_dau_ap_dung != null ? ` · giá dầu áp dụng ${fmtVN(doc.sh.gia_dau_ap_dung, 0, 2)} đ/lít` : ''} )`, { italic: true }, 'center'); r++;
     r = merged(ws, r, NC, `Số: ………… / BTĐG-${x.ma_tuyen}`, { italic: true }, 'center');
     const info = (k, v, bold) => { ws.getCell(r, 1).value = k; ws.mergeCells(r, 1, r, 2); ws.getCell(r, 1).font = FONT; ws.mergeCells(r, 3, r, NC); const c = ws.getCell(r, 3); c.value = v; c.font = { ...FONT, bold: !!bold }; c.alignment = { wrapText: true, vertical: 'top' }; r++; };
     if (doc.contract) info('Căn cứ hợp đồng:', doc.contract);

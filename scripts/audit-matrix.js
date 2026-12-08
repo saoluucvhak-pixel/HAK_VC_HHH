@@ -34,3 +34,5 @@ const out = { total: rows.length, unique: new Set(ids).size, duplicates: dup, ab
 console.log(JSON.stringify({ ...out, rows: undefined, flagged: out.flagged.length }, null, 1));
 if (arg('json')) fs.writeFileSync(arg('json'), JSON.stringify(out, null, 1));
 if (arg('md')) fs.writeFileSync(arg('md'), ['| ID | Loại bằng chứng | Tệp thiếu | Bằng chứng (rút gọn) |', '|---|---|---|---|', ...flagged.map((r) => `| ${r.id} | ${r.kind} | ${r.missing.join(', ') || '—'} | ${r.evidence.replace(/\|/g, '/')} |`)].join('\n') + '\n');
+
+if (dup.length || absent.length || extra.length || out.missingRefFiles.length || flagged.length) process.exitCode = 1;

@@ -1,3 +1,14 @@
+# VC Cost 0.11.5 — Sửa phiếu cân, báo cáo A4 và hậu kiểm Windows
+
+- Sửa phiếu cân kiểm dữ liệu khối lượng trước khi gửi, bổ sung tài xế và cập nhật số hiệu ở thanh bên sau khi lưu.
+- Mở rộng xem trước A4 cho báo cáo tổng hợp. Hiển thị tiến độ chờ khi mở, nhận diện và ghi file nhập.
+- Giữ các trường phiếu và địa điểm dưới dạng văn bản trong Excel. Dùng định dạng số chuẩn HAK trên chứng từ.
+- Đồng bộ bộ cài NSIS, kiểm thử nâng cấp bốn tài khoản và quy trình hậu kiểm theo đúng commit nguồn.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.4 — Xem trước bản in A4 và ổn định môi trường dev
 
 - Thêm xem trước A4 cho Bảng kê, Bảng tính đơn giá và hai biểu mẫu ký. Có thể in, xuất PDF hoặc Excel từ cửa sổ xem trước.

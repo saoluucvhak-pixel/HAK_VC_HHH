@@ -159,7 +159,9 @@
             ], rows, totals: { ...tot, label: null }, onRow: def.click, wrapClass: 'tall',
           })));
       });
-      v.append(App.pageHead(def.title, 'Bấm một dòng để xem chi tiết', h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost', 'data-act': 'xlsx', onclick: () => App.exportXlsx('export.report', { kind: arg, filter: App.cleanFilter(App.state.filter) }) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: () => App.exportXlsx('export.reportPdf', { kind: arg, filter: App.cleanFilter(App.state.filter) }) }, '⬇ PDF'))),
+      v.append(App.pageHead(def.title, 'Bấm một dòng để xem chi tiết', h('span', { class: 'row gap-s' },
+        h('button', { class: 'btn ghost', onclick: () => App.printPreview('report', { kind: arg, filter: App.cleanFilter(App.state.filter) }) }, 'Xem trước bản in'),
+        h('button', { class: 'btn ghost', 'data-act': 'xlsx', onclick: () => App.exportXlsx('export.report', { kind: arg, filter: App.cleanFilter(App.state.filter) }) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: () => App.exportXlsx('export.reportPdf', { kind: arg, filter: App.cleanFilter(App.state.filter) }) }, '⬇ PDF'))),
         await App.filterBar(load), body);
       await load();
     },

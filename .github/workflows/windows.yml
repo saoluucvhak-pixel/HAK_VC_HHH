@@ -30,6 +30,8 @@ jobs:
       BUILD_INSTALLERS: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'codex/release-')) || (github.event_name == 'workflow_dispatch' && inputs.installers) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -46,6 +48,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Không tải được Electron đã ghim' }
           node node_modules/playwright-core/cli.js install --no-shell chromium
           if ($LASTEXITCODE -ne 0) { throw 'Không tải được Chromium đúng revision Playwright' }
+
+      - name: Kiểm tra cú pháp, nghiệp vụ và số liệu mẫu
+        shell: pwsh
+        run: |
+          npm run lint
+          if ($LASTEXITCODE -ne 0) { throw 'Kiểm tra cú pháp thất bại' }
+          node tests/test-comprehensive.js
+          if ($LASTEXITCODE -ne 0) { throw 'Kiểm thử tổng hợp thất bại' }
+          npm run validate -- tests/fixtures/sample-v47.xlsx (Join-Path $env:RUNNER_TEMP 'v47-check')
+          if ($LASTEXITCODE -ne 0) { throw 'Đối chiếu Excel V.47 thất bại' }
+          node scripts/audit-matrix.js
 
       - name: Biên dịch lớp xác thực Install Admin cho Windows
         shell: powershell
@@ -142,6 +155,7 @@ jobs:
           $exe = Resolve-Path 'dist\win-unpacked\VC Cost.exe'
           $asar = node -e "console.log(require('@electron/asar').listPackage('dist/win-unpacked/resources/app.asar').filter(f => /policy\.qa\.json|test-issuer/.test(f)).length)"
           if ($asar -ne '0') { throw 'Bản phát hành còn chứa khóa thử hoặc bộ cấp phép thử' }
+          Write-Host "ASAR_QA_COUNT=$asar"
           $p = Start-Process -FilePath $exe -ArgumentList '--qa-check' -PassThru -Wait -WindowStyle Hidden
           if ($p.ExitCode -ne 2) { throw "Bản phát hành phải từ chối lệnh kiểm thử (exit 2), nhận $($p.ExitCode)" }
           $out = Join-Path $env:RUNNER_TEMP 'smoke-release.json'
