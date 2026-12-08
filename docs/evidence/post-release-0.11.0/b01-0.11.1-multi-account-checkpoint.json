@@ -196,6 +196,14 @@
       "syntheticProtectUnprotect": {
         "exitCode": 0,
         "elapsedMs": 38760
+      },
+      "sameWindowsUserDirectReadOfStoredLicense": {
+        "result": "PASS",
+        "processExitCode": 0,
+        "minimumPowerShellInvocationMs": 22920,
+        "powerShellReadAndUnprotectTotalMs": 25220,
+        "dpapiUnprotectBodyMs": 247,
+        "scope": "Stock Windows PowerShell and DPAPI CurrentUser on the original QA VM; no license material recorded"
       }
     },
     "desktopCheckpoint": {
