@@ -34,7 +34,7 @@
 
 KCS agent rà trên mốc `6a123387c67890ef32c401c1ef2e45f87106fff3` và đếm độc lập 215 dòng. Kết quả 151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A. [Wizard](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378375) và [Edge](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378075) ghi SHA-256 đầy đủ của Setup release và dấu PASS. Edge còn kiểm SHA của app.db khi WAL đang mở. W08 4/4 xác nhận helper CredUI desktop, bằng chứng kiểm từ chối thao tác ở cấp app W07 vẫn riêng.
 
-B01 desktop một người giữ dữ liệu và license qua các pha, số tài khoản bằng 0 và không có installId. [Bốn tài khoản SOURCE/QA](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) mô hình hóa license và định danh. B01 nhiều tài khoản trên EXE phát hành còn `BLOCKED_ENV`. TC-08, TC-30, TC-66, LC-16, VCHHH-35, RC-59, G3 và G4 giữ PARTIAL. [Bằng chứng đối chiếu](b01-0.11.1-multi-account-checkpoint.json).
+B01 desktop một người giữ dữ liệu và license qua các pha, số tài khoản bằng 0 và không có installId. [Bốn tài khoản SOURCE/QA](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) mô hình hóa license và định danh. Tại mốc rà soát này, B01 nhiều tài khoản trên EXE phát hành còn `BLOCKED_ENV`. TC-08, TC-30, TC-66, LC-16, VCHHH-35, RC-59, G3 và G4 giữ PARTIAL. [Bằng chứng đối chiếu](b01-0.11.1-multi-account-checkpoint.json).
 
 ## Rà kỹ thuật độc lập TC-44, TC-50, TC-67, LC-42 và RC-60
 
@@ -50,7 +50,9 @@ KCS agent đối chiếu mốc `9ed57141ad53c53d9e334d758ef961755358f824`. Chạ
 
 Bước ACL/LogonUser/DPAPI đạt ở job 146014752647 trên run 47628309232. Kết luận toàn run vẫn failure. W08 desktop xác nhận 4/4 ca ở helper với tài khoản QA Standard User. Ca nhập thông tin Windows hợp lệ của người khác chủ trả SID khác chủ. W07 từ chối thao tác trong ứng dụng vẫn thiếu bằng chứng. [Log Windows](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47628309232/job/146014752647) · [Artifact](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47628309232/artifacts/15978482260).
 
-G3 và G4 giữ PARTIAL. B01 bốn tài khoản trên EXE phát hành ở BLOCKED_ENV. Chữ ký bên dưới dành cho nhân sự có thẩm quyền.
+G3 và G4 giữ PARTIAL. Chữ ký bên dưới dành cho nhân sự có thẩm quyền.
+
+Cập nhật từ người phụ trách B01 ngày 08/12/2026. VM Windows QA cách ly đã xác minh SHA-256 của cả ba EXE bằng Get-FileHash; Setup v0.10.0 mở màn kích hoạt. B01 bốn tài khoản chờ kích hoạt, các pha nghiệp vụ vẫn NOT_RUN. Kết luận KCS ở trên áp dụng cho các mốc được ghi tại từng phần. [Log Windows đã lọc](b01-0.11.1-multi-account-checkpoint.json).
 
 ## 2. Xác nhận của Nhân sự KCS Có Thẩm Quyền (Chờ ký tay — Agent không tự ký thay)
 

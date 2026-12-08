@@ -4,8 +4,8 @@
   "releaseSourceSha": "7a19ac63c612d16fb5ecc58659989cac18d4cc71",
   "coordinationIssue": 55,
   "scope": "B01_RELEASE_EXE_MULTI_ACCOUNT",
-  "status": "BLOCKED_ENV",
-  "missing": "Windows QA riêng có desktop tương tác và snapshot, giữ được cùng máy qua kích hoạt, nâng cấp và rollback",
+  "status": "WAITING_HAK_ACTIVATION",
+  "missing": "Kích hoạt hợp lệ Setup v0.10.0 phát hành trên cùng VM QA",
   "cloudExecutor": "LINUX_READY",
   "checksums": {
     "freshIndependentDownloadAndHash": "PASS",
@@ -41,7 +41,30 @@
         "downloadedFileBytes": 115617617
       }
     ],
-    "scope": "THREE_RELEASE_EXE_FILES_HASHED_ON_LINUX_WITHOUT_INSTALLATION"
+    "scope": "THREE_RELEASE_EXE_FILES_HASHED_ON_LINUX_WITHOUT_INSTALLATION",
+    "windowsQaDesktop": {
+      "scope": "QA_DESKTOP_PREFLIGHT",
+      "result": "PASS",
+      "build": "20348",
+      "os": "Microsoft Windows Server 2022 Datacenter Evaluation",
+      "artifacts": [
+        {
+          "match": true,
+          "sha256": "8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11",
+          "file": "VC-Cost-0.10.0-Setup.exe"
+        },
+        {
+          "match": true,
+          "sha256": "58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48",
+          "file": "VC-Cost-0.11.1-Portable.exe"
+        },
+        {
+          "match": true,
+          "sha256": "2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9",
+          "file": "VC-Cost-0.11.1-Setup.exe"
+        }
+      ]
+    }
   },
   "nsis": {
     "scope": "RELEASE_EXE",
@@ -154,10 +177,10 @@
     "authorizedHumanSignature": "PENDING"
   },
   "environmentCheck": {
-    "result": "BLOCKED_ENV",
-    "workspace": "Linux",
-    "connectedCloudProvisioningIdentities": 0,
-    "selfHostedRunnerInventory": "HTTP_403",
-    "licenseRequestGenerated": false
+    "result": "READY",
+    "executor": "Windows QA cách ly trên QEMU, desktop tương tác, ngắt mạng",
+    "windowsAccount": "Administrator cục bộ của VM QA",
+    "setup0100ActivationWindowObserved": true,
+    "setup0100ActivationCompleted": false
   }
 }

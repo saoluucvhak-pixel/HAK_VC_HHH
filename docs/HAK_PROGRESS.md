@@ -3,7 +3,7 @@
 ## Hậu kiểm v0.11.1 · Issue #55
 
 - [NSIS Wizard](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378375) và [NSIS Edge](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378075) PASS trên Setup v0.11.1 phát hành, cùng SHA-256 công bố. W08 CredUI desktop giữ kết quả 4/4 trong phạm vi helper với tài khoản QA.
-- B01 desktop dùng EXE giữ dữ liệu và giấy phép qua các pha trên hồ sơ một người. Run [47749559484](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) đạt bốn tài khoản trong SOURCE/QA. B01 nhiều tài khoản bằng EXE phát hành là `BLOCKED_ENV`. Thiếu quyền truy cập VM Windows desktop cách ly có hồ sơ thử v0.10.0 kích hoạt hợp lệ. Các pha lần chạy này đều `NOT_RUN`.
+- B01 desktop dùng EXE giữ dữ liệu và giấy phép qua các pha trên hồ sơ một người. Run [47749559484](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) đạt bốn tài khoản trong SOURCE/QA. Windows QA cách ly có desktop đã xác minh SHA-256 của cả ba EXE phát hành. Setup v0.10.0 mở màn kích hoạt. B01 bốn tài khoản đang chờ kích hoạt hợp lệ; các pha nghiệp vụ vẫn `NOT_RUN`.
 - Đã tải lại Setup v0.10.0, Setup v0.11.1 và Portable v0.11.1 từ Releases. Tính SHA-256 độc lập trên Linux, cả ba tệp khớp mốc. Bước này kiểm tệp phát hành trước khi cài trên Windows.
 - Kiểm môi trường Windows QA riêng: workspace chạy Linux, chưa có kết nối cấp VM và tích hợp không được liệt kê runner riêng (HTTP 403). Chưa sinh mã yêu cầu kích hoạt.
 - KCS agent đã đối chiếu hồ sơ đúng phạm vi. Ma trận giữ 151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A. G3 và G4 giữ PARTIAL, chữ ký nhân sự để trống. [Bằng chứng hậu kiểm](evidence/post-release-0.11.0/b01-0.11.1-multi-account-checkpoint.json).
