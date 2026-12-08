@@ -1,0 +1,35 @@
+{
+  "chromium": "156.0.8078.79",
+  "syntheticTickets": 110,
+  "templates": [
+    "statement",
+    "pricing"
+  ],
+  "scope": "SOURCE_CHROMIUM_PDF_PRINT",
+  "sourceUnderTest": "fb121db965de4c77847cefa325ff1aa63ee73e3f",
+  "statement": {
+    "paper": "A4",
+    "pages": 5,
+    "ticketLabels": 110,
+    "repeatedTicketHeaders": true,
+    "pageNumbers": true,
+    "twoPartySignatures": true
+  },
+  "pricing": {
+    "paper": "A4",
+    "pages": 1,
+    "mixedRates": [
+      0,
+      10
+    ],
+    "totalVatVnd": 10000,
+    "totalWithVatVnd": 210000,
+    "twoPartySignatures": true
+  },
+  "visualReviewPages": [
+    "statement:1",
+    "statement:4",
+    "pricing:1"
+  ],
+  "result": "PASS"
+}

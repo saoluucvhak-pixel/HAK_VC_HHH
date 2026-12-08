@@ -22,7 +22,7 @@ PASS ghi bằng chứng đã có trên phạm vi nêu trong từng dòng. Bằng
 | TC05 Tổng hợp và đối chiếu | PASS | Test tích hợp, đối chiếu V.47 và phép tính VAT, gồm ca 0% và nhiều mức. |
 | TC06 Excel | PASS | Kiểm nhập/xuất, mẫu nhiều dòng và kiểm workbook hồi quy VAT cục bộ. |
 | TC07 Chứng từ in | PASS | Kiểm chứng từ, tạo PDF bản đóng gói và kiểm nội dung HTML hồi quy VAT cục bộ. |
-| TC08 Bố cục và chữ ký | FAIL | Chờ đối chiếu trực quan mẫu in nhiều trang và chân chữ ký trên ứng viên. |
+| TC08 Bố cục và chữ ký | PASS | Chromium xuất A4: bảng kê 5 trang, đủ 110 phiếu, lặp tiêu đề phụ lục, có số trang và chữ ký hai bên. Bảng tính đơn giá một trang có đủ tổng thuế, tổng tiền và chữ ký. [Bằng chứng](docs/evidence/v4/print-inspection.json) |
 | TC09 Lưu trữ | PASS | Kiểm SQLite trên hai driver, toàn vẹn và lưu trữ trong CI. |
 | TC10 Cách ly công ty | PASS | Suite công ty, đường dẫn, hồ sơ, chuyển công ty và kiểm Launcher. |
 | TC11 Phân quyền | PASS | Bốn vai trò và khóa đăng nhập được kiểm bằng bộ dữ liệu QA. |
