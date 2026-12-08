@@ -5,7 +5,14 @@ Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đ�
 ## Nghiệm thu thay đổi v0.11.4
 
 - PR #64 bổ sung xem trước A4 và kiểm thử hồi quy cho dev server, phân trang SQL và bản in. Kiểm thử tại chỗ ghi nhận 367 ca Node đạt, 1 ca DPAPI chỉ chạy trên Windows, 25/25 ca tổng hợp và đối chiếu V.47 khớp Excel. Chromium hiển thị đủ bốn mẫu A4 và tải được PDF/Excel.
-- Kết quả CI, nghiệm thu hai bộ cài và checksum phát hành sẽ được ghi sau khi xác minh các tệp đã đăng.
+- PR #64 đạt [CI Linux](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48168855095) và [CI Windows](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48168854929) trên commit `d78e627523c6962244f9b10ad4d40ac95d2b02ba`. Bản kiểm thử tải tệp Excel kiểm tra tên và nội dung workbook tải xuống.
+- **Stable v0.11.4 đã phát hành** từ commit gộp trên `main` `92a1ca8c287789ea720257264f756bf5ef15c450`. Windows run `48171179167`, job `147849282253`, đạt Launcher, cài mới, nâng cấp, thư mục dữ liệu, Portable, cổng cấp phép trên hai EXE cuối và vòng đời từ bản v0.10.0. Kích hoạt dùng giấy phép QA. [Windows build và nghiệm thu](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48171179167/job/147849282253)
+- Release run `48176209937` đã đối chiếu phiên bản, commit, SHA-256 và BUILD_INFO trước khi đăng. Đã tải lại Setup và Portable từ Release rồi tính SHA-256 độc lập. Kết quả khớp artifact Windows và tệp kiểm tổng. [Release run](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48176209937) · [Tải v0.11.4](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.4)
+
+| Tệp phát hành | SHA-256 |
+|---|---|
+| VC-Cost-0.11.4-Setup.exe | `425c3c4ffd900d446ea2590aeee2dc26447f61be85e3ff99456abb85ad053976` |
+| VC-Cost-0.11.4-Portable.exe | `95583a4e438eb6889970e9ac2d8f00007b37b45200aa2b881a75da3b13832958` |
 
 ## Nghiệm thu thay đổi v0.11.3
 
