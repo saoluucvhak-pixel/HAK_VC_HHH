@@ -5,10 +5,10 @@
   "coordinationIssue": 55,
   "scope": "B01_RELEASE_EXE_MULTI_ACCOUNT",
   "status": "BLOCKED_ENV",
-  "missing": "Windows desktop VM có snapshot và quyền truy cập, với hồ sơ thử đã kích hoạt hợp lệ trên Setup v0.10.0",
-  "cloudExecutor": "STARTUP_FAILED",
+  "missing": "Windows QA riêng có desktop tương tác và snapshot, giữ được cùng máy qua kích hoạt, nâng cấp và rollback",
+  "cloudExecutor": "LINUX_READY",
   "checksums": {
-    "freshIndependentDownloadAndHash": "NOT_RUN",
+    "freshIndependentDownloadAndHash": "PASS",
     "matchedMetadata": [
       {
         "tag": "v0.10.0",
@@ -16,7 +16,9 @@
         "sha256": "8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11",
         "release": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.10.0",
         "githubReleaseDigestMatches": true,
-        "historicalDesktopDigestMatches": true
+        "historicalDesktopDigestMatches": true,
+        "downloadedFileSha256Matches": true,
+        "downloadedFileBytes": 127797935
       },
       {
         "tag": "v0.11.1",
@@ -24,7 +26,9 @@
         "sha256": "2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9",
         "release": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.1",
         "githubReleaseDigestMatches": true,
-        "historicalDesktopDigestMatches": true
+        "historicalDesktopDigestMatches": true,
+        "downloadedFileSha256Matches": true,
+        "downloadedFileBytes": 127812491
       },
       {
         "tag": "v0.11.1",
@@ -32,9 +36,12 @@
         "sha256": "58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48",
         "release": "https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.1",
         "githubReleaseDigestMatches": true,
-        "historicalDesktopDigestMatches": true
+        "historicalDesktopDigestMatches": true,
+        "downloadedFileSha256Matches": true,
+        "downloadedFileBytes": 115617617
       }
-    ]
+    ],
+    "scope": "THREE_RELEASE_EXE_FILES_HASHED_ON_LINUX_WITHOUT_INSTALLATION"
   },
   "nsis": {
     "scope": "RELEASE_EXE",
@@ -145,5 +152,12 @@
   "kcs": {
     "independentAgentEvidenceReview": "COMPLETE_WITH_GAP",
     "authorizedHumanSignature": "PENDING"
+  },
+  "environmentCheck": {
+    "result": "BLOCKED_ENV",
+    "workspace": "Linux",
+    "connectedCloudProvisioningIdentities": 0,
+    "selfHostedRunnerInventory": "HTTP_403",
+    "licenseRequestGenerated": false
   }
 }
