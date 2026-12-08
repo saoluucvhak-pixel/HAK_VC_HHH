@@ -6,7 +6,14 @@ Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đ�
 
 - Phạm vi thay đổi gồm xem trước và phân trang Import, sửa phiếu có phân quyền, điều hướng Dashboard, kỳ giá dầu, bảo vệ kỳ đã chốt và xuất Excel. SQLite schema 10 và cơ chế giấy phép offline giữ theo v0.11.2.
 - PR #63 có bằng chứng tại chỗ cho 364 ca Node đạt, 1 ca DPAPI dành riêng cho Windows, đối chiếu V.47 khớp Excel, RC1 đạt và Chromium đạt cả luồng sửa phiếu, phân trang và trạng thái Đã chờ kiểm tra.
-- Bằng chứng phát hành của phiên bản này được ghi sau khi lượt Windows build của commit nguồn hoàn tất và xác minh được các tệp Setup, Portable, SHA-256 và BUILD_INFO.
+- **Stable v0.11.3 đã phát hành.** Nguồn bộ cài `74da8f15324e0cea8529c441321f162748549ea8` thuộc `main` và có cây mã trùng commit gộp `7aeba4d32a2c53b5deab8e7d0b4c06931a695df4`. [PR #63](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/63) · [CI Linux 48153380969](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48153380969) · [CI Windows 48153380878](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48153380878)
+- Windows build `48153408802`, job `147786247462`, đạt các bước Launcher, kích hoạt QA, cài mới, nâng cấp, thư mục dữ liệu, Portable, cổng cấp phép trên hai EXE cuối và kiểm vòng đời từ bộ cài chính thức v0.10.0. Ca production kiểm cổng cấp phép và bảo toàn fixture khi chưa kích hoạt. Kích hoạt bằng giấy phép production nằm ngoài lượt này. [Windows build](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48153408802/job/147786247462)
+- Lượt Release `48162606361` đối chiếu `BUILD_INFO.json` và SHA-256 trước khi đăng. Sau phát hành đã tải lại hai EXE, tính SHA-256 độc lập và xác nhận khớp cả artifact Windows lẫn `SHA256SUMS.txt`. Tag trỏ đúng commit nguồn. [Release run](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48162606361) · [Tải v0.11.3](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.3)
+
+| Tệp phát hành | SHA-256 |
+|---|---|
+| VC-Cost-0.11.3-Setup.exe | `e0ee8ce0ce63b730917f5594989780d4c2cbf3ae67e01781cc78c3b098ad3bca` |
+| VC-Cost-0.11.3-Portable.exe | `ff5c32a142faddf01def5e9b9b82258e41ce6805476f0fd86e072152259bc1ca` |
 
 ## Mốc và bằng chứng
 
