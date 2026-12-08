@@ -52,7 +52,7 @@ Bước ACL/LogonUser/DPAPI đạt ở job 146014752647 trên run 47628309232. K
 
 G3 và G4 giữ PARTIAL. Chữ ký bên dưới dành cho nhân sự có thẩm quyền.
 
-Cập nhật từ người phụ trách B01 ngày 08/12/2026. VM Windows QA cách ly đã xác minh SHA-256 của cả ba EXE bằng Get-FileHash; Setup v0.10.0 mở màn kích hoạt. B01 bốn tài khoản chờ kích hoạt, các pha nghiệp vụ vẫn NOT_RUN. Kết luận KCS ở trên áp dụng cho các mốc được ghi tại từng phần. [Log Windows đã lọc](b01-0.11.1-multi-account-checkpoint.json).
+Cập nhật từ người phụ trách B01 ngày 08/12/2026. VM Windows QA cách ly đã xác minh SHA-256 của cả ba EXE bằng Get-FileHash; Setup v0.10.0 xác minh mã và ghi tệp giấy phép, trình cài đặt đã hiện màn hoàn tất. Khi mở EXE đã cài, cổng giấy phép báo PowerShell hết thời gian chờ trên VM. Mốc hồ sơ B01 là BLOCKED_ENV; nâng cấp, vai trò, Portable và rollback vẫn NOT_RUN. Kết luận KCS ở trên áp dụng cho các mốc được ghi tại từng phần. [Log Windows đã lọc](b01-0.11.1-multi-account-checkpoint.json).
 
 ## 2. Xác nhận của Nhân sự KCS Có Thẩm Quyền (Chờ ký tay — Agent không tự ký thay)
 

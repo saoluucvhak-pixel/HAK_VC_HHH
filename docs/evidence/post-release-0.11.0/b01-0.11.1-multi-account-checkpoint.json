@@ -4,8 +4,8 @@
   "releaseSourceSha": "7a19ac63c612d16fb5ecc58659989cac18d4cc71",
   "coordinationIssue": 55,
   "scope": "B01_RELEASE_EXE_MULTI_ACCOUNT",
-  "status": "WAITING_HAK_ACTIVATION",
-  "missing": "Kích hoạt hợp lệ Setup v0.10.0 phát hành trên cùng VM QA",
+  "status": "BLOCKED_ENV",
+  "missing": "Cùng máy QA cần mở được Setup v0.10.0 bằng giấy phép đã ghi trong giới hạn DPAPI 30 giây của EXE.",
   "cloudExecutor": "LINUX_READY",
   "checksums": {
     "freshIndependentDownloadAndHash": "PASS",
@@ -147,7 +147,7 @@
     "installIdPresent": false
   },
   "multiAccountReleasePhases": {
-    "baseline": "NOT_RUN",
+    "baseline": "BLOCKED_ENV",
     "setupUpgrade": "NOT_RUN",
     "reopenAndRoleChecks": "NOT_RUN",
     "portableSeparateCopy": "NOT_RUN",
@@ -177,10 +177,31 @@
     "authorizedHumanSignature": "PENDING"
   },
   "environmentCheck": {
-    "result": "READY",
+    "result": "BLOCKED_ENV",
     "executor": "Windows QA cách ly trên QEMU, desktop tương tác, ngắt mạng",
     "windowsAccount": "Administrator cục bộ của VM QA",
     "setup0100ActivationWindowObserved": true,
-    "setup0100ActivationCompleted": false
+    "setup0100ActivationCompleted": false,
+    "setup0100ResponseVerified": true,
+    "setup0100PackageAccepted": true,
+    "setup0100LicensePersisted": true,
+    "setup0100InstallerCompletionObserved": true,
+    "setup0100RelaunchMainWindowObserved": false,
+    "setup0100ActivationPromptObservedOnRelaunch": true,
+    "diagnostic": {
+      "operation": "Windows PowerShell DPAPI CurrentUser",
+      "sourceTimeoutMs": 30000,
+      "coldActivationError": "spawnSync powershell.exe ETIMEDOUT",
+      "relaunchError": "spawnSync powershell.exe ETIMEDOUT",
+      "syntheticProtectUnprotect": {
+        "exitCode": 0,
+        "elapsedMs": 38760
+      }
+    },
+    "desktopCheckpoint": {
+      "installedVersion": "0.10.0.0",
+      "licenseFilePresent": true,
+      "baselineDatabaseAtQaPathPresent": false
+    }
   }
 }
