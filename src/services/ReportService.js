@@ -91,7 +91,7 @@ class ReportService {
 
   /** Các kỳ (yyyy-MM) có phiếu, mới nhất trước — cho ô chọn kỳ. */
   periods(limit = 36) {
-    return this.db.all(`SELECT substr(ngay_can,1,7) ky, COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND ngay_can IS NOT NULL GROUP BY 1 ORDER BY 1 DESC LIMIT ?`, [pageNumber(limit)]);
+    return this.db.all(`SELECT substr(ngay_can,1,7) ky, COUNT(*) n FROM phieu_can WHERE trang_thai='ACTIVE' AND ngay_can IS NOT NULL GROUP BY 1 ORDER BY 1 DESC LIMIT ?`, [pageNumber(limit, 36)]);
   }
 
   /** Chi tiết vận chuyển (phân trang phía SQL). */
@@ -105,7 +105,7 @@ class ReportService {
     const rows = this.db.all(`SELECT p.id, p.so_phieu, p.ngay_can, p.ngay_gio_can_1, p.ngay_gio_can_2, p.bien_so, d.ma AS don_vi, p.noi_xuat, p.noi_xuat_goc, p.noi_den,
         t.ma_tuyen AS tuyen, p.tuyen_id, p.don_vi_tinh, p.can_lan_1, p.can_lan_2, p.kl_hang_kg, p.kl_hang_tan, p.don_gia, (CASE WHEN ${pr} THEN p.tien_truoc_vat END) AS tien_truoc_vat, p.ty_le_vat, (CASE WHEN ${pr} THEN p.tien_vat END) AS tien_vat, (CASE WHEN ${pr} THEN p.tong_tien END) AS tong_tien,
         dt.ma_dot AS dot, p.trang_thai_tinh_gia, p.trang_thai_doi_chieu, p.xe_tra_ve, (CASE WHEN p.duyet_boi IS NOT NULL AND p.duyet_boi = p.nhap_boi THEN 1 ELSE 0 END) AS tu_duyet, p.chot_ky_id, p.ghi_chu, p.bang_gia_id, p.trang_thai_duyet, ${ticketVersionSql('p')} AS ver
-        ${base} ORDER BY ${col} ${dir === 'desc' ? 'DESC' : 'ASC'}, p.id LIMIT ? OFFSET ?`, [...params, pageNumber(limit), pageNumber(offset)]).map(conv);
+        ${base} ORDER BY ${col} ${dir === 'desc' ? 'DESC' : 'ASC'}, p.id LIMIT ? OFFSET ?`, [...params, pageNumber(limit, 100), pageNumber(offset)]).map(conv);
     return { total: tot.n, totals: { so_chuyen: tot.n, tong_kg: tot.kg || 0, tien_truoc_vat: fromDb(tot.tien_truoc_vat) || 0, tien_vat: fromDb(tot.tien_vat) || 0, tong_tien: fromDb(tot.tong_tien) || 0 }, rows };
   }
 

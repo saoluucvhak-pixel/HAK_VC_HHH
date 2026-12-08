@@ -244,7 +244,9 @@
           } }] });
       };
       v.append(App.pageHead('Bảng tính đơn giá', 'Tính đơn giá vận chuyển theo công thức Excel từ thông số bảng giá; đổi giá dầu để xem trước',
-        h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost', 'data-act': 'xlsx', onclick: () => App.exportXlsx('export.priceSheet', params()) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: () => App.exportXlsx('export.priceSheetPdf', params()) }, '⬇ PDF'), h('button', { class: 'btn', 'data-act': 'apply', onclick: apply }, 'Áp dụng thành bảng giá mới'))),
+        h('span', { class: 'row gap-s' },
+          h('button', { class: 'btn ghost', onclick: () => App.printPreview('priceSheet', params()) }, 'Xem trước bản in'),
+          h('button', { class: 'btn ghost', 'data-act': 'xlsx', onclick: () => App.exportXlsx('export.priceSheet', params()) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: () => App.exportXlsx('export.priceSheetPdf', params()) }, '⬇ PDF'), h('button', { class: 'btn', 'data-act': 'apply', onclick: apply }, 'Áp dụng thành bảng giá mới'))),
       h('div', { class: 'card' }, h('div', { class: 'form-grid' },
         mk('ngay', 'Tính theo bảng giá hiệu lực ngày', h('input', { type: 'date', value: today })),
         mk('gia_dau', 'Giá dầu áp dụng (đ/lít)', h('input', { inputmode: 'decimal' }), 'Bỏ trống = dùng bình quân khoảng ngày bên dưới / giá lưu sẵn'),

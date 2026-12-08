@@ -95,9 +95,18 @@ test('VCCOST_DRIVER: ép driver CSDL; giá trị lạ bị từ chối (không l
   const prev = process.env.VCCOST_DRIVER;
   try {
     process.env.VCCOST_DRIVER = 'node:sqlite';
-    assert.equal(createApp({ dbFile: ':memory:' }).db.driver, 'node:sqlite');
+    const node = createApp({ dbFile: ':memory:' });
+    try { assert.equal(node.db.driver, 'node:sqlite'); } finally { node.close(); }
     process.env.VCCOST_DRIVER = 'better-sqlite3';
-    assert.equal(createApp({ dbFile: ':memory:' }).db.driver, 'better-sqlite3');
+    let nativeInstalled = true;
+    try { require.resolve('better-sqlite3'); }
+    catch (error) { assert.equal(error.code, 'MODULE_NOT_FOUND'); nativeInstalled = false; }
+    if (nativeInstalled) {
+      const native = createApp({ dbFile: ':memory:' });
+      try { assert.equal(native.db.driver, 'better-sqlite3'); } finally { native.close(); }
+    } else {
+      assert.throws(() => createApp({ dbFile: ':memory:' }), { code: 'MODULE_NOT_FOUND' });
+    }
     process.env.VCCOST_DRIVER = 'khong-co';
     assert.throws(() => createApp({ dbFile: ':memory:' }), /Driver CSDL không hỗ trợ/);
   } finally {

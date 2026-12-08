@@ -63,6 +63,22 @@ function createHandlers(app, env = {}) {
     const buf = await env.renderPdf(html, opt);
     return writeExport(buf, name);
   };
+  const printDocs = new Map([
+    ['statement', { document: ({ filter, reconBatchId }) => documents.statementDoc(app, filter || {}, { reconBatchId }), render: templates.statementHtml }],
+    ['priceSheet', { document: (params) => forms.priceDoc(app, params), render: formHtml.priceHtml }],
+    ['tauSummary', { document: ({ filter }) => forms.tauSummaryDoc(app, filter || {}), render: formHtml.tauSummaryHtml }],
+    ['detail', { document: ({ filter }) => forms.detailDoc(app, filter || {}), render: formHtml.detailHtml }],
+  ]);
+  const printable = (kind, params) => {
+    const spec = printDocs.get(kind);
+    if (!spec) throw new Error('Biểu mẫu in không được hỗ trợ.');
+    const data = spec.document(params || {});
+    return { html: spec.render(data), file: data.file };
+  };
+  const printPdf = (kind, params) => {
+    const { html, file } = printable(kind, params);
+    return writePdf(html, `${file}_${stamp()}.pdf`);
+  };
   const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
   /**
@@ -337,7 +353,8 @@ function createHandlers(app, env = {}) {
 
     // Bảng kê (Excel in/ký + PDF) và báo cáo tổng hợp
     'export.statement': async ({ filter, reconBatchId }) => { const d = documents.statementDoc(app, filter || {}, { reconBatchId }); return writeExport(await exporters.statementWorkbook(d), `${d.file}_${stamp()}.xlsx`); },
-    'export.statementPdf': async ({ filter, reconBatchId }) => { const d = documents.statementDoc(app, filter || {}, { reconBatchId }); return writePdf(templates.statementHtml(d), `${d.file}_${stamp()}.pdf`); },
+    'export.statementPdf': (params) => printPdf('statement', params),
+    'print.preview': ({ kind, params }) => ({ html: printable(kind, params).html }),
     'export.paymentPack': async ({ filter, reconBatchId }) => { const d = documents.statementDoc(app, filter || {}, { reconBatchId }); return writeExport(await exporters.paymentPackWorkbook(d), `HoSoQuyetToan_${d.st.don_vi.ma}_${stamp()}.xlsx`); },
     'export.report': async ({ kind, filter }) => { const d = documents.reportDoc(app, kind, filter || {}); return writeExport(await exporters.reportWorkbook(d), `${d.file}_${stamp()}.xlsx`); },
     'export.reportPdf': async ({ kind, filter }) => { const d = documents.reportDoc(app, kind, filter || {}); return writePdf(templates.reportHtml(d), `${d.file}_${stamp()}.pdf`, { landscape: true }); },
@@ -349,12 +366,12 @@ function createHandlers(app, env = {}) {
       wb.worksheets[0].name = 'Bảng tổng hợp'; formXlsx.addPriceSheets(wb, d);
       return writeExport(Buffer.from(await wb.xlsx.writeBuffer()), `${d.file}_${stamp()}.xlsx`);
     },
-    'export.priceSheetPdf': async (o) => { const d = forms.priceDoc(app, o || {}); return writePdf(formHtml.priceHtml(d), `${d.file}_${stamp()}.pdf`); },
+    'export.priceSheetPdf': (params) => printPdf('priceSheet', params),
     // 2 biểu mẫu ký hai bên: Tổng hợp xuất hàng tàu, Chi tiết vận chuyển (từng xe)
     'export.tauSummary': async ({ filter }) => { const d = forms.tauSummaryDoc(app, filter || {}); return writeExport(await formXlsx.tauSummaryWorkbook(d), `${d.file}_${stamp()}.xlsx`); },
-    'export.tauSummaryPdf': async ({ filter }) => { const d = forms.tauSummaryDoc(app, filter || {}); return writePdf(formHtml.tauSummaryHtml(d), `${d.file}_${stamp()}.pdf`); },
+    'export.tauSummaryPdf': (params) => printPdf('tauSummary', params),
     'export.detail': async ({ filter }) => { const d = forms.detailDoc(app, filter || {}); return writeExport(await formXlsx.detailWorkbook(d), `${d.file}_${stamp()}.xlsx`); },
-    'export.detailPdf': async ({ filter }) => { const d = forms.detailDoc(app, filter || {}); return writePdf(formHtml.detailHtml(d), `${d.file}_${stamp()}.pdf`); },
+    'export.detailPdf': (params) => printPdf('detail', params),
     'forms.preview': ({ filter }) => {
       const t = forms.tauSummaryDoc(app, filter || {}), d = forms.detailDoc(app, filter || {});
       return { period: t.period.text, tau: t.sections.map((s) => ({ don_vi: s.don_vi, noi_xuat: s.noi_xuat, xe: s.tot.xe, so_chuyen: s.tot.so_chuyen, kg: s.tot.kg, tong: Math.round(s.tot.tong) })),

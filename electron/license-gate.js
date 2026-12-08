@@ -145,7 +145,9 @@ function create(app, { policyFile, getDataDbFile = () => null, registry = null, 
       let enrollment; let verified = false; let done = false; let importing = false;
       try { enrollment = guard.newEnrollment(); } catch (e) {
         activationOpen = false;
-        dialog.showErrorBox('Kích hoạt HAK', 'Không tạo được mã yêu cầu trên máy này. ' + e.message);
+        if (dialog && typeof dialog.showErrorBox === 'function') {
+          dialog.showErrorBox('Kích hoạt HAK', 'Không tạo được mã yêu cầu trên máy này. ' + e.message);
+        }
         return resolve(false);
       }
       const win = new BrowserWindow({

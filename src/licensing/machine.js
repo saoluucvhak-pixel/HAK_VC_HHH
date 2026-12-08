@@ -6,6 +6,7 @@
  */
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { encode } = require('./protocol');
 
@@ -35,7 +36,13 @@ function windowsIds() {
 }
 
 function linuxIds() {
-  const machine = normalize(readText('/etc/machine-id') || readText('/var/lib/dbus/machine-id'));
+  let machine = normalize(readText('/etc/machine-id')) || normalize(readText('/var/lib/dbus/machine-id'));
+  if (!machine) {
+    const boot = normalize(readText('/proc/sys/kernel/random/boot_id'));
+    const host = normalize(os.hostname());
+    // Containers on the same host can share a boot ID.
+    machine = boot && host ? `${boot}/${host}` : boot || host;
+  }
   const serial = ['/sys/class/dmi/id/board_serial', '/sys/class/dmi/id/product_uuid'].map((p) => normalize(readText(p))).find(Boolean) || '';
   return { machine, serial };
 }

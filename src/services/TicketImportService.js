@@ -1,4 +1,5 @@
 'use strict';
+const { pageNumber } = require('../utils/pagination');
 const { assertOpenForTickets } = require('./ChotKyService');
 /**
  * IMPORT PHIẾU CÂN: CHỌN FILE → PREVIEW → VALIDATE → NGƯỜI DÙNG XÁC NHẬN → COMMIT (transaction).
@@ -609,7 +610,7 @@ class TicketImportService {
       rows: this.db.all(`SELECT r.*, COALESCE(json_extract(r.raw_json, '$.so_phieu'), pc.so_phieu) so_phieu,
                          COALESCE(json_extract(r.raw_json, '$.bien_so'), pc.bien_so) bien_so,
                          pc.trang_thai AS trang_thai_phieu FROM import_batch_row r LEFT JOIN phieu_can pc ON pc.id=r.phieu_can_id
-                         WHERE ${w.join(' AND ')} ORDER BY r.id LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, p),
+                         WHERE ${w.join(' AND ')} ORDER BY r.id LIMIT ? OFFSET ?`, [...p, pageNumber(limit, 500), pageNumber(offset)]),
     };
   }
 

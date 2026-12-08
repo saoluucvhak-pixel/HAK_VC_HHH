@@ -5,6 +5,7 @@
   "main": "electron/main.js",
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "lint": "node scripts/check-syntax.js",
     "validate": "node scripts/validate-sample.js",
     "test:capphep": "node tests/capphep-html.mjs",
     "test:rc1": "node tests/rc1-compatibility.test.mjs",

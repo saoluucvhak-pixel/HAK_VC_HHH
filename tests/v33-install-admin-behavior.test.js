@@ -26,7 +26,7 @@ test('TC-44 & TC-50: InstallAdmin stepUp/recover không mở quyền nghiệp v�
   const iaDir = path.join(dir, 'install-admin');
   fs.mkdirSync(iaDir, { recursive: true });
   try {
-    const rt = createRuntime({ dataDir, driver: 'better-sqlite3', autoBackupMs: 0 });
+    const rt = createRuntime({ dataDir, autoBackupMs: 0 });
     const admin = rt.app.auth.enable({ ten_dang_nhap: 'compadmin', ho_ten: 'Company Admin', mat_khau: 'CompAdmin#2026' });
     rt.app.auth.createUser(admin, { ten_dang_nhap: 'nhap1', ho_ten: 'Nhan Vien Nhap', vai_tro: 'NHAP', mat_khau: 'User#2026' });
     rt.session.set(null);
@@ -81,7 +81,7 @@ test('TC-67: verifyProfile (gia hạn/reattach) bắt buộc cả Company Admin 
   const dir = tmp();
   const dataDir = path.join(dir, 'company');
   try {
-    const rt = createRuntime({ dataDir, driver: 'better-sqlite3', autoBackupMs: 0, licenseCompany: { ma_so_thue: '0401447476', ten: 'Cty Chu' } });
+    const rt = createRuntime({ dataDir, autoBackupMs: 0, licenseCompany: { ma_so_thue: '0401447476', ten: 'Cty Chu' } });
     await rt.ready;
     bindIfNeeded(rt.app.settings, { ma_so_thue: '0401447476', ten: 'Cty Chu' });
     const dbId = rt.app.settings.get('database_id');
@@ -102,7 +102,7 @@ test('TC-67: verifyProfile (gia hạn/reattach) bắt buộc cả Company Admin 
     assert.equal(grant.current(), true);
 
     // Nếu admin đổi mật khẩu → grant cũ mất hiệu lực ngay
-    const rt2 = createRuntime({ dataDir, driver: 'better-sqlite3', autoBackupMs: 0 });
+    const rt2 = createRuntime({ dataDir, autoBackupMs: 0 });
     rt2.app.auth.resetPassword(admin, admin.id, 'CompAdminNew#2026');
     rt2.close();
     assert.equal(grant.current(), false);

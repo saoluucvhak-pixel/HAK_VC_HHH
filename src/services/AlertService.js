@@ -1,4 +1,5 @@
 'use strict';
+const { pageNumber } = require('../utils/pagination');
 /**
  * Trung tâm cảnh báo. Cảnh báo tự sinh từ engine được đồng bộ: lỗi còn → giữ mở; hết lỗi → tự đóng (DA_XU_LY).
  * Cảnh báo người dùng đã BO_QUA không bị mở lại cho cùng (loại, đối tượng).
@@ -73,7 +74,7 @@ class AlertService {
       rows: this.db.all(`SELECT c.*, pc.so_phieu, pc.bien_so, pc.noi_xuat, pc.ngay_gio_can_1 FROM canh_bao c
                          LEFT JOIN phieu_can pc ON c.entity='phieu_can' AND pc.id=c.entity_id
                          ${where} ORDER BY CASE c.muc_do WHEN 'CAO' THEN 0 WHEN 'TRUNG_BINH' THEN 1 ELSE 2 END, c.id DESC
-                         LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, p),
+                         LIMIT ? OFFSET ?`, [...p, pageNumber(limit, 500), pageNumber(offset)]),
     };
   }
 
