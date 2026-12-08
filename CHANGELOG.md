@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Chưa phát hành
+## [0.11.2] — Sửa nhãn thuế trên chứng từ vận chuyển
 
 - Bảng tính đơn giá PDF và Excel ghi thuế suất của các phiếu đã duyệt trong kỳ, kể cả 0%. Kỳ có nhiều thuế suất ghi tổng thuế GTGT.
 - Bổ sung hồ sơ nghiệm thu 30 tiêu chí theo [HAK Master V4.0](HAK_MASTER_V4.0.md).

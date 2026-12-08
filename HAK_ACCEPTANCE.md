@@ -6,8 +6,8 @@ Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đ�
 
 - Bản đang phát hành là **v0.11.1**, nguồn `7a19ac63c612d16fb5ecc58659989cac18d4cc71`. CI Linux [47661183749](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661183749), Windows build và nghiệm thu [47661186095](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661186095/job/146118882509), phát hành [47663433318](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47663433318).
 - Main khi bắt đầu rà là `c8597e1662303f7fa487fe5215fee9772b81fde6`. Hai thay đổi so với nguồn release là tài liệu. [CI Linux](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48071912251) · [Windows và bộ cài](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48071912312/job/147496678735).
-- Ứng viên đang rà sửa nhãn VAT trong Bảng tính đơn giá PDF/Excel. Nhãn thuế suất lấy từ các phiếu đã duyệt; nếu kỳ có nhiều mức thì dòng tổng ghi tổng thuế GTGT. Kiểm hồi quy cục bộ đạt với 0%, 10% và kỳ có cả hai mức. Kết quả Windows và bộ cài của ứng viên xem ở PR.
-- Kiểm độc lập đã đối chiếu phạm vi CI, tái hiện nhãn 8% cho dữ liệu 0% ở cả hai định dạng và kiểm ranh giới QA/production. Tình trạng phát hành hiện hành xem [Issue #55](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/issues/55).
+- Ứng viên **v0.11.2** (phiên bản được chủ sở hữu phê duyệt riêng) sửa nhãn VAT trong Bảng tính đơn giá PDF/Excel. Nhãn thuế suất lấy từ các phiếu đã duyệt; nếu kỳ có nhiều mức thì dòng tổng ghi tổng thuế GTGT. Kiểm hồi quy cục bộ đạt với 0%, 10% và kỳ có cả hai mức. Kết quả Windows và bộ cài của ứng viên xem ở PR.
+- KCS đối chiếu phạm vi CI, tái hiện nhãn 8% cho dữ liệu 0% ở cả hai định dạng và kiểm ranh giới QA/production. KCS chạy lại 3 ca hồi quy VAT và chứng từ in, đạt 3/3 trên bản sửa. Tình trạng phát hành hiện hành xem [Issue #55](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/issues/55).
 
 ## 30 tiêu chí
 
@@ -43,8 +43,8 @@ PASS ghi bằng chứng đã có trên phạm vi nêu trong từng dòng. Bằng
 | TC26 Lỗi nghiêm trọng | FAIL | Đã sửa nhãn VAT sai ở ứng viên. Chờ kiểm độc lập và hồi quy Windows. |
 | TC27 Giao diện | PASS | Windows có E2E Launcher, giao diện và ảnh quy trình mẫu Excel. |
 | TC28 Kiểm thử bắt buộc | FAIL | Chờ kết quả CI của ứng viên. |
-| TC29 Phiên bản, SHA-256, commit | FAIL | Bản v0.11.1 có BUILD_INFO và SHA-256. Ứng viên có nội dung mới nên cần định danh phát hành riêng. |
-| TC30 KCS và bàn giao | FAIL | Kiểm độc lập đã đối chiếu bản xuất phát. Bàn giao ứng viên sau khi có kết quả và định danh bản phát hành. |
+| TC29 Phiên bản, SHA-256, commit | FAIL | Bản v0.11.1 có BUILD_INFO và SHA-256. Chủ sở hữu đã phê duyệt v0.11.2 tại repo HAK_VC_HHH. SHA-256 và BUILD_INFO của ứng viên lấy từ Windows run của đúng nguồn phát hành. |
+| TC30 KCS và bàn giao | FAIL | Kiểm độc lập đã đối chiếu bản xuất phát. KCS đã đạt 3/3 kiểm tra bổ sung. Bàn giao bản phát hành sau khi kiểm và đối chiếu bộ cài v0.11.2. |
 
 ## Bộ cài đang phát hành
 
