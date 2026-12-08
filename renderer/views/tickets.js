@@ -56,7 +56,7 @@
         if (!result) return false;
         App.toast(t.trang_thai_duyet !== 'NHAP' && result.trang_thai_duyet === 'NHAP'
           ? 'Đã lưu. Phiếu chuyển về Nháp và cần duyệt lại.' : 'Đã lưu phiếu cân');
-        await App.reload();
+        if (App.viewId() === 'tickets') await App.reload();
       } }] });
   }
 

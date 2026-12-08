@@ -97,6 +97,13 @@ await page.getByText('Dòng 301–600 / 2.035', { exact: true }).waitFor();
 await page.locator('.kpi small').filter({ hasText: /^Mới$/ }).click();
 await page.getByText('Dòng 1–300 / 2.035', { exact: true }).waitFor();
 await page.click('[data-act=commit]'); await page.click('.modal .btn:has-text("Import")'); await page.waitForSelector('text=Import hoàn tất', { timeout: 60000 }); await shot('04-import-done');
+{
+  const ck = (ok, msg) => { if (!ok) errors.push('nhập liệu: ' + msg); };
+  const t = await page.textContent('[data-result]');
+  ck(/Việc tiếp theo/.test(t) && /Đối chiếu/.test(t) && /Chốt kỳ/.test(t), 'khối "Việc tiếp theo": ' + t.slice(0, 200));
+  ck((await page.locator('[data-result] [data-act=undo]').count()) === 1, 'nút hoàn tác lần import');
+}
+await nav('tickets');
 await page.keyboard.press('Control+k');
 await page.getByPlaceholder(/Tìm phiếu cân, biển số xe/).fill('1688');
 await page.locator('.quick-results').getByText('#1688', { exact: true }).first().click();
@@ -125,14 +132,6 @@ await riskSearch.waitFor();
 if ((await riskSearch.inputValue()) !== riskTicket) errors.push('Kiểm soát rủi ro không đưa số phiếu vào ô tìm kiếm');
 await page.locator('[data-sf=tickets] [data-sf-reset]').click();
 
-
-
-{
-  const ck = (ok, msg) => { if (!ok) errors.push('nhập liệu: ' + msg); };
-  const t = await page.textContent('[data-result]');
-  ck(/Việc tiếp theo/.test(t) && /Đối chiếu/.test(t) && /Chốt kỳ/.test(t), 'khối "Việc tiếp theo": ' + t.slice(0, 200));
-  ck((await page.locator('[data-result] [data-act=undo]').count()) === 1, 'nút hoàn tác lần import');
-}
 for (const [id, n] of [['dashboard', '05-dashboard'], ['tickets', '06-tickets'], ['statements', '07-statements'], ['rp:vehicle', '08-report-vehicle'], ['rp:carrier', '09-report-carrier'], ['prices', '10-prices'], ['fuel', '11-fuel'], ['cat:xe', '12-cat-xe'], ['cat:dia_diem', '13-cat-diadiem'], ['alerts', '14-alerts'], ['batches', '15-batches'], ['audit', '16-audit'], ['backup', '17-backup'], ['settings', '18-settings'], ['review', '19-review'], ['vehicle', '20-vehicle'], ['lock', '21-lock'], ['cat:hop_dong', '24-hop-dong']]) {
   await nav(id); await shot(n);
   const bad = await page.evaluate(() => {
