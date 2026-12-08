@@ -5,13 +5,14 @@
   const { FIELDS, units, trial } = App.excelTemplates;
   const templateName = (config) => config?.name || 'Tự nhận diện';
   const readingBadge = (name) => h('p', { 'data-import-reading': '1' }, 'Cách đọc đang dùng ', h('strong', { class: 'tag green' }, name));
-  const PHAN_LOAI = { NEW: 'green', EXACT_DUPLICATE: 'gray', KEY_CONFLICT: 'amber', IN_FILE_DUPLICATE: 'gray', ERROR: 'red' };
+  const PREVIEW_PAGE_SIZE = 300;
+  const PHAN_LOAI = { PENDING_ALREADY: 'gray', NEW: 'green', EXACT_DUPLICATE: 'gray', KEY_CONFLICT: 'amber', IN_FILE_DUPLICATE: 'gray', ERROR: 'red' };
 
   App.register('import', {
     async render(v) {
       const config = (await api('settings.all')).excel_import_templates;
       const defaultName = () => templateName(config?.templates.find((item) => item.id === config.defaultId));
-      const S = { step: 1, open: null, info: null, mapping: {}, sheet: null, headerRow: 0, headerRows: 1, templateId: null, strict: false, fallbackUnit: '', dotId: '', noiDenId: '', prev: null, filter: null, result: null, readAfterTotal: false };
+      const S = { step: 1, open: null, info: null, mapping: {}, sheet: null, headerRow: 0, headerRows: 1, templateId: null, strict: false, fallbackUnit: '', dotId: '', noiDenId: '', prev: null, filter: null, previewOffset: 0, result: null, readAfterTotal: false };
       const root = h('div', {});
       let committing = false;
       async function saveImport() {
@@ -37,7 +38,8 @@
         save: S.step === 3 && !committing ? saveImport : null,
       } : null);
       const steps = () => h('div', { class: 'steps' }, ['1. Chọn file', '2. Sheet & cột', '3. Xem trước', '4. Kết quả'].map((t, i) => h('div', { class: 'step ' + (S.step === i + 1 ? 'on' : S.step > i + 1 ? 'done' : '') }, t)));
-      const draw = () => { App.clear(root).append(steps()); ({ 1: s1, 2: s2, 3: s3, 4: s4 })[S.step](); };
+      let drawId = 0;
+      const draw = () => { App.clear(root).append(steps()); ({ 1: s1, 2: s2, 3: s3, 4: s4 })[S.step](++drawId); };
 
       function makeProgressBar(title) {
         const fill = h('div', { style: { width: '25%', height: '100%', background: 'linear-gradient(90deg, var(--brand), var(--champ))', transition: 'width .2s ease' } });
@@ -77,7 +79,7 @@
             const prev = await api('import.preview', previewOptions());
             if (prev) {
               S.prev = prev;
-              S.filter = null;
+              S.filter = null; S.previewOffset = 0;
               S.step = 3;
               draw();
               App.toast(`✓ Nhận diện thông minh: đọc thành công ${fmt.int(prev.counts.total)} phiếu từ sheet "${S.sheet}"`);
@@ -166,7 +168,7 @@
             const r = await call('import.preview', previewOptions());
             if (!r) return;
             prog.update(4, 'Bước 4/4: Hoàn tất xem trước');
-            S.prev = r; S.filter = null; S.step = 3; draw();
+            S.prev = r; S.filter = null; S.previewOffset = 0; S.step = 3; draw();
           } finally {
             prog.remove();
             if (S.step === 2 && previewBtn.isConnected) runCheck();
@@ -273,12 +275,14 @@
         runCheck();
       }
 
-      async function s3() {
+      async function s3(requestId) {
         const c = S.prev.counts;
+        const offset = S.previewOffset;
         const [d, carriers] = await Promise.all([
-          api('import.previewRows', { token: S.open.token, filter: S.filter, offset: 0, limit: 300 }),
+          api('import.previewRows', { token: S.open.token, filter: S.filter, offset, limit: PREVIEW_PAGE_SIZE }),
           api('catalog.options', { table: 'don_vi_van_chuyen' }),
         ]);
+        if (requestId !== drawId) return;
 
         const quickAssignVehicle = (bienSo) => {
           let selCarrier = '';
@@ -303,7 +307,7 @@
                 if (res && res.ok) {
                   App.toast(`Đã gán xe ${bienSo} vào đơn vị vận chuyển!`);
                   const newPrev = await call('import.preview', previewOptions());
-                  if (newPrev) { S.prev = newPrev; draw(); }
+                  if (newPrev) { S.prev = newPrev; S.previewOffset = 0; draw(); }
                   return true;
                 }
                 return false;
@@ -312,7 +316,7 @@
           });
         };
 
-        const chip = (key, label, n, cls = '') => h('div', { class: 'kpi click' + (cls ? ' ' + cls : ''), style: S.filter === key ? { outline: '2px solid var(--green)' } : null, onclick: () => { S.filter = S.filter === key ? null : key; draw(); } }, h('small', {}, label), h('b', {}, fmt.int(n)));
+        const chip = (key, label, n, cls = '') => h('div', { class: 'kpi click' + (cls ? ' ' + cls : ''), style: S.filter === key ? { outline: '2px solid var(--green)' } : null, onclick: () => { S.filter = S.filter === key ? null : key; S.previewOffset = 0; draw(); } }, h('small', {}, label), h('b', {}, fmt.int(n)));
         // Đối chiếu khối lượng: tổng KL đọc được ↔ dòng "Tổng cộng" của file; tổng tạm tính của phiếu mới
         const T = S.prev.totals || {}; const kgf = (v) => `${fmt.kg(v)} kg (${fmt.tan(v / 1000)} tấn)`;
         const klCls = (T.ignored_below_total > 0) || (T.lech_kg !== null && T.lech_kg !== undefined && T.lech_kg !== 0) ? 'bad' : 'ok';
@@ -326,7 +330,7 @@
               h('button', { class: 'btn amber sm', 'data-act': 'read-multi-block', onclick: async () => {
                 S.readAfterTotal = true;
                 const r = await call('import.preview', previewOptions());
-                if (r) { S.prev = r; S.filter = null; draw(); }
+                if (r) { S.prev = r; S.filter = null; S.previewOffset = 0; draw(); }
               } }, 'Đọc tiếp toàn bộ các khối phía dưới')
             )
           ));
@@ -336,7 +340,7 @@
             h('span', {}, S.prev.selectedDot ? `Đợt: ${S.prev.selectedDot.ma_dot}` : 'Chưa gán đợt'),
             S.prev.suggestedDotId && h('button', { class: 'btn ghost sm', 'data-act': 'accept-dot', onclick: async () => {
               const next = await call('import.preview', { ...previewOptions(), dotId: S.prev.suggestedDotId });
-              if (next) { S.dotId = next.selectedDot.id; S.prev = next; S.filter = null; draw(); }
+              if (next) { S.dotId = next.selectedDot.id; S.prev = next; S.filter = null; S.previewOffset = 0; draw(); }
             } }, `Dùng đợt gợi ý ${S.prev.suggestedDotCode}`),
             S.prev.noiDenId && h('span', {}, `Nơi đến mặc định: ${S.prev.noiDenName}`)),
           h('div', { class: 'chk-verdict ' + klCls, 'data-kl-check': '1' },
@@ -351,7 +355,7 @@
         h('div', { class: 'grid g6', style: { marginBottom: '12px' } }, chip('pendingAlready', 'Đã chờ kiểm tra (không mở thêm)', c.pendingAlready, ''), chip('unknownVehicle', 'Xe chưa xác định', c.unknownVehicle, c.unknownVehicle ? 'warn' : ''), chip('unknownLocation', 'Nơi xuất chưa rõ', c.unknownLocation, c.unknownLocation ? 'warn' : ''),
           chip('noPrice', 'Chưa có đơn giá', c.noPrice, c.noPrice ? 'warn' : ''), chip('multiplePrice', 'Xung đột giá', c.multiplePrice, c.multiplePrice ? 'warn' : '')),
         h('div', { class: 'card' }, table({
-          columns: [{ key: 'idx', label: 'Dòng', render: (r) => r.source_row || r.idx + 1, num: true }, { key: 'phan_loai', label: 'Phân loại', render: (r) => h('span', { class: `tag ${PHAN_LOAI[r.phan_loai]}` }, App.STATUS_TAG[r.phan_loai][1]) },
+          columns: [{ key: 'idx', label: 'Dòng', render: (r) => r.source_row || r.idx + 1, num: true }, { key: 'phan_loai', label: 'Phân loại', render: (r) => h('span', { class: `tag ${PHAN_LOAI[r.phan_loai] || 'gray'}` }, App.STATUS_TAG[r.phan_loai]?.[1] || r.phan_loai) },
             { key: 'so_phieu', label: 'Số phiếu', mono: true }, { key: 'ngay_gio_can_1', label: 'Ngày giờ cân 1', fmt: 'dt', mono: true },
             { key: 'bien_so', label: 'Biển số', mono: true, render: (r) => {
               const hasWarn = (r.warnings || []).some((w) => w === 'UNKNOWN_VEHICLE' || w === 'UNKNOWN_CARRIER');
@@ -367,8 +371,11 @@
             ...(S.mapping.tai_xe != null ? [{ key: 'tai_xe', label: 'Tài xế' }] : []),
             { key: 'kl_hang_kg', label: 'KL (kg)', fmt: 'kg' }, { key: 'don_gia', label: 'Đơn giá', fmt: 'money' }, { key: 'tien_truoc_vat', label: 'Trước VAT', fmt: 'money' },
             { key: 'warnings', label: 'Ghi chú', render: (r) => h('span', {}, (r.errors || []).join('; '), (r.warnings || []).map((w) => h('span', { class: 'tag red', style: { marginRight: '3px' } }, (App.STATUS_TAG[w] || [0, w])[1]))) }],
-          rows: d.rows, rowClass: (r) => (r.phan_loai === 'ERROR' ? 'err' : r.phan_loai === 'KEY_CONFLICT' ? 'flag' : r.phan_loai.includes('DUPLICATE') ? 'dup' : ''), wrapClass: 'tall' }),
-        h('p', { class: 'muted' }, `Hiển thị ${d.rows.length}/${d.total} dòng.`)),
+          rows: d.rows, rowClass: (r) => (r.phan_loai === 'ERROR' ? 'err' : r.phan_loai === 'KEY_CONFLICT' ? 'flag' : String(r.phan_loai ?? '').includes('DUPLICATE') ? 'dup' : ''), wrapClass: 'tall' }),
+        h('div', { class: 'row gap-s' },
+          h('button', { class: 'btn ghost sm', disabled: offset === 0, onclick: () => { S.previewOffset = Math.max(0, offset - PREVIEW_PAGE_SIZE); draw(); } }, '‹ Trang trước'),
+          h('span', { class: 'muted', 'aria-live': 'polite' }, d.total ? `Dòng ${fmt.int(offset + 1)}–${fmt.int(offset + d.rows.length)} / ${fmt.int(d.total)}` : 'Không có dòng phù hợp'),
+          h('button', { class: 'btn ghost sm', disabled: offset + PREVIEW_PAGE_SIZE >= d.total, onclick: () => { S.previewOffset = offset + PREVIEW_PAGE_SIZE; draw(); } }, 'Trang sau ›'))),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => { S.step = 2; draw(); } }, '‹ Quay lại'),
           (c.error + c.conflict + c.unknownVehicle + c.unknownLocation + c.noPrice + c.multiplePrice) > 0 ? h('button', { class: 'btn ghost', 'data-act': 'issues', title: 'Excel liệt kê từng dòng cần xử lý kèm lý do và cách xử lý — sửa rồi import lại, dòng đã đúng không bị trùng', onclick: () => App.exportXlsx('import.issuesXlsx', { token: S.open.token }) }, '⬇ Tải các dòng cần xử lý (Excel)') : null,
           h('button', { class: 'btn', 'data-act': 'commit', disabled: c.new + c.conflict === 0, onclick: saveImport }, `Import ${c.new} phiếu mới`)));

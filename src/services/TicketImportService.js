@@ -414,7 +414,7 @@ class TicketImportService {
       }
       this.db.run('UPDATE import_batch SET inserted_rows=?, duplicate_rows=?, conflict_rows=?, error_rows=? WHERE id=?', [inserted, dup, conflict, err, batchId]);
       this.audit.log('IMPORT', 'import_batch', batchId, null, { file: p.wb.fileName, sheet: p.sheetName, inserted, dup, conflict, err });
-      const calc = this.cost.recalc({ batchId });
+      const calc = this.cost.recalc({ batchId }, { rejectClosedAssignment: true });
       assertOpenForTickets(this.db, this.db.all(
         'SELECT ngay_gio_can_1, don_vi_van_chuyen_id FROM phieu_can WHERE import_batch_id=?', [batchId]));
       return { batchId, inserted, duplicate: dup, conflict, error: err, pendingAlready: pendingSkipped, calculated: calc.count };
@@ -568,7 +568,7 @@ class TicketImportService {
           businessKey(t), strongKey(t), fingerprint(t), old.id]);
         this.db.run(`UPDATE import_batch SET updated_rows = updated_rows + 1 WHERE id=?`, [r.batch_id]);
         if (duyetBat(this.settings)) this.db.run(`UPDATE phieu_can SET trang_thai_duyet='NHAP', duyet_boi=NULL, duyet_luc=NULL, nhap_boi=? WHERE id=?`, [this.audit.actor() || null, old.id]);   // dữ liệu đổi → cần duyệt lại
-        this.cost.recalc({ ids: [old.id] });
+        this.cost.recalc({ ids: [old.id] }, { rejectClosedAssignment: true });
         assertOpenForTickets(this.db, [this.db.get('SELECT ngay_gio_can_1, don_vi_van_chuyen_id FROM phieu_can WHERE id=?', [old.id])]);
       }
       this.db.run(`UPDATE import_batch_row SET hanh_dong=? WHERE id=?`, [action, rowId]);

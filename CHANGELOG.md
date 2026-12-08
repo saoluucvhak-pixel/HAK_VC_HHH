@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.11.3] — Import Excel, sửa phiếu cân và bảng giá
+
+- Sửa lỗi bước xem trước Import khi gặp phiếu đã chờ kiểm tra. Thêm phân trang 300 dòng.
+- Bổ sung sửa phiếu cân có lý do bắt buộc. Từ Dashboard, bấm cảnh báo để mở danh sách theo đúng số phiếu.
+- Bỏ qua tuyến giá cố định trong kỳ giá dầu, tính lại một lượt khi áp dụng bảng giá và chặn tự gán phiếu vào kỳ đã chốt.
+- Gộp cảnh báo theo phiếu. Xuất Excel giữ nguyên mã phiếu và các trường văn bản, kể cả khi bắt đầu bằng ký tự giống công thức.
+
 ## [0.11.2] — Sửa nhãn thuế trên chứng từ vận chuyển
 
 - Bảng tính đơn giá PDF và Excel ghi thuế suất của các phiếu đã duyệt trong kỳ, kể cả 0%. Kỳ có nhiều thuế suất ghi tổng thuế GTGT.

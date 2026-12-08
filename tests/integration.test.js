@@ -191,8 +191,12 @@ test('bảng tính đơn giá: từng bước khớp Excel, giả định giá d
   assert.ok(sim.gia_moi > r.gia_moi);
   const buf = await require('../src/excel/exporters').priceSheetWorkbook(sh);
   assert.ok(buf.length > 2000);
+  const recalc = app.cost.recalc.bind(app.cost);
+  const calls = [];
+  app.cost.recalc = (options) => { calls.push(options); return recalc(options); };
   const res = app.price.applySheet({ ngay_ap_dung: '2026-10-08', gia_dau: r.gia_dau_ap_dung + 1000 });
-  assert.ok(res.created > 0);
+  assert.ok(res.created > 1);
+  assert.deepEqual(calls, [{ all: true }]);
   assert.equal(app.price.activeRule(r.tuyen_id, '2026-10-08').don_gia_ap_dung, sim.gia_moi);
 });
 
@@ -580,4 +584,23 @@ test('bảng tính đơn giá PDF và Excel ghi VAT theo phiếu đã duyệt tr
     const vatRows = sheet.getRows(1, sheet.rowCount).filter((row) => /thuế gtgt/i.test(String(row.getCell(1).value)));
     assert.deepEqual(vatRows.map((row) => [row.getCell(1).value, row.getCell(5).value]), [[label, vat]]);
   }
+});
+
+test('kỳ giá dầu bỏ qua tuyến cố định và chỉ báo thiếu ở tuyến chưa có giá', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const destination = app.db.get("SELECT id FROM dia_diem WHERE ma='TIENSA'").id;
+  const addRoute = (code) => {
+    const origin = app.catalog.create('dia_diem', { ma: code, ten: code });
+    return app.catalog.create('tuyen_van_chuyen', { ma_tuyen: code, noi_xuat_id: origin.id, noi_den_id: destination, khoang_cach_km: 10 });
+  };
+  const fixed = addRoute('GIA-CD');
+  const unpriced = addRoute('GIA-THIEU');
+  app.price.createVersion({ tuyen_id: fixed.id, tu_ngay: '2026-09-01', don_gia: 120000, vat_percent: 8, phuong_thuc: 'CO_DINH' });
+  const kyId = app.price.createFuelPeriod({ ma_ky: 'TEST-MIXED', loai_dau: seed.gia_dau.loai_dau,
+    tu_ngay_tham_chieu: '2026-09-01', den_ngay_tham_chieu: '2026-09-30', ngay_ap_dung: '2026-10-01' });
+  const { items } = app.price.previewFuelPeriod(kyId);
+  assert.ok(items.some((i) => i.ma_tuyen === 'DH-TIENSA' && !i.skip));
+  assert.ok(!items.some((i) => i.tuyen_id === fixed.id));
+  assert.equal(items.find((i) => i.tuyen_id === unpriced.id).skip, 'Chưa có bảng giá');
 });

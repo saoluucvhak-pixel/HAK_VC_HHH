@@ -1,4 +1,5 @@
 'use strict';
+const { pageNumber } = require('../utils/pagination');
 /**
  * ĐỐI CHIẾU hệ thống (A) ↔ bảng kê/đề nghị thanh toán của đơn vị VC (B), cấp phiếu. (docs/RECONCILIATION_SPEC.md)
  * - matchRows(): hàm thuần, không đụng DB → dễ test.
@@ -230,7 +231,7 @@ class ReconciliationService {
     const rows = this.db.all(`SELECT k.*, pc.so_phieu a_so_phieu, pc.bien_so a_bien_so, pc.ngay_can a_ngay, pc.kl_hang_kg a_kl, pc.don_gia a_don_gia, pc.tien_truoc_vat a_tien, pc.tien_vat a_vat, pc.tong_tien a_tong,
         b.source_row, b.so_phieu b_so_phieu, b.bien_so_goc b_bien_so, b.ngay b_ngay, b.kl_hang_kg b_kl, b.don_gia b_don_gia, b.tien_truoc_vat b_tien, b.tien_vat b_vat, b.tong_tien b_tong
       FROM doi_chieu_ket_qua k LEFT JOIN phieu_can pc ON pc.id=k.phieu_can_id LEFT JOIN doi_chieu_dong_b b ON b.id=k.dong_b_id
-      WHERE ${w.join(' AND ')} ORDER BY CASE k.ket_qua WHEN 'KHOP' THEN 1 ELSE 0 END, k.id LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, p).map((r) => {
+      WHERE ${w.join(' AND ')} ORDER BY CASE k.ket_qua WHEN 'KHOP' THEN 1 ELSE 0 END, k.id LIMIT ? OFFSET ?`, [...p, pageNumber(limit), pageNumber(offset)]).map((r) => {
       for (const c of ['a_don_gia', 'a_tien', 'a_vat', 'a_tong', 'b_don_gia', 'b_tien', 'b_vat', 'b_tong']) r[c] = fromDb(r[c]);
       r.diffs = JSON.parse(r.chenh_lech_json || '[]'); return r;
     });

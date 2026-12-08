@@ -63,7 +63,9 @@ class SeedService {
         if (!this.db.get('SELECT id FROM ky_dieu_chinh_gia_dau WHERE ma_ky=?', [ma])) {
           const days = gd.chi_tiet.map((x) => x.ngay).sort();
           const kyId = this.price.createFuelPeriod({ ma_ky: ma, loai_dau: gd.loai_dau, tu_ngay_tham_chieu: days[0], den_ngay_tham_chieu: days[days.length - 1], ngay_ap_dung: ngay, ghi_chu: gd.ky_tham_chieu });
-          const out = this.price.approveFuelPeriod(kyId);
+          // Chỉ các tuyến được seed khai báo chuyển sang giá dầu tại ngày áp dụng mới dùng giá cố định làm gốc.
+          const seedTransitionRoutes = new Set(adjRules.filter((x) => x.tu_ngay === ngay).map((x) => x.tuyen));
+          const out = this.price.approveFuelPeriod(kyId, { seedTransitionRoutes });
           st.ky++; st.bang_gia += out.created.length;
         }
       }

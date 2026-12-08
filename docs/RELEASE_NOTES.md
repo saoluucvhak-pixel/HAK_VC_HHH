@@ -1,3 +1,14 @@
+# VC Cost 0.11.3 — Import Excel, sửa phiếu cân và bảng giá
+
+- Sửa lỗi bước xem trước Import khi gặp phiếu đã chờ kiểm tra. Thêm phân trang 300 dòng.
+- Bổ sung sửa phiếu cân có lý do bắt buộc. Từ Dashboard, bấm cảnh báo để mở danh sách theo đúng số phiếu.
+- Bỏ qua tuyến giá cố định trong kỳ giá dầu, tính lại một lượt khi áp dụng bảng giá và chặn tự gán phiếu vào kỳ đã chốt.
+- Gộp cảnh báo theo phiếu. Xuất Excel giữ nguyên mã phiếu và các trường văn bản, kể cả khi bắt đầu bằng ký tự giống công thức.
+
+Ứng dụng dùng SQLite schema 10 và giấy phép HAK offline. Xuất bản sao lưu ra ổ khác rồi đóng VC Cost trước khi chạy Setup. Đối chiếu bộ cài với `SHA256SUMS.txt`.
+
+---
+
 # VC Cost 0.11.2 — Sửa nhãn thuế trên chứng từ vận chuyển
 
 - Bảng tính đơn giá PDF và Excel hiển thị thuế suất của phiếu đã duyệt trong kỳ, gồm thuế suất 0%. Kỳ có nhiều thuế suất hiển thị tổng thuế GTGT.

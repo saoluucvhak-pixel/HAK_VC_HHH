@@ -546,7 +546,7 @@ app.whenReady().then(async () => {
     fs.copyFileSync(src, r.filePath);
     return r.filePath;
   });
-  ipcMain.handle('shell.showItem', (e, p) => { if (isMainSender(e)) shell.showItemInFolder(p); });
+  ipcMain.handle('shell.showItem', (e, p) => { if (isMainSender(e) && typeof p === 'string' && fs.existsSync(p)) shell.showItemInFolder(p); });
   createWindow();
   if (process.env.VCCOST_SMOKE) runSmoke();
   else {

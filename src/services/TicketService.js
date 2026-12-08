@@ -45,6 +45,9 @@ class TicketService {
         if (!d) throw new ValidationError('Đợt không tồn tại');
         if (d.trang_thai === 'KHOA') throw new ValidationError('Đợt đích đã khóa');
       }
+      if (ch.noi_den_id != null && !this.db.get("SELECT id FROM dia_diem WHERE id=? AND trang_thai='ACTIVE'", [ch.noi_den_id])) {
+        throw new ValidationError('Nơi đến không tồn tại hoặc không còn hiệu lực');
+      }
       if ('bien_so' in ch) {
         if (!isValidPlate(ch.bien_so)) throw new ValidationError('Biển số không hợp lệ');
         ch.bien_so_chuan = normalizePlate(ch.bien_so); ch.bien_so = displayPlate(ch.bien_so);
@@ -61,13 +64,13 @@ class TicketService {
       // Bật duyệt phiếu: sửa số liệu → phiếu về Nháp, người sửa gần nhất không tự duyệt được (cần duyệt lại)
       // Chuyển đợt không đổi tiền nên KHÔNG đưa phiếu đã duyệt về Nháp (nếu có, phiếu biến khỏi Dashboard/Bảng kê và chặn chốt đợt đích)
       if (duyetBat(this.cost && this.cost.settings) && Object.keys(ch).some((k) => FINANCIAL.includes(k) && k !== 'dot_van_chuyen_id')) { ch.trang_thai_duyet = 'NHAP'; ch.duyet_boi = null; ch.duyet_luc = null; ch.nhap_boi = this.audit.actor() || null; }
-      const merged = { ...old, ...ch, noi_xuat: old.noi_xuat_goc, bien_so: ch.bien_so || old.bien_so_goc };
+      const merged = { ...old, ...ch, noi_xuat: old.noi_xuat_goc, bien_so: ch.bien_so || old.bien_so || old.bien_so_goc };
       ch.business_key = businessKey(merged); ch.strong_key = strongKey(merged); ch.fingerprint = fingerprint(merged);
       const cols = Object.keys(ch);
       this.db.run(`UPDATE phieu_can SET ${cols.map((c) => `${c}=?`).join(',')}, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...cols.map((c) => ch[c]), id]);
       const oldVals = Object.fromEntries(cols.map((c) => [c, old[c]]));
       this.audit.log('dot_van_chuyen_id' in ch && cols.length <= 4 ? 'MOVE_TICKET' : 'UPDATE_TICKET', 'phieu_can', id, oldVals, ch, note);
-      this.cost.recalc({ ids: [id] });
+      this.cost.recalc({ ids: [id] }, { rejectClosedAssignment: true });
       if ('bien_so' in ch) this.cost.syncTimeAlerts([old.bien_so_chuan]);
       const updated = this.get(id);
       if (updated.ngay_can !== old.ngay_can || updated.don_vi_van_chuyen_id !== old.don_vi_van_chuyen_id) {

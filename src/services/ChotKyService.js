@@ -114,18 +114,29 @@ class ChotKyService {
 
 }
 
+function closedDatePeriods(db) {
+  return db.all(`SELECT ma, tu_ngay, den_ngay, don_vi_van_chuyen_id FROM chot_ky
+                 WHERE loai='KY' AND trang_thai='DA_CHOT'`);
+}
+
+function closedPeriodForTicket(periods, date, carrier) {
+  if (!date) return;
+  return periods.find((p) => date >= p.tu_ngay && date <= p.den_ngay
+    && (p.don_vi_van_chuyen_id === null || p.don_vi_van_chuyen_id === carrier));
+}
+
+function closedPeriodError(period, date) {
+  return new ValidationError(`Có phiếu thuộc kỳ đã chốt (${period.ma}), ngày ${date}. Mở khóa kỳ trước khi ghi phiếu.`);
+}
+
 function assertOpenForTickets(db, tickets) {
   if (!tickets.length) return;
-  const periods = db.all(`SELECT ma, tu_ngay, den_ngay, don_vi_van_chuyen_id FROM chot_ky
-                          WHERE loai='KY' AND trang_thai='DA_CHOT'`);
+  const periods = closedDatePeriods(db);
   for (const t of tickets) {
     const date = t.ngay_gio_can_1?.slice(0, 10);
-    if (!date) continue;
-    const carrier = t.don_vi_van_chuyen_id;
-    const hit = periods.find((p) => date >= p.tu_ngay && date <= p.den_ngay
-      && (p.don_vi_van_chuyen_id === null || p.don_vi_van_chuyen_id === carrier));
-    if (hit) throw new ValidationError(`Có phiếu thuộc kỳ đã chốt (${hit.ma}), ngày ${date}. Mở khóa kỳ trước khi ghi phiếu.`);
+    const hit = closedPeriodForTicket(periods, date, t.don_vi_van_chuyen_id);
+    if (hit) throw closedPeriodError(hit, date);
   }
 }
 
-module.exports = { ChotKyService, assertOpenForTickets };
+module.exports = { ChotKyService, assertOpenForTickets, closedDatePeriods, closedPeriodForTicket, closedPeriodError };
