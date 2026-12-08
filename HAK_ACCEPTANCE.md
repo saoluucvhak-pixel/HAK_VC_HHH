@@ -2,9 +2,15 @@
 
 Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đợt/tàu, hợp đồng, giá và kỳ điều chỉnh dầu. Quy trình gồm nhập, sửa, xóa, duyệt phiếu cân, tính cước, tổng hợp, đối chiếu, xuất chứng từ, chốt kỳ và bảo vệ dữ liệu theo công ty. Bảng kê xác định giá trị thanh toán. Theo dõi số dư và thu chi công nợ nằm ngoài phạm vi.
 
+## Nghiệm thu thay đổi v0.11.3
+
+- Phạm vi thay đổi gồm xem trước và phân trang Import, sửa phiếu có phân quyền, điều hướng Dashboard, kỳ giá dầu, bảo vệ kỳ đã chốt và xuất Excel. SQLite schema 10 và cơ chế giấy phép offline giữ theo v0.11.2.
+- PR #63 có bằng chứng tại chỗ cho 364 ca Node đạt, 1 ca DPAPI dành riêng cho Windows, đối chiếu V.47 khớp Excel, RC1 đạt và Chromium đạt cả luồng sửa phiếu, phân trang và trạng thái Đã chờ kiểm tra.
+- Bằng chứng phát hành của phiên bản này được ghi sau khi lượt Windows build của commit nguồn hoàn tất và xác minh được các tệp Setup, Portable, SHA-256 và BUILD_INFO.
+
 ## Mốc và bằng chứng
 
-- Bản đang phát hành là **v0.11.1**, nguồn `7a19ac63c612d16fb5ecc58659989cac18d4cc71`. CI Linux [47661183749](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661183749), Windows build và nghiệm thu [47661186095](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661186095/job/146118882509), phát hành [47663433318](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47663433318).
+- Mốc phát hành trước là **v0.11.1**, nguồn `7a19ac63c612d16fb5ecc58659989cac18d4cc71`. CI Linux [47661183749](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661183749), Windows build và nghiệm thu [47661186095](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661186095/job/146118882509), phát hành [47663433318](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47663433318).
 - Main khi bắt đầu rà là `c8597e1662303f7fa487fe5215fee9772b81fde6`. Hai thay đổi so với nguồn release là tài liệu. [CI Linux](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48071912251) · [Windows và bộ cài](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48071912312/job/147496678735).
 - **Stable v0.11.2** sửa nhãn VAT Bảng tính đơn giá PDF/Excel. Hồi quy đạt ở 0%, 10% và kỳ có cả hai mức. Nguồn bộ cài `719f2e9736975d2b3e3e2c33840eb7797d2e46e9`. [CI PR](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48106223326) · [Windows PR](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48106223414) · [Windows phát hành](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48107548769) · [Release run](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48112880769)
 - KCS đối chiếu phạm vi CI, tái hiện nhãn 8% cho dữ liệu 0% ở cả hai định dạng và kiểm ranh giới QA/production. KCS chạy lại 3 ca hồi quy VAT và chứng từ in, đạt 3/3 trên bản sửa. Tình trạng phát hành hiện hành xem [Issue #55](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/issues/55).
