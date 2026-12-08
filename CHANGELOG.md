@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Chưa phát hành
+
+- Bảng tính đơn giá PDF và Excel ghi thuế suất của các phiếu đã duyệt trong kỳ, kể cả 0%. Kỳ có nhiều thuế suất ghi tổng thuế GTGT.
+- Bổ sung hồ sơ nghiệm thu 30 tiêu chí theo [HAK Master V4.0](HAK_MASTER_V4.0.md).
+
 ## [0.11.1] — Đồng bộ phát hành chính thức với kết quả hậu kiểm v0.11.0 (schema 10, không đổi)
 - **Đồng bộ hồ sơ & kiểm thử hậu kiểm (không sửa lỗi mã nguồn sản phẩm so với `0.11.0`)**: Phát hành `0.11.1` đồng bộ trực tiếp từ nhánh `main` (`a771c21`) sau khi hoàn tất đợt hậu kiểm có điều kiện của `0.11.0`; giữ nguyên bản phát hành `0.11.0` (`v0.11.0`).
 - **Bằng chứng & công cụ hậu kiểm bổ sung**: Bổ sung kiểm thử hành vi (`tests/v33-behavior-closure.test.js`, `tests/v33-install-admin-behavior.test.js`), kiểm định 18 tiêu chí `License Center V2.0 RC1` ghim đúng SHA `6d93ce29…` (`scripts/audit-rc1-pinned.mjs`), kiểm chứng 2 ca **Standard User** trên Windows cô lập (`scripts/audit-su-two-cases.ps1`, `docs/evidence/post-release-0.11.0/su-two-cases-results.json`), gói kiểm thử bán tự động `W08` (`scripts/run-w08-credui-interactive.ps1`), và đồng bộ ma trận 215 tiêu chí (`151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A`).
