@@ -1,5 +1,12 @@
 # HAK PROGRESS — HAK_VC_HHH
 
+## Hậu kiểm v0.11.1 · Issue #55
+
+- [NSIS Wizard](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378375) và [NSIS Edge](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378075) PASS trên Setup v0.11.1 phát hành, cùng SHA-256 công bố. W08 CredUI desktop giữ kết quả 4/4 trong phạm vi helper với tài khoản QA.
+- B01 desktop dùng EXE giữ dữ liệu và giấy phép qua các pha trên hồ sơ một người. Run [47749559484](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) đạt bốn tài khoản trong SOURCE/QA. B01 nhiều tài khoản bằng EXE phát hành là `BLOCKED_ENV`. Thiếu quyền truy cập VM Windows desktop cách ly có hồ sơ thử v0.10.0 kích hoạt hợp lệ. Các pha lần chạy này đều `NOT_RUN`.
+- Digest của cả ba tệp khớp dữ liệu GitHub Releases và hồ sơ desktop đã lưu. Chưa tải lại và tính SHA-256 độc lập trong phiên này. Cloud executor báo lỗi khởi động.
+- KCS agent đã đối chiếu hồ sơ đúng phạm vi. Ma trận giữ 151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A. G3 và G4 giữ PARTIAL, chữ ký nhân sự để trống. [Bằng chứng hậu kiểm](evidence/post-release-0.11.0/b01-0.11.1-multi-account-checkpoint.json).
+
 ## Nguồn và phiên bản
 
 - Baseline `main` `adfe936741d74f0def1fdcfb2f0f618e2c53005c`. Bộ tiêu chuẩn tại `dfe0458dd7e3ac5540c29a03162bc7689af9b2da`.
