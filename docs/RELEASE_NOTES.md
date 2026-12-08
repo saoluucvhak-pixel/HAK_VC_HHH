@@ -1,3 +1,14 @@
+# VC Cost 0.11.4 — Xem trước bản in A4 và ổn định môi trường dev
+
+- Thêm xem trước A4 cho Bảng kê, Bảng tính đơn giá và hai biểu mẫu ký. Có thể in, xuất PDF hoặc Excel từ cửa sổ xem trước.
+- Cải thiện tải tệp, Tra cứu nhanh và thông báo kết quả duyệt phiếu.
+- Giới hạn tệp tĩnh và dữ liệu gửi lên máy chủ dev, xử lý lỗi URL và JSON, chuẩn hóa phân trang SQL.
+- Cải thiện tương thích Node SQLite và môi trường dùng thử Linux/headless.
+
+Ứng dụng dùng SQLite schema 10 và giấy phép HAK offline. Xuất bản sao lưu ra ổ khác và đóng ứng dụng trước khi chạy Setup. Đối chiếu các tệp tải về với `SHA256SUMS.txt`.
+
+---
+
 # VC Cost 0.11.3 — Import Excel, sửa phiếu cân và bảng giá
 
 - Sửa lỗi bước xem trước Import khi gặp phiếu đã chờ kiểm tra. Thêm phân trang 300 dòng.
