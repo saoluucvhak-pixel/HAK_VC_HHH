@@ -4,12 +4,75 @@
   const { h, fmt, api, call, table, tag } = App;
   const FLAG_TXT = { LONG_WEIGH_DURATION: 'Cân quá lâu', SHORT_GAP: 'Hai chuyến sát nhau', REVERSE_WEIGHING: 'Cân ngược', INVALID_TIME: 'Thời gian lỗi', SHORT_WEIGH_DURATION: 'Cân quá nhanh', OVERLAP_PREVIOUS_TRIP: 'Chồng chuyến trước' };
 
+  async function editTicket(t) {
+    const [locations, batches] = await Promise.all([
+      call('catalog.options', { table: 'dia_diem' }),
+      call('catalog.options', { table: 'dot_van_chuyen' }),
+    ]);
+    if (!locations || !batches) return;
+    const inputs = [];
+    const field = (key, label, input, read = () => input.value.trim()) => {
+      inputs.push({ key, input, read, before: read() });
+      return h('label', { class: 'field' }, label, input);
+    };
+    const textField = (key, label, options = {}) => field(key, label, h('input', { value: t[key] ?? '', ...options }));
+    const weight = (key, label, required = false) => {
+      const input = h('input', { inputmode: 'decimal', required, value: t[key] ?? '' });
+      return field(key, label, input, () => input.value === '' ? null : Number(input.value));
+    };
+    const select = (key, label, rows, enabled) => {
+      const input = h('select', {}, h('option', { value: '' }, '— Không chọn —'),
+        rows.filter((r) => enabled(r) || r.id === t[key]).map((r) => h('option', { value: r.id }, r.label)));
+      if (t[key] != null && !rows.some((r) => r.id === t[key])) input.append(h('option', { value: t[key] }, `#${t[key]}`));
+      input.value = t[key] ?? '';
+      return field(key, label, input, () => input.value ? Number(input.value) : null);
+    };
+    const returned = h('input', { type: 'checkbox', checked: !!t.xe_tra_ve });
+    const note = h('textarea', { required: true, rows: 2 });
+    App.modal({ title: `Sửa phiếu cân ${t.so_phieu}`, wide: true,
+      body: h('div', {},
+        h('div', { class: 'grid g2' },
+          textField('ngay_gio_can_1', 'Ngày giờ cân 1', { type: 'datetime-local', step: 1, required: true }),
+          textField('ngay_gio_can_2', 'Ngày giờ cân 2', { type: 'datetime-local', step: 1 }),
+          textField('bien_so', 'Biển số', { required: true }),
+          textField('loai_hang', 'Loại hàng'),
+          weight('can_lan_1', 'Cân lần 1 (kg)'), weight('can_lan_2', 'Cân lần 2 (kg)'),
+          weight('kl_hang_kg', 'Khối lượng hàng (kg)', true),
+          select('noi_den_id', 'Nơi đến', locations, (r) => r.trang_thai === 'ACTIVE'),
+          select('dot_van_chuyen_id', 'Đợt / tàu', batches, (r) => r.trang_thai === 'MO'),
+          field('xe_tra_ve', 'Xe trả về', returned, () => returned.checked ? 1 : 0)),
+        field('ghi_chu', 'Ghi chú', h('textarea', { rows: 2 }, t.ghi_chu ?? '')),
+        h('label', { class: 'field' }, 'Lý do sửa (bắt buộc)', note)),
+      actions: [{ label: 'Hủy', primary: false }, { label: 'Lưu thay đổi', act: 'edit-ticket', onClick: async () => {
+        if (!note.value.trim()) { App.toast('Cần ghi lý do sửa phiếu', true); note.focus(); return false; }
+        if (inputs.some(({ input }) => !input.reportValidity())) return false;
+        const data = {};
+        for (const { key, read, before } of inputs) {
+          const value = read();
+          if (!Object.is(value, before)) data[key] = value;
+        }
+        if (!Object.keys(data).length) { App.toast('Chưa có thay đổi', true); return false; }
+        const result = await call('tickets.update', { id: t.id, data, note: note.value.trim() });
+        if (!result) return false;
+        App.toast(t.trang_thai_duyet !== 'NHAP' && result.trang_thai_duyet === 'NHAP'
+          ? 'Đã lưu. Phiếu chuyển về Nháp và cần duyệt lại.' : 'Đã lưu phiếu cân');
+        await App.reload();
+      } }] });
+  }
+
   async function explain(id) {
     const e = await call('tickets.explain', { id });
     if (!e) return;
     const t = e.ticket; const r = e.rule;
     const kv = (k, val) => h('div', { class: 'row gap-s' }, h('span', { class: 'muted', style: { width: '170px' } }, k), h('b', {}, val ?? '—'));
-    App.modal({ title: `Vì sao phiếu ${t.so_phieu} có giá này?`, wide: true, actions: [{ label: 'Xóa phiếu này', cls: 'danger', onClick: () => { setTimeout(() => delTickets([t.id], () => { App.refreshInfo(); App.reload(); }), 0); } }, { label: 'Đóng', primary: false }],
+    const actions = [{ label: 'Đóng', primary: false }];
+    if (t.trang_thai === 'ACTIVE' && !t.chot_ky_id && t.dot_status !== 'KHOA' && App.actionAllowed('edit-ticket')) {
+      actions.unshift({ label: '✏ Sửa phiếu', act: 'edit-ticket', onClick: async (close) => { close(); await editTicket(t); return false; } });
+    }
+    if (App.actionAllowed('del-selected')) actions.unshift({ label: 'Xóa phiếu này', cls: 'danger', onClick: () => {
+      setTimeout(() => delTickets([t.id], () => { App.refreshInfo(); App.reload(); }), 0);
+    } });
+    App.modal({ title: `Vì sao phiếu ${t.so_phieu} có giá này?`, wide: true, actions,
       body: h('div', {}, kv('Biển số', t.bien_so), t.tai_xe && kv('Tài xế', t.tai_xe), kv('Khối lượng', `${fmt.kg(t.kl_hang_kg)} kg`), kv('Trạng thái', App.STATUS_TAG[t.trang_thai_tinh_gia] ? App.STATUS_TAG[t.trang_thai_tinh_gia][1] : t.trang_thai_tinh_gia),
         kv('Đơn giá áp dụng', fmt.money(t.don_gia)), kv('Thành tiền trước VAT', fmt.money(t.tien_truoc_vat)), kv('VAT', `${t.ty_le_vat ?? ''}% = ${fmt.money(t.tien_vat)}`), kv('Tổng', fmt.money(t.tong_tien)),
         r ? h('div', { style: { marginTop: '10px' } }, h('h3', {}, 'Bảng giá áp dụng'), kv('Mã bảng giá', r.ma_bang_gia), kv('Hiệu lực', `${fmt.date(r.tu_ngay)} → ${r.den_ngay ? fmt.date(r.den_ngay) : 'nay'}`), kv('Phương thức', r.phuong_thuc),
@@ -38,7 +101,7 @@
 
   App.register('tickets', {
     async render(v, params = {}) {
-      Object.assign(App.state.filter, Object.fromEntries(Object.entries(params).filter(([k]) => ['tu_ngay', 'den_ngay', 'dot_id', 'noi_xuat_id', 'don_vi_id'].includes(k))));
+      Object.assign(App.state.filter, Object.fromEntries(Object.entries(params).filter(([k]) => ['tu_ngay', 'den_ngay', 'dot_id', 'noi_xuat_id', 'don_vi_id', 'search'].includes(k))));
       // Đi từ Dashboard/báo cáo sang: gán điều kiện vào bộ lọc dùng chung (hiện thành chip, không lọc ngầm)
       if (params.chua_tinh_gia) App.state.filter.trang_thai = params.trang_thai_tinh_gia || 'CHUA_TINH'; else if (params.trang_thai_tinh_gia) App.state.filter.trang_thai = params.trang_thai_tinh_gia;
       const st = { offset: 0, limit: 100, sort: 'ngay_gio_can_1', dir: 'asc' };

@@ -22,8 +22,10 @@ async function setup() {
     const o = await ok('import.open', { base64: (await xlsxBuffer([H, ...rows])).toString('base64'), fileName });
     const si = await ok('import.sheetInfo', { token: o.token, sheetName: o.suggestedSheet });
     const pv = await ok('import.preview', { token: o.token, sheetName: si.sheetName, headerRow: si.headerRow, mapping: si.mapping });
+    const pendingPage = await ok('import.previewRows', { token: o.token, filter: 'pendingAlready', offset: 0, limit: 1 });
+    const afterPending = await ok('import.previewRows', { token: o.token, filter: 'pendingAlready', offset: 1, limit: 1 });
     const cm = await ok('import.commit', { token: o.token });
-    return { pv, cm };
+    return { pv, cm, pendingPage, afterPending };
   };
   return { rt, ok, t0, conflictRow, importRows };
 }
@@ -37,6 +39,9 @@ test('nhập 2 lần cùng một dòng xung đột → chỉ 1 dòng chờ; lầ
     const b = await importRows([conflictRow()], 'b.xlsx');
     assert.equal(b.pv.counts.pendingAlready, 1, 'bước xem trước phải hiện riêng số dòng đã chờ kiểm tra');
     assert.equal(b.pv.counts.conflict, 0);
+    assert.equal(b.pendingPage.total, 1);
+    assert.equal(b.pendingPage.rows[0].phan_loai, 'PENDING_ALREADY');
+    assert.deepEqual(b.afterPending, { total: 1, rows: [] });
     const pend = await ok('import.pending', {});
     assert.equal(pend.filter((p) => p.phieu_can_id === t0.id).length, 1, 'chỉ 1 dòng chờ cho cùng phiếu');
     const row = rt.app.db.get(`SELECT phan_loai, hanh_dong, errors_json, raw_json FROM import_batch_row WHERE batch_id=? `, [b.cm.batchId]);

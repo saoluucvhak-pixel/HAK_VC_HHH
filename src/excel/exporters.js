@@ -44,11 +44,11 @@ function addTable(ws, { title, subtitle, cols, rows, startRow = 1, totalLabel = 
     ws.getColumn(i + 1).width = c.width || 14;
   });
   ws.getRow(r).height = 30;
-  for (const row of rows) {
+  for (const [idx, row] of rows.entries()) {
     r++;
     cols.forEach((c, i) => {
       const cell = ws.getCell(r, i + 1);
-      let v = typeof c.value === 'function' ? c.value(row) : row[c.key];
+      let v = typeof c.value === 'function' ? c.value(row, idx) : row[c.key];
       if (c.text && v !== null && v !== undefined) v = String(v);
       if ((c.fmt === 'date' || c.fmt === 'day') && typeof v === 'string') v = toDate(v);
       cell.value = v === undefined ? null : v;
@@ -89,13 +89,13 @@ async function ticketsWorkbook(data, filter, { labels = null, nhapBoQua = 0 } = 
   addTable(ws, {
     title: 'DỮ LIỆU PHIẾU CÂN', subtitle: `Lọc: ${labels ? labels.map(([k, v]) => `${k}: ${v}`).join('; ') || 'Tất cả' : filterText(filter)} — ${data.total} phiếu${nhapBoQua ? ` (không gồm ${nhapBoQua} phiếu Nháp chưa duyệt)` : ''}. Gồm Nháp khi lọc Nháp rõ ràng; bảng kê thanh toán chỉ dùng phiếu đã duyệt.`,
     cols: [
-      { header: 'STT', value: (r) => data.rows.indexOf(r) + 1, width: 6 },
+      { header: 'STT', value: (_r, idx) => idx + 1, width: 6 },
       { header: 'Số phiếu', key: 'so_phieu', text: true, width: 10, count: true },
       { header: 'Ngày giờ cân 1', key: 'ngay_gio_can_1', fmt: 'date', width: 17 },
       { header: 'Ngày giờ cân 2', key: 'ngay_gio_can_2', fmt: 'date', width: 17 },
       { header: 'Biển số', key: 'bien_so', text: true, width: 12 },
       { header: 'Đơn vị VC', key: 'don_vi', width: 10 },
-      { header: 'Nơi xuất', value: (r) => r.noi_xuat || r.noi_xuat_goc, width: 14 },
+      { header: 'Nơi xuất', value: (r) => r.noi_xuat || r.noi_xuat_goc, text: true, width: 14 },
       { header: 'Nơi đến', key: 'noi_den', width: 14 },
       { header: 'Tuyến', key: 'tuyen', width: 12 },
       { header: 'Cân lần 1', key: 'can_lan_1', fmt: 'kg' },
@@ -110,7 +110,7 @@ async function ticketsWorkbook(data, filter, { labels = null, nhapBoQua = 0 } = 
       { header: 'Trạng thái duyệt', value: (r) => r.trang_thai_duyet === 'NHAP' ? 'Nháp' : 'Đã duyệt', width: 16 },
       { header: 'Trạng thái giá', key: 'trang_thai_tinh_gia', width: 14 },
       { header: 'Đối chiếu', key: 'trang_thai_doi_chieu', width: 14 },
-      { header: 'Ghi chú', key: 'ghi_chu', width: 20 },
+      { header: 'Ghi chú', key: 'ghi_chu', text: true, width: 20 },
     ],
     rows: data.rows,
   });
@@ -128,7 +128,7 @@ async function timelineWorkbook(bienSo, rows, f) {
       { header: 'Giờ cân 1', key: 'ngay_gio_can_1', fmt: 'date', width: 17 },
       { header: 'Giờ cân 2', key: 'ngay_gio_can_2', fmt: 'date', width: 17 },
       { header: 'Số phiếu', key: 'so_phieu', text: true, count: true },
-      { header: 'Nơi xuất', value: (x) => x.noi_xuat || x.noi_xuat_goc },
+      { header: 'Nơi xuất', value: (x) => x.noi_xuat || x.noi_xuat_goc, text: true },
       { header: 'Nơi đến', key: 'noi_den' },
       { header: 'KL (KG)', key: 'kl_hang_kg', fmt: 'kg', sum: true },
       { header: 'KL (tấn)', key: 'kl_hang_tan', fmt: 'tan', sum: true },
@@ -158,7 +158,7 @@ async function reconWorkbook(batch, rows) {
     { header: 'KL HT (kg)', key: 'a_kl', fmt: 'kg' }, { header: 'KL ĐT (kg)', key: 'b_kl', fmt: 'kg' }, { header: 'Chênh KL', value: (x) => diff(x, 'kl_hang_kg'), fmt: 'kg' },
     { header: 'Đơn giá HT', key: 'a_don_gia', fmt: 'money' }, { header: 'Đơn giá ĐT', key: 'b_don_gia', fmt: 'money' }, { header: 'Chênh giá', value: (x) => diff(x, 'don_gia'), fmt: 'money' },
     { header: 'Tiền HT', key: 'a_tien', fmt: 'money2', width: 16 }, { header: 'Tiền ĐT', key: 'b_tien', fmt: 'money2', width: 16 }, { header: 'Chênh tiền', value: (x) => diff(x, 'tien_truoc_vat'), fmt: 'money2', width: 16 },
-    { header: 'Xử lý', value: (x) => XL[x.xu_ly] || x.xu_ly }, { header: 'Ghi chú', key: 'ghi_chu', width: 28 },
+    { header: 'Xử lý', value: (x) => XL[x.xu_ly] || x.xu_ly }, { header: 'Ghi chú', key: 'ghi_chu', text: true, width: 28 },
   ];
   const sub = `Lô: ${batch.ten} · tổng ${rows.length} dòng`;
   addTable(wb.addWorksheet('Bảng đối chiếu'), { title: 'BẢNG ĐỐI CHIẾU HỆ THỐNG – ĐỐI TÁC', subtitle: sub, cols, rows });
@@ -371,7 +371,7 @@ async function statementWorkbook(doc) {
     { header: 'Số phiếu', w: 11, text: true, get: (x) => x.so_phieu },
     { header: 'Ngày giờ cân', w: 17, align: 'center', get: (x) => { const d = x.ngay_gio_can_1 || ''; return d ? `${dmy(d.slice(0, 10))} ${d.slice(11, 16)}` : ''; } },
     { header: 'Biển số', w: 12, text: true, get: (x) => x.bien_so },
-    { header: 'Nơi xuất', w: 22, wrap: true, get: (x) => x.noi_xuat || x.noi_xuat_goc },
+    { header: 'Nơi xuất', w: 22, text: true, wrap: true, get: (x) => x.noi_xuat || x.noi_xuat_goc },
     { header: 'Nơi đến', w: 18, wrap: true, get: (x) => x.noi_den },
     { header: 'KL hàng (kg)', w: 13, fmt: 'kg', get: (x) => x.kl_hang_kg },
     { header: 'KL (tấn)', w: 11, fmt: 'tan', get: (x) => x.kl_hang_tan },

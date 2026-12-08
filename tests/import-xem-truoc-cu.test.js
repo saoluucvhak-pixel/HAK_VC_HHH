@@ -87,3 +87,31 @@ test('chốt ngày theo đơn vị chỉ chặn phiếu của đơn vị đã ch
     assert.equal(rt.app.db.get("SELECT COUNT(*) n FROM phieu_can WHERE so_phieu IN ('SCOPE-MIX','SCOPE-LOCK')").n, 0);
   } finally { rt.close(); }
 });
+
+test('gán xe sau khi chốt kỳ theo đơn vị không đưa phiếu thiếu xe vào kỳ đã chốt', async () => {
+  const rt = await mk();
+  try {
+    const { app } = rt;
+    const existing = app.db.get("SELECT ngay_can, don_vi_van_chuyen_id FROM phieu_can WHERE trang_thai_tinh_gia='OK' LIMIT 1");
+    const date = existing.ngay_can;
+    const plate = '99H-99999';
+    const batch = await preview(rt, [['LATE-VEHICLE', plate, 'Quế Sơn', date + 'T08:00:00', date + 'T08:30:00', 13000, 30000, 17000]], 'late.xlsx');
+    await ok(rt, 'import.commit', { token: batch.token });
+    const ticket = () => app.db.get("SELECT * FROM phieu_can WHERE so_phieu='LATE-VEHICLE'");
+    assert.equal(ticket().trang_thai_tinh_gia, 'UNKNOWN_VEHICLE');
+    const period = app.lock.lock({ loai: 'KY', tu_ngay: date, den_ngay: date, don_vi_id: existing.don_vi_van_chuyen_id });
+    const before = ticket();
+    await ok(rt, 'vehicles.quickAssign', { bien_so: plate, don_vi_van_chuyen_id: existing.don_vi_van_chuyen_id, tu_ngay: date });
+    const after = ticket();
+    assert.equal(after.don_vi_van_chuyen_id, null);
+    assert.equal(after.chot_ky_id, null);
+    assert.equal(after.tong_tien, before.tong_tien);
+    assert.notEqual(after.trang_thai_tinh_gia, 'OK');
+    assert.equal(app.cost.recalc({ ids: [before.id] }).count, 0);
+
+    app.lock.unlock(period.id, 'Mở lại kỳ sau kiểm thử');
+    assert.equal(app.cost.recalc({ ids: [before.id] }).count, 1);
+    assert.equal(ticket().don_vi_van_chuyen_id, existing.don_vi_van_chuyen_id);
+    assert.equal(ticket().trang_thai_tinh_gia, 'OK');
+  } finally { rt.close(); }
+});

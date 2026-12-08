@@ -86,6 +86,7 @@ const App = (() => {
   };
 
   const STATUS_TAG = {
+    PENDING_ALREADY: ['gray', 'Đã chờ kiểm tra'],
     OK: ['green', 'Đã tính giá'], CHUA_TINH: ['gray', 'Chưa tính'], NO_PRICE: ['red', 'Chưa có đơn giá'], MULTIPLE_PRICE: ['red', 'Xung đột bảng giá'],
     UNKNOWN_VEHICLE: ['red', 'Xe chưa xác định'], UNKNOWN_CARRIER: ['red', 'Chưa có đơn vị VC'], AMBIGUOUS_VEHICLE: ['red', 'Xe thuộc >1 đơn vị'],
     UNKNOWN_LOCATION: ['red', 'Nơi xuất/tuyến chưa rõ'], INVALID_WEIGHT: ['red', 'KL không hợp lệ'], INVALID_TIME: ['red', 'Thời gian lỗi'], NO_VAT_RATE: ['red', 'Thiếu VAT'],
@@ -182,6 +183,7 @@ const App = (() => {
     const box = h('div', { class: 'modal' + (wide ? ' wide' : '') }, h('h2', {}, title), body,
       h('div', { class: 'actions' }, actions.map((a) => h('button', {
         class: 'btn ' + (a.cls || (a.primary === false ? 'ghost' : '')), disabled: a.disabled,
+        'data-act': a.act,
         onclick: async (e) => {
           const btn = e.currentTarget; if (btn.dataset.busy) return;            // bấm lặp: bỏ qua lần bấm khi thao tác trước chưa xong
           btn.dataset.busy = '1'; btn.disabled = true; btn.classList.add('busy');
@@ -300,7 +302,7 @@ const App = (() => {
    * Nút có data-act trong bảng này bị ẩn khi vai trò không đủ quyền; máy chủ vẫn kiểm tra khi gọi.
    */
   const ACTION_CHANNEL = {
-    'approve-selected': 'tickets.approve', 'approve-filtered': 'tickets.approve', 'del-selected': 'tickets.remove', 'del-filtered': 'tickets.remove',
+    'edit-ticket': 'tickets.update', 'approve-selected': 'tickets.approve', 'approve-filtered': 'tickets.approve', 'del-selected': 'tickets.remove', 'del-filtered': 'tickets.remove',
     commit: 'import.commit', preview: 'import.preview', 'bulk-update': 'import.resolveMany', 'bulk-keep': 'import.resolveMany', 'bulk-ignore': 'import.resolveMany',
     'undo': 'import.undo', 'undo-batch': 'import.undo', 'lock-create': 'lock.create', 'lock-unlock': 'lock.unlock',
     newversion: 'price.createVersion', apply: 'price.applySheet', delprice: 'price.remove', newperiod: 'price.createFuelPeriod', delperiod: 'price.removeFuelPeriod',

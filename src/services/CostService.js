@@ -1,4 +1,5 @@
 'use strict';
+const { closedDatePeriods, closedPeriodForTicket, closedPeriodError } = require('./ChotKyService');
 /**
  * Tính & lưu chi phí phiếu cân vào DB — bọc TransportCostEngine (engine là nơi DUY NHẤT tính tiền).
  * - Chỉ phiếu ACTIVE và CHƯA CHỐT được tính lại.
@@ -50,7 +51,7 @@ class CostService {
    * Tính lại phiếu theo bộ lọc. filter: {ids, xeId, bienSoChuan, tuyenId, batchId, unresolved, all}
    * @returns {{count, changedPrice}}
    */
-  recalc(filter = { all: true }) {
+  recalc(filter = { all: true }, { rejectClosedAssignment = false } = {}) {
     const w = [`p.trang_thai='ACTIVE'`, 'p.chot_ky_id IS NULL'];
     const params = [];
     if (filter.ids) { w.push(`p.id IN (${filter.ids.map(() => '?').join(',') || 'NULL'})`); params.push(...filter.ids); }
@@ -63,10 +64,20 @@ class CostService {
     if (!tickets.length) return { count: 0, changedPrice: 0 };
     const { ctx, xeId, alias, locName } = this.loadContext();
     let changedPrice = 0;
+    let skippedClosed = 0;
     this.db.tx(() => {
+      const periods = closedDatePeriods(this.db);
       for (const t of tickets) {
         const nx = t.noi_xuat_id || alias.get(fold(t.noi_xuat_goc)) || null;
         const r = computeTicket({ ...t, noi_xuat_id: nx, noi_den_id: t.noi_den_id }, ctx);
+        if (r.don_vi_van_chuyen_id != null && r.don_vi_van_chuyen_id !== t.don_vi_van_chuyen_id) {
+          const closed = closedPeriodForTicket(periods, t.ngay_can, r.don_vi_van_chuyen_id);
+          if (closed) {
+            if (rejectClosedAssignment) throw closedPeriodError(closed, t.ngay_can);
+            skippedClosed++;
+            continue;
+          }
+        }
         const newGia = toDb(r.don_gia);
         if (t.don_gia !== null && newGia !== null && t.don_gia !== newGia) {
           changedPrice++;
@@ -87,7 +98,7 @@ class CostService {
       }
       this.syncTimeAlerts([...new Set(tickets.map((t) => t.bien_so_chuan))]);
     });
-    return { count: tickets.length, changedPrice };
+    return { count: tickets.length - skippedClosed, changedPrice };
   }
 
   /** Cảnh báo thời gian theo timeline từng xe (cần toàn bộ chuyến của xe, kể cả đã chốt). */

@@ -50,7 +50,7 @@ function auditAnomalies(tickets, thresholds = {}) {
   }
 
   const issues = [];
-  for (const [bienSo, list] of byVehicle.entries()) {
+  for (const list of byVehicle.values()) {
     const sorted = [...list].sort((a, b) => (a.ngay_gio_can_1 || '').localeCompare(b.ngay_gio_can_1 || '') || (a.id ?? 0) - (b.id ?? 0));
     
     // Tính tải trọng trung bình của xe
@@ -58,7 +58,7 @@ function auditAnomalies(tickets, thresholds = {}) {
     const avgKl = kls.length ? kls.reduce((a, b) => a + b, 0) / kls.length : 0;
 
     // Xác định khối lượng bì (xe rỗng) từng chuyến
-    const taras = [];
+    let previousTara = null;
 
     let prev = null;
     for (let i = 0; i < sorted.length; i++) {
@@ -69,9 +69,12 @@ function auditAnomalies(tickets, thresholds = {}) {
       // Khối lượng xe rỗng (nếu có cân 2 lần: xe rỗng là min(cân 1, cân 2))
       const c1 = Number(t.can_lan_1) || 0, c2 = Number(t.can_lan_2) || 0;
       const tara = (c1 > 0 && c2 > 0) ? Math.min(c1, c2) : null;
-      if (tara) taras.push({ ticketId: t.id, soPhieu: t.so_phieu, tara, ngay: t.ngay_gio_can_1 });
-
       const flags = [];
+      if (tara !== null) {
+        const diff = previousTara === null ? 0 : Math.abs(tara - previousTara);
+        if (diff > 800) flags.push({ code: 'TARA_DRIFT', text: `Lệch xác xe rỗng bất thường (${diff.toLocaleString('vi-VN')} kg so với chuyến trước)` });
+        previousTara = tara;
+      }
       if (duration !== null && duration < 0) flags.push({ code: 'INVALID_TIME', text: 'Thời gian cân 2 trước cân 1 (nghịch đảo)' });
       if (duration !== null && duration > th.maxWeighDurationMinutes) flags.push({ code: 'LONG_WEIGH_DURATION', text: `Thời gian cân kéo dài (${duration} phút > ${th.maxWeighDurationMinutes}p)` });
       if (gap !== null && gap >= 0 && gap < th.minGapMinutes) flags.push({ code: 'SHORT_GAP', text: `Chuyến quay vòng quá nhanh (cách chuyến trước ${gap} phút < ${th.minGapMinutes}p)` });
@@ -95,22 +98,6 @@ function auditAnomalies(tickets, thresholds = {}) {
         });
       }
       prev = t;
-    }
-
-    // Kiểm tra lệch xác xe rỗng (Tara Drift) giữa các chuyến
-    if (taras.length >= 2) {
-      for (let j = 1; j < taras.length; j++) {
-        const diff = Math.abs(taras[j].tara - taras[j - 1].tara);
-        if (diff > 800) { // Lệch quá 800kg xác xe
-          issues.push({
-            ticket_id: taras[j].ticketId,
-            so_phieu: taras[j].soPhieu,
-            bien_so: bienSo,
-            ngay_gio_can_1: taras[j].ngay,
-            flags: [{ code: 'TARA_DRIFT', text: `Lệch xác xe rỗng bất thường (${diff.toLocaleString('vi-VN')} kg so với chuyến trước)` }],
-          });
-        }
-      }
     }
   }
 

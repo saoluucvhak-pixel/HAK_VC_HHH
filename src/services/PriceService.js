@@ -82,7 +82,7 @@ class PriceService {
    * `don_gia` (cũ) = đơn giá gốc.
    */
   createVersion({ tuyen_id, tu_ngay, don_gia, don_gia_goc, vat_percent, don_vi_tinh, ma_bang_gia, ghi_chu, don_vi_van_chuyen_id = null,
-    phuong_thuc, gia_dau_co_so, gia_dau_ap_dung, khoang_cach_km, dinh_muc_dau, khoi_luong_binh_quan }) {
+    phuong_thuc, gia_dau_co_so, gia_dau_ap_dung, khoang_cach_km, dinh_muc_dau, khoi_luong_binh_quan }, { skipRecalc = false } = {}) {
     return this.db.tx(() => {
       const base = this.activeRule(tuyen_id, tu_ngay, don_vi_van_chuyen_id) || null;
       const tuyen = this.db.get('SELECT ma_tuyen, khoang_cach_km FROM tuyen_van_chuyen WHERE id=?', [tuyen_id]);
@@ -99,8 +99,13 @@ class PriceService {
       let r;
       try { r = derivePrice({ ...p, rounding: base?.quy_tac_lam_tron_json ? JSON.parse(base.quy_tac_lam_tron_json) : undefined }); }
       catch (e) { throw new ValidationError(e.message); }
+      const exists = (code) => this.db.get('SELECT id FROM bang_gia_van_chuyen WHERE ma_bang_gia=?', [code]);
+      const prefix = ma_bang_gia || `${tuyen.ma_tuyen}-${tu_ngay}`;
+      let code = prefix;
+      if (ma_bang_gia && exists(code)) throw new ValidationError(`Mã bảng giá “${code}” đã tồn tại`);
+      for (let suffix = 2; !ma_bang_gia && exists(code); suffix++) code = `${prefix}-${suffix}`;
       const id = this._insertVersion(base, {
-        ma_bang_gia: ma_bang_gia || `${tuyen.ma_tuyen}-${tu_ngay}`, tuyen_id, don_vi_van_chuyen_id, tu_ngay, den_ngay: null,
+        ma_bang_gia: code, tuyen_id, don_vi_van_chuyen_id, tu_ngay, den_ngay: null,
         phuong_thuc: p.phuong_thuc, don_gia_goc: toDb(p.don_gia_goc), don_gia_dieu_chinh: toDb(r.adjustment), don_gia_ap_dung: toDb(r.appliedPrice),
         don_vi_tinh: don_vi_tinh || base?.don_vi_tinh || 'DONG_TAN', vat_percent: vat_percent ?? (base ? base.vat_percent : null),
         gia_dau_co_so: p.gia_dau_co_so === null ? null : toDb(p.gia_dau_co_so), gia_dau_ap_dung: p.gia_dau_ap_dung === null ? null : toDb(p.gia_dau_ap_dung),
@@ -108,7 +113,7 @@ class PriceService {
         quy_tac_lam_tron_json: base?.quy_tac_lam_tron_json ?? null, cong_thuc: r.breakdown ? JSON.stringify(r.breakdown) : null,
         bang_gia_goc_id: base ? base.id : null, ghi_chu: ghi_chu ?? null, trang_thai: 'ACTIVE',
       });
-      if (this.cost) { this.cost.recalc({ tuyenId: tuyen_id }); this.cost.recalc({ unresolved: true }); }
+      if (this.cost && !skipRecalc) { this.cost.recalc({ tuyenId: tuyen_id }); this.cost.recalc({ unresolved: true }); }
       return id;
     });
   }
@@ -154,7 +159,8 @@ class PriceService {
     const items = sh.rows.filter((r) => r.phuong_thuc === 'DIEU_CHINH_DAU' && !r.thieu);
     if (!items.length) throw new ValidationError('Không có tuyến nào điều chỉnh theo dầu để áp dụng');
     return this.db.tx(() => {
-      const ids = items.map((r) => this.createVersion({ tuyen_id: r.tuyen_id, tu_ngay: ngay_ap_dung, gia_dau_ap_dung: Number(gia_dau), ghi_chu: 'Từ bảng tính đơn giá' }));
+      const ids = items.map((r) => this.createVersion({ tuyen_id: r.tuyen_id, tu_ngay: ngay_ap_dung, gia_dau_ap_dung: Number(gia_dau), ghi_chu: 'Từ bảng tính đơn giá' }, { skipRecalc: true }));
+      this.cost?.recalc({ all: true });
       return { created: ids.length };
     });
   }
@@ -200,7 +206,7 @@ class PriceService {
   }
 
   /** Xem trước: mọi tuyến có bảng giá DIEU_CHINH_DAU hiệu lực ngay trước ngày áp dụng. */
-  previewFuelPeriod(kyId) {
+  previewFuelPeriod(kyId, { seedTransitionRoutes = new Set() } = {}) {
     const ky = this.db.get('SELECT * FROM ky_dieu_chinh_gia_dau WHERE id=?', [kyId]);
     if (!ky) throw new ValidationError('Không tìm thấy kỳ');
     const prices = this.db.all('SELECT gia FROM gia_dau WHERE loai_dau=? AND ngay BETWEEN ? AND ? ORDER BY ngay', [ky.loai_dau, ky.tu_ngay_tham_chieu, ky.den_ngay_tham_chieu]).map((p) => fromDb(p.gia));
@@ -209,13 +215,16 @@ class PriceService {
     const items = [];
     for (const t of routes) {
       const generic = this.activeRule(t.id, before) || this.activeRule(t.id, ky.ngay_ap_dung);
-      const specific = this.db.all(`SELECT * FROM bang_gia_van_chuyen WHERE tuyen_id=? AND trang_thai='ACTIVE' AND phuong_thuc='DIEU_CHINH_DAU'
+      const specific = this.db.all(`SELECT * FROM bang_gia_van_chuyen WHERE tuyen_id=? AND trang_thai='ACTIVE'
         AND (don_vi_van_chuyen_id IS NOT NULL OR loai_hang IS NOT NULL) AND tu_ngay <= ? AND (den_ngay IS NULL OR den_ngay >= ?) ORDER BY id`, [t.id, before, before]).map((x) => this._rule(x));
-      for (const base of [generic, ...specific]) {
+      const applicable = specific.filter((base) => base.phuong_thuc === 'DIEU_CHINH_DAU');
+      if (generic && (generic.phuong_thuc === 'DIEU_CHINH_DAU' || seedTransitionRoutes.has(t.ma_tuyen))) applicable.unshift(generic);
+      if (!generic && !specific.length) items.push({ tuyen_id: t.id, ma_tuyen: t.ma_tuyen, skip: 'Chưa có bảng giá' });
+      for (const base of applicable) {
         const isSpecific = base && (base.don_vi_van_chuyen_id || base.loai_hang);
         const label = isSpecific ? `${t.ma_tuyen} [${[base.don_vi_van_chuyen_id ? this.db.get('SELECT ma FROM don_vi_van_chuyen WHERE id=?', [base.don_vi_van_chuyen_id])?.ma : '', base.loai_hang].filter(Boolean).join('/')}]` : t.ma_tuyen;
-        if (!base || base.gia_dau_co_so === null || !(base.dinh_muc_dau && base.khoi_luong_binh_quan && (base.khoang_cach_km || t.khoang_cach_km))) {
-          items.push({ tuyen_id: t.id, ma_tuyen: label, skip: base ? 'Bảng giá không đủ tham số dầu (giá dầu cơ sở, định mức, tấn BQ, km)' : 'Chưa có bảng giá' });
+        if (base.gia_dau_co_so === null || !(base.dinh_muc_dau && base.khoi_luong_binh_quan && (base.khoang_cach_km || t.khoang_cach_km))) {
+          items.push({ tuyen_id: t.id, ma_tuyen: label, skip: 'Bảng giá không đủ tham số dầu (giá dầu cơ sở, định mức, tấn BQ, km)' });
           continue;
         }
         const b = computeFuelAdjustment({
@@ -230,9 +239,9 @@ class PriceService {
     return { ky: { ...ky, gia_dau_binh_quan: fromDb(ky.gia_dau_binh_quan) }, so_ngay_gia: prices.length, items };
   }
 
-  approveFuelPeriod(kyId) {
+  approveFuelPeriod(kyId, options) {
     return this.db.tx(() => {
-      const pv = this.previewFuelPeriod(kyId);
+      const pv = this.previewFuelPeriod(kyId, options);
       if (pv.ky.trang_thai !== 'NHAP') throw new ValidationError('Kỳ đã duyệt/hủy');
       const created = [];
       for (const it of pv.items.filter((i) => !i.skip)) {
@@ -277,7 +286,8 @@ class PriceService {
 
   /** "Tại sao phiếu này có giá này?" */
   explainTicket(ticketId) {
-    const t = this.db.get('SELECT * FROM phieu_can WHERE id=?', [ticketId]);
+    const t = this.db.get(`SELECT p.*, d.trang_thai AS dot_status FROM phieu_can p
+      LEFT JOIN dot_van_chuyen d ON d.id=p.dot_van_chuyen_id WHERE p.id=?`, [ticketId]);
     if (!t) throw new ValidationError('Không tìm thấy phiếu');
     const rule = t.bang_gia_id ? this._rule(this.db.get('SELECT * FROM bang_gia_van_chuyen WHERE id=?', [t.bang_gia_id])) : null;
     const ky = rule && rule.ky_dieu_chinh_id ? this.db.get('SELECT * FROM ky_dieu_chinh_gia_dau WHERE id=?', [rule.ky_dieu_chinh_id]) : null;

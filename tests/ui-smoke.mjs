@@ -92,12 +92,40 @@ await page.waitForSelector('[data-act=preview]');
 }
 await page.click('[data-act=preview]'); await page.waitForSelector('[data-act=commit]'); await shot('03-import-preview');
 { const t = await page.textContent('[data-kl-check]'); if (!/Khớp dòng "Tổng cộng"/.test(t) || !/38\.563\.700 kg/.test(t)) errors.push('đối chiếu KL preview: ' + t); }
+await page.getByRole('button', { name: 'Trang sau ›', exact: true }).click();
+await page.getByText('Dòng 301–600 / 2.035', { exact: true }).waitFor();
+await page.locator('.kpi small').filter({ hasText: /^Mới$/ }).click();
+await page.getByText('Dòng 1–300 / 2.035', { exact: true }).waitFor();
 await page.click('[data-act=commit]'); await page.click('.modal .btn:has-text("Import")'); await page.waitForSelector('text=Import hoàn tất', { timeout: 60000 }); await shot('04-import-done');
 await page.keyboard.press('Control+k');
 await page.getByPlaceholder(/Tìm phiếu cân, biển số xe/).fill('1688');
 await page.locator('.quick-results').getByText('#1688', { exact: true }).first().click();
 await page.getByRole('heading', { name: 'Vì sao phiếu 1688 có giá này?' }).waitFor();
-await page.locator('.modal').getByRole('button', { name: 'Đóng', exact: true }).click();
+await page.locator('.modal').getByRole('button', { name: '✏ Sửa phiếu' }).click();
+const ticketEditor = page.locator('.modal').filter({ has: page.getByRole('heading', { name: 'Sửa phiếu cân 1688' }) });
+await ticketEditor.getByLabel('Ghi chú', { exact: true }).fill('Ghi chú smoke test');
+await ticketEditor.getByRole('button', { name: 'Lưu thay đổi' }).click();
+await page.getByText('Cần ghi lý do sửa phiếu', { exact: true }).waitFor();
+await ticketEditor.getByLabel('Lý do sửa (bắt buộc)', { exact: true }).fill('Kiểm tra giao diện sửa phiếu');
+await ticketEditor.getByRole('button', { name: 'Lưu thay đổi' }).click();
+await ticketEditor.waitFor({ state: 'hidden', timeout: 5000 }).catch(async (err) => {
+  const toasts = await page.locator('#toasts').innerText();
+  const invalid = await ticketEditor.locator(':invalid').evaluateAll((nodes) => nodes.map((node) => [node.value, node.validationMessage]));
+  throw new Error(`Lưu phiếu cân: ${toasts}; ô không hợp lệ: ${JSON.stringify(invalid)}`, { cause: err });
+});
+await page.getByText('Đã lưu phiếu cân', { exact: true }).waitFor();
+await nav('dashboard');
+await page.getByRole('button', { name: /Kiểm soát rủi ro/ }).click();
+const riskRow = page.locator('.modal tbody tr').first();
+const riskTicket = (await riskRow.locator('td').first().textContent()).trim();
+await riskRow.click();
+await page.locator('.modal').waitFor({ state: 'hidden' });
+const riskSearch = page.locator('[data-sf=tickets] [data-sf-q]');
+await riskSearch.waitFor();
+if ((await riskSearch.inputValue()) !== riskTicket) errors.push('Kiểm soát rủi ro không đưa số phiếu vào ô tìm kiếm');
+await page.locator('[data-sf=tickets] [data-sf-reset]').click();
+
+
 
 {
   const ck = (ok, msg) => { if (!ok) errors.push('nhập liệu: ' + msg); };
@@ -517,12 +545,17 @@ await page.unroute('**/api/reports.dashboard');
     };
     const c1 = await run([mkRow(0)], 'x1.csv'); const c2 = await run([mkRow(0)], 'x2.csv'); const c3 = await run([mkRow(1000)], 'x3.csv');
     const g = (await App.api('import.pendingGroups')).find((x) => x.phieu_can_id === t.id);
-    return { c1, c2, c3, n: g ? g.rows.length : 0, so_phieu: get.so_phieu };
+    return { c1, c2, c3, n: g ? g.rows.length : 0, so_phieu: get.so_phieu, repeatedFile: csv([mkRow(0)]) };
   });
   ck(res.c1.conflict === 1, 'lần 1 phải là 1 dòng xung đột, thực tế ' + JSON.stringify(res.c1));
   ck(res.c2.pendingAlready === 1 && res.c2.conflict === 0, 'lần 2 (cùng dữ liệu) phải là "đã chờ kiểm tra", thực tế ' + JSON.stringify(res.c2));
   ck(res.c3.conflict === 1, 'lần 3 (số liệu khác) phải mở dòng chờ mới');
   ck(res.n === 2, 'nhóm phải có đúng 2 dòng chờ, thực tế ' + res.n);
+  await nav('import');
+  const [repeatedChooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Chọn file phiếu cân' }).click()]);
+  await repeatedChooser.setFiles({ name: 'da-cho.csv', mimeType: 'text/csv', buffer: Buffer.from(res.repeatedFile, 'base64') });
+  await page.locator('td .tag.gray').filter({ hasText: /^Đã chờ kiểm tra$/ }).waitFor();
+
   await page.evaluate(() => document.querySelectorAll('.modal-bg, .modal-overlay, .overlay, .modal').forEach((m) => (m.closest('.modal-bg, .modal-overlay, .overlay') || m).remove()));
   await nav('review'); await page.waitForSelector('[data-review] [data-group]');
   ck((await page.locator('[data-review] [data-group]').count()) === 2, 'màn Cần kiểm tra phải đánh dấu 2 dòng cùng phiếu (1/2, 2/2)');

@@ -103,7 +103,7 @@
         h('span', { class: 'row gap-s' },
           h('button', { class: 'btn ghost', 'data-act': 'audit-modal', onclick: async () => {
             const auditRes = await api('reports.audit', App.cleanFilter(App.state.filter));
-            App.modal({
+            const risk = App.modal({
               title: `🛡 Trợ lý kiểm soát rủi ro & bất thường (${auditRes.anomalyCount} vấn đề phát hiện)`,
               wide: true,
               actions: [{ label: 'Đóng', primary: false }],
@@ -111,13 +111,13 @@
                 h('p', { class: 'muted' }, `Đã kiểm tra ${auditRes.totalChecked} phiếu trong phạm vi bộ lọc. Tự động rà soát: chuyến quay vòng siêu tốc, thời gian cân nghịch đảo/bất thường, lệch xác xe rỗng và tải trọng đột biến.`),
                 auditRes.issues.length ? table({
                   columns: [
-                    { key: 'so_phieu', label: 'Số phiếu', text: true },
+                    { key: 'so_phieu', label: 'Số phiếu', mono: true },
                     { key: 'bien_so', label: 'Biển số', mono: true },
                     { key: 'ngay_gio_can_1', label: 'Ngày giờ cân', render: (r) => (r.ngay_gio_can_1 || '').slice(0, 16) },
                     { key: 'flags', label: 'Dấu hiệu rủi ro / bất thường', render: (r) => h('div', {}, (r.flags || []).map((f) => h('span', { class: 'tag ' + (f.code === 'INVALID_TIME' || f.code === 'TARA_DRIFT' ? 'red' : 'amber'), style: { marginRight: '4px', marginBottom: '2px', display: 'inline-block' } }, f.text))) }
                   ],
                   rows: auditRes.issues,
-                  onRow: (r) => App.go('tickets', { search: r.so_phieu })
+                  onRow: (r) => { risk.close(); App.go('tickets', { search: String(r.so_phieu ?? '') }); }
                 }) : h('p', { class: 'tag green' }, '✓ Không phát hiện bất thường nào về thời gian, xác xe hoặc tải trọng trong kỳ này.')
               )
             });
