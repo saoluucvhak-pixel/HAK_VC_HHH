@@ -1,0 +1,100 @@
+{
+  "reviewedSha": "9ed57141ad53c53d9e334d758ef961755358f824",
+  "releaseSourceSha": "7a19ac63c612d16fb5ecc58659989cac18d4cc71",
+  "sourceReproduction": {
+    "platform": "Linux",
+    "node": "24.22.3",
+    "testFiles": [
+      "tests/v33-install-admin-behavior.test.js",
+      "tests/release-gates.test.js"
+    ],
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+  },
+  "windowsNativeProbe": {
+    "scope": "ACL/LogonUser/DPAPI probe only",
+    "sourceSha": "d24d2329e3783ff6f7a46f5146e90075c982dcd2",
+    "runId": 47628309232,
+    "jobId": 146014752647,
+    "artifactId": 15978482260,
+    "workflowConclusion": "FAILURE",
+    "probeStepConclusion": "SUCCESS",
+    "markers": [
+      "ACL_DENIED",
+      "WRONG_PASS_DENIED",
+      "NON_OWNER_DENIED",
+      "CREDU_ACL_DPAPI_PASS"
+    ]
+  },
+  "w08Desktop": {
+    "scope": "CredUI helper / Windows QA Standard User",
+    "passed": 4,
+    "source": "w08-credui-manual-result.json",
+    "nonOwnerHelperExitCode": 0,
+    "nonOwnerSidMatchesOwner": false,
+    "appLevelW07Proven": false,
+    "setupSha256": "2772e0e48427c38db3e027bb9c45c1eddb989b35b86d85b869365c1732fc6ea9",
+    "helperExitCodes": [
+      3,
+      3,
+      0,
+      0
+    ]
+  },
+  "releaseBuild": {
+    "ciRunId": 47661183749,
+    "ciJobId": 146118870574,
+    "windowsRunId": 47661186095,
+    "windowsJobId": 146118882509,
+    "windowsQaArtifactIds": [
+      15993606455,
+      15992849860,
+      15993049357
+    ],
+    "releaseRunId": 47663433318
+  },
+  "publishedExe": {
+    "nsisRunId": 47746494116,
+    "wizardJobId": 146389378375,
+    "edgeJobId": 146389378075,
+    "singleUserEvidence": "b01-0.11.1-isolated-results.json",
+    "multiAccountExe": "BLOCKED_ENV"
+  },
+  "licenseCenter": {
+    "pinnedRc1Audit": "rc1-audit-results.json",
+    "gapProfile": "LICENSE_CENTER_RC1_GAP_PROFILE.md",
+    "hakr1Production": "OFF",
+    "hakra1Production": "OFF"
+  },
+  "criteria": [
+    {
+      "id": "TC-44",
+      "status": "PARTIAL",
+      "evidenceAndGap": "SOURCE: Install Admin step-up không mở session công ty; auth.users trả AuthRequired, tài khoản NHAP nhận Forbidden. W08 chỉ kiểm helper. Chưa có W07 cấp app trên EXE phát hành."
+    },
+    {
+      "id": "TC-50",
+      "status": "PARTIAL",
+      "evidenceAndGap": "SOURCE: recovery xoay mã phục hồi, giữ định danh bản cài và tài khoản công ty; không cấp session nghiệp vụ. W08 chỉ kiểm helper, chưa có recovery tương tác đầy đủ trên EXE phát hành."
+    },
+    {
+      "id": "TC-67",
+      "status": "PARTIAL",
+      "evidenceAndGap": "SOURCE: verifyProfile từ chối thiếu Company Admin hoặc dùng NHAP; grant mất hiệu lực sau đổi mật khẩu. Chưa có ca cấp app trên Windows kiểm đúng yêu cầu gia hạn theo chế độ và hai phạm vi quyền khi reattach."
+    },
+    {
+      "id": "LC-42",
+      "status": "PARTIAL",
+      "evidenceAndGap": "KCS agent đã rà độc lập hồ sơ kỹ thuật. RC1 đã ghim vẫn ghi RC-51..54 BLOCKED và tách RC2 QA. Còn chờ chữ ký KCS nhân sự và quyết định License Center theo thẩm quyền."
+    },
+    {
+      "id": "RC-60",
+      "status": "PARTIAL",
+      "evidenceAndGap": "CI/Windows ở SHA nguồn release v0.11.1 có kiểm SOURCE và QA. EXE phát hành có NSIS Wizard/Edge và B01 desktop một người. Recovery E2E trên EXE và B01 bốn tài khoản còn thiếu. HAKR1/HAKRA1 production OFF; chữ ký KCS nhân sự chờ xác nhận."
+    }
+  ],
+  "technicalIndependentReview": "COMPLETE",
+  "humanSignature": "PENDING",
+  "changedStatuses": []
+}

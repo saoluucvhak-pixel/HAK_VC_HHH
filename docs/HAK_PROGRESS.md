@@ -8,6 +8,10 @@
 - Kiểm môi trường Windows QA riêng: workspace chạy Linux, chưa có kết nối cấp VM và tích hợp không được liệt kê runner riêng (HTTP 403). Chưa sinh mã yêu cầu kích hoạt.
 - KCS agent đã đối chiếu hồ sơ đúng phạm vi. Ma trận giữ 151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A. G3 và G4 giữ PARTIAL, chữ ký nhân sự để trống. [Bằng chứng hậu kiểm](evidence/post-release-0.11.0/b01-0.11.1-multi-account-checkpoint.json).
 
+### KCS kỹ thuật theo năm tiêu chí
+
+Đã đối chiếu độc lập TC-44, TC-50, TC-67, LC-42 và RC-60. Chạy lại hai bộ kiểm SOURCE trên đúng mốc `9ed5714`: 10/10 đạt. Giữ cả năm ở PARTIAL theo phạm vi bằng chứng; chữ ký nhân sự chờ xác nhận. [Hồ sơ KCS](evidence/post-release-0.11.0/kcs-v0.11.1-focused-review.json).
+
 ## Nguồn và phiên bản
 
 - Baseline `main` `adfe936741d74f0def1fdcfb2f0f618e2c53005c`. Bộ tiêu chuẩn tại `dfe0458dd7e3ac5540c29a03162bc7689af9b2da`.

@@ -36,6 +36,22 @@ KCS agent rà trên mốc `6a123387c67890ef32c401c1ef2e45f87106fff3` và đếm 
 
 B01 desktop một người giữ dữ liệu và license qua các pha, số tài khoản bằng 0 và không có installId. [Bốn tài khoản SOURCE/QA](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) mô hình hóa license và định danh. B01 nhiều tài khoản trên EXE phát hành còn `BLOCKED_ENV`. TC-08, TC-30, TC-66, LC-16, VCHHH-35, RC-59, G3 và G4 giữ PARTIAL. [Bằng chứng đối chiếu](b01-0.11.1-multi-account-checkpoint.json).
 
+## Rà kỹ thuật độc lập TC-44, TC-50, TC-67, LC-42 và RC-60
+
+KCS agent đối chiếu mốc `9ed57141ad53c53d9e334d758ef961755358f824`. Chạy lại hai bộ kiểm SOURCE trên Linux đạt 10/10, với callback xác thực Windows trong ca Install Admin. [Bằng chứng và mốc SHA](kcs-v0.11.1-focused-review.json).
+
+| ID | Kết luận kỹ thuật | Trạng thái |
+|---|---|---|
+| TC-44 | SOURCE: Install Admin step-up không mở session công ty; auth.users trả AuthRequired, tài khoản NHAP nhận Forbidden. W08 chỉ kiểm helper. Chưa có W07 cấp app trên EXE phát hành. | PARTIAL |
+| TC-50 | SOURCE: recovery xoay mã phục hồi, giữ định danh bản cài và tài khoản công ty; không cấp session nghiệp vụ. W08 chỉ kiểm helper, chưa có recovery tương tác đầy đủ trên EXE phát hành. | PARTIAL |
+| TC-67 | SOURCE: verifyProfile từ chối thiếu Company Admin hoặc dùng NHAP; grant mất hiệu lực sau đổi mật khẩu. Chưa có ca cấp app trên Windows kiểm đúng yêu cầu gia hạn theo chế độ và hai phạm vi quyền khi reattach. | PARTIAL |
+| LC-42 | KCS agent đã rà độc lập hồ sơ kỹ thuật. RC1 đã ghim vẫn ghi RC-51..54 BLOCKED và tách RC2 QA. Còn chờ chữ ký KCS nhân sự và quyết định License Center theo thẩm quyền. | PARTIAL |
+| RC-60 | CI/Windows ở SHA nguồn release v0.11.1 có kiểm SOURCE và QA. EXE phát hành có NSIS Wizard/Edge và B01 desktop một người. Recovery E2E trên EXE và B01 bốn tài khoản còn thiếu. HAKR1/HAKRA1 production OFF; chữ ký KCS nhân sự chờ xác nhận. | PARTIAL |
+
+Bước ACL/LogonUser/DPAPI đạt ở job 146014752647 trên run 47628309232. Kết luận toàn run vẫn failure. W08 desktop xác nhận 4/4 ca ở helper với tài khoản QA Standard User. Ca nhập thông tin Windows hợp lệ của người khác chủ trả SID khác chủ. W07 từ chối thao tác trong ứng dụng vẫn thiếu bằng chứng. [Log Windows](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47628309232/job/146014752647) · [Artifact](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47628309232/artifacts/15978482260).
+
+G3 và G4 giữ PARTIAL. B01 bốn tài khoản trên EXE phát hành ở BLOCKED_ENV. Chữ ký bên dưới dành cho nhân sự có thẩm quyền.
+
 ## 2. Xác nhận của Nhân sự KCS Có Thẩm Quyền (Chờ ký tay — Agent không tự ký thay)
 
 - **Người kiểm định được chỉ định:** `___________________________`
