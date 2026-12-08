@@ -30,6 +30,12 @@
 
 ---
 
+## Đối chiếu độc lập hồ sơ hậu kiểm v0.11.1
+
+KCS agent rà trên mốc `6a123387c67890ef32c401c1ef2e45f87106fff3` và đếm độc lập 215 dòng. Kết quả 151 PASS / 52 PARTIAL / 6 BLOCKED / 6 N/A. [Wizard](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378375) và [Edge](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47746494116/job/146389378075) ghi SHA-256 đầy đủ của Setup release và dấu PASS. Edge còn kiểm SHA của app.db khi WAL đang mở. W08 4/4 xác nhận helper CredUI desktop, bằng chứng kiểm từ chối thao tác ở cấp app W07 vẫn riêng.
+
+B01 desktop một người giữ dữ liệu và license qua các pha, số tài khoản bằng 0 và không có installId. [Bốn tài khoản SOURCE/QA](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47749559484) mô hình hóa license và định danh. B01 nhiều tài khoản trên EXE phát hành còn `BLOCKED_ENV`. TC-08, TC-30, TC-66, LC-16, VCHHH-35, RC-59, G3 và G4 giữ PARTIAL. [Bằng chứng đối chiếu](b01-0.11.1-multi-account-checkpoint.json).
+
 ## 2. Xác nhận của Nhân sự KCS Có Thẩm Quyền (Chờ ký tay — Agent không tự ký thay)
 
 - **Người kiểm định được chỉ định:** `___________________________`
