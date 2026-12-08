@@ -6,12 +6,12 @@ Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đ�
 
 - Bản đang phát hành là **v0.11.1**, nguồn `7a19ac63c612d16fb5ecc58659989cac18d4cc71`. CI Linux [47661183749](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661183749), Windows build và nghiệm thu [47661186095](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47661186095/job/146118882509), phát hành [47663433318](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/47663433318).
 - Main khi bắt đầu rà là `c8597e1662303f7fa487fe5215fee9772b81fde6`. Hai thay đổi so với nguồn release là tài liệu. [CI Linux](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48071912251) · [Windows và bộ cài](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48071912312/job/147496678735).
-- Ứng viên **v0.11.2** (phiên bản được chủ sở hữu phê duyệt riêng) sửa nhãn VAT trong Bảng tính đơn giá PDF/Excel. Nhãn thuế suất lấy từ các phiếu đã duyệt; nếu kỳ có nhiều mức thì dòng tổng ghi tổng thuế GTGT. Kiểm hồi quy cục bộ đạt với 0%, 10% và kỳ có cả hai mức. Kết quả Windows và bộ cài của ứng viên xem ở PR.
+- **Stable v0.11.2** sửa nhãn VAT Bảng tính đơn giá PDF/Excel. Hồi quy đạt ở 0%, 10% và kỳ có cả hai mức. Nguồn bộ cài `719f2e9736975d2b3e3e2c33840eb7797d2e46e9`. [CI PR](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48106223326) · [Windows PR](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48106223414) · [Windows phát hành](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48107548769) · [Release run](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48112880769)
 - KCS đối chiếu phạm vi CI, tái hiện nhãn 8% cho dữ liệu 0% ở cả hai định dạng và kiểm ranh giới QA/production. KCS chạy lại 3 ca hồi quy VAT và chứng từ in, đạt 3/3 trên bản sửa. Tình trạng phát hành hiện hành xem [Issue #55](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/issues/55).
 
 ## 30 tiêu chí
 
-PASS ghi bằng chứng đã có trên phạm vi nêu trong từng dòng. Bằng chứng của bản 0.11.1 và main xuất phát được dùng lại cho phần ứng viên giữ nguyên. Các tiêu chí có liên quan đến thay đổi hoặc EXE của ứng viên cần kết quả trên đúng commit ứng viên.
+PASS ghi bằng chứng đã có trên phạm vi nêu trong từng dòng. Bằng chứng trước đây được dùng lại cho nghiệp vụ giữ nguyên. Các ca chịu tác động và bộ cài v0.11.2 có bằng chứng trên đúng nguồn phát hành.
 
 | Tiêu chí | Trạng thái | Bằng chứng |
 |---|---|---|
@@ -37,16 +37,16 @@ PASS ghi bằng chứng đã có trên phạm vi nêu trong từng dòng. Bằng
 | TC20 Giữ giấy phép hợp lệ khi nâng cấp | PASS | Windows chạy đúng điểm vào Setup update với giấy phép QA hợp lệ. Bằng chứng EXE thực một người dùng được lưu riêng tại PR #61. |
 | TC21 Bảo vệ khóa ký | PASS | Chính sách HAK offline và kiểm nội dung ASAR production; chạy CI chỉ có khóa thử riêng của lượt chạy. |
 | TC22 QA cách ly | PASS | Windows build lại EXE không có policy QA và xác nhận mã thoát khi chạy lệnh kiểm thử. |
-| TC23 Bộ cài Windows | FAIL | Bộ cài v0.11.1 có sẵn. Ứng viên cần kết quả Windows trên đúng commit. |
-| TC24 Cài, chạy và gỡ | FAIL | Windows đã kiểm bản phát hành. Chờ Windows run của ứng viên. |
-| TC25 Nâng cấp | FAIL | Windows đã kiểm bản phát hành. Chờ Windows run của ứng viên. |
-| TC26 Lỗi nghiêm trọng | FAIL | Đã sửa nhãn VAT sai ở ứng viên. Chờ kiểm độc lập và hồi quy Windows. |
+| TC23 Bộ cài Windows | PASS | Setup và Portable được dựng và kiểm trên GitHub-hosted Windows. |
+| TC24 Cài, chạy và gỡ | PASS | Windows kiểm cài mới, khởi động, gỡ, cài lại, cổng giấy phép của hai EXE cuối cùng. |
+| TC25 Nâng cấp | PASS | Windows kiểm nâng cấp từ bộ cài v0.10.0, giữ DB fixture và tách hồ sơ Portable. |
+| TC26 Lỗi nghiêm trọng | PASS | Đã sửa nhãn VAT sai. Ba ca KCS độc lập, kiểm A4 và CI Windows đều đạt. |
 | TC27 Giao diện | PASS | Windows có E2E Launcher, giao diện và ảnh quy trình mẫu Excel. |
-| TC28 Kiểm thử bắt buộc | FAIL | Chờ kết quả CI của ứng viên. |
-| TC29 Phiên bản, SHA-256, commit | FAIL | Bản v0.11.1 có BUILD_INFO và SHA-256. Chủ sở hữu đã phê duyệt v0.11.2 tại repo HAK_VC_HHH. SHA-256 và BUILD_INFO của ứng viên lấy từ Windows run của đúng nguồn phát hành. |
-| TC30 KCS và bàn giao | FAIL | Kiểm độc lập đã đối chiếu bản xuất phát. KCS đã đạt 3/3 kiểm tra bổ sung. Bàn giao bản phát hành sau khi kiểm và đối chiếu bộ cài v0.11.2. |
+| TC28 Kiểm thử bắt buộc | PASS | CI Linux và Windows đạt; lượt Windows phát hành riêng đạt trên đúng source SHA. |
+| TC29 Phiên bản, SHA-256, commit | PASS | Đã tính SHA-256 độc lập từ artifact và đối chiếu BUILD_INFO, kết quả phát hành ở dưới. |
+| TC30 KCS và bàn giao | PASS | KCS độc lập đối chiếu ca VAT và chứng từ. Issue #55 ghi kết quả và bộ cài Stable. |
 
-## Bộ cài đang phát hành
+## Bộ cài lịch sử v0.11.1
 
 | Tệp v0.11.1 | SHA-256 |
 |---|---|
@@ -54,3 +54,16 @@ PASS ghi bằng chứng đã có trên phạm vi nêu trong từng dòng. Bằng
 | Portable | `58155bb9bfa604342735343370f00f1c549e4987875792b2c73d5bbf1150fd48` |
 
 [Release v0.11.1](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.1). Bản này có trước bản sửa nhãn VAT. Master xem các kiểm thử Windows QA riêng, cấp phép production trong CI, ký mã, SmartScreen desktop và Artifact Attestation là ngoài cổng phát hành hiện tại.
+
+## Bộ cài Stable v0.11.2
+
+Nguồn `719f2e9736975d2b3e3e2c33840eb7797d2e46e9`, đã gộp vào main qua `fc6324a702d597c29d677b4f30947af294d3f3c8`. Cây mã của commit gộp khớp cây mã nguồn của bộ cài.
+
+| Tệp Windows x64 | SHA-256 |
+|---|---|
+| [Setup](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.2/VC-Cost-0.11.2-Setup.exe) | `7444275b93ef1e6ac9d4d3dcff5f103feca492001eb8db780ad62a66ff4ec425` |
+| [Portable](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.2/VC-Cost-0.11.2-Portable.exe) | `35f6f84aba92b8442a2d348e4744e3b5f9b1ac9cde39bee551c6336330e7a0ac` |
+
+[Release v0.11.2](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.2) · [BUILD_INFO.json](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.2/BUILD_INFO.json) · [SHA256SUMS.txt](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.2/SHA256SUMS.txt).
+
+Nghiệm thu dùng giấy phép QA. Ca nâng cấp bốn tài khoản với giấy phép phát hành theo V3.3 giữ trạng thái chưa chạy trong hồ sơ lịch sử PR #61. Chẩn đoán phụ thuộc ghi nhận GHSA-2756-j7rr-9464 ở API giải nén ra đĩa của unzipper. Luồng Excel của sản phẩm dùng ExcelJS `xlsx.load` qua JSZip trong bộ nhớ; không gọi API bị ảnh hưởng.
