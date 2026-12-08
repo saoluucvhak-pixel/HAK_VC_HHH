@@ -1,3 +1,11 @@
+# VC Cost 0.11.2 — Sửa nhãn thuế trên chứng từ vận chuyển
+
+- Bảng tính đơn giá PDF và Excel hiển thị thuế suất của phiếu đã duyệt trong kỳ, gồm thuế suất 0%. Kỳ có nhiều thuế suất hiển thị tổng thuế GTGT.
+- Thuế và số tiền thanh toán tiếp tục dùng kết quả của Bảng kê. Cấu trúc cơ sở dữ liệu giữ ở schema 10.
+- Nghiệm thu theo HAK Master V4.0. Kiểm thử cấp phép dùng giấy phép QA tự động trên GitHub-hosted Windows. Setup và Portable sử dụng cơ chế cấp phép HAK offline.
+
+---
+
 # VC Cost 0.11.1 — schema SQLite 10 (không đổi)
 
 ## Đồng bộ phát hành chính thức sau hậu kiểm `v0.11.0` (`v0.11.1`)

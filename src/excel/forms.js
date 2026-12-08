@@ -138,7 +138,7 @@ function addPriceSheets(wb, doc) {
     r = merged(ws, r, NC, `Bằng chữ: ${sec.giaBangChu}`, { bold: true, italic: true }, 'left', 22);
     if (sec.kyTri) {
       r++; ws.mergeCells(r, 1, r, NC); const t = ws.getCell(r, 1); t.value = `D. GIÁ TRỊ CƯỚC THEO PHIẾU CÂN${doc.tu_ngay || doc.den_ngay ? ` (${doc.tu_ngay ? dmy(doc.tu_ngay) : '…'} → ${doc.den_ngay ? dmy(doc.den_ngay) : '…'})` : ''}`; t.font = { ...FONT, bold: true }; r++;
-      for (const [k, v, fm] of [['Số chuyến', sec.kyTri.so_chuyen, '#,##0'], ['Tổng khối lượng vận chuyển (tấn)', sec.kyTri.tan, '#,##0.000'], ['Thành tiền chưa VAT (đồng)', sec.kyTri.tien, '#,##0'], [`Thuế GTGT ${sec.vat || 8}% (đồng)`, sec.kyTri.vat, '#,##0'], ['TỔNG GIÁ TRỊ THANH TOÁN (đồng)', sec.kyTri.tong, '#,##0']]) {
+      for (const [k, v, fm] of [['Số chuyến', sec.kyTri.so_chuyen, '#,##0'], ['Tổng khối lượng vận chuyển (tấn)', sec.kyTri.tan, '#,##0.000'], ['Thành tiền chưa VAT (đồng)', sec.kyTri.tien, '#,##0'], [sec.kyTri.vatLabel, sec.kyTri.vat, '#,##0'], ['TỔNG GIÁ TRỊ THANH TOÁN (đồng)', sec.kyTri.tong, '#,##0']]) {
         ws.mergeCells(r, 1, r, 4); const a = ws.getCell(r, 1); a.value = k; a.font = { ...FONT, bold: k.startsWith('TỔNG') }; const b = ws.getCell(r, 5); b.value = v; b.numFmt = fm; b.font = { ...FONT, bold: k.startsWith('TỔNG') }; b.alignment = { horizontal: 'right' }; r++;
       }
       r = merged(ws, r, NC, `Bằng chữ: ${sec.kyTri.bangChu}`, { bold: true, italic: true });

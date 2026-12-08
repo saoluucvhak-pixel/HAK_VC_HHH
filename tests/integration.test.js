@@ -541,3 +541,43 @@ test('file mẫu import: điền dữ liệu vào mẫu rồi import được (t
   const pv = app.imports.preview(o.token, { sheetName: si.sheetName, headerRow: si.headerRow, mapping: si.mapping, dotId: null });
   assert.equal(pv.counts.new, 1); assert.equal(pv.counts.error, 0);
 });
+
+test('bảng tính đơn giá PDF và Excel ghi VAT theo phiếu đã duyệt trong kỳ', async () => {
+  const ExcelJS = require('exceljs');
+  const { priceDoc } = require('../src/print/forms');
+  const { priceHtml } = require('../src/print/formHtml');
+  const { addPriceSheets } = require('../src/excel/forms');
+  const route = { tuyen_id: 1, ma_tuyen: 'QA', bang_gia: 'QA-08', vat_percent: 8, don_gia_goc: 100000, gia_moi: 100000 };
+  const ticket = { tuyen_id: 1, bien_so: '43C-00001', kl_hang_kg: 1000, don_gia: 100000, trang_thai_tinh_gia: 'OK' };
+  const period = { ngay: '2026-10-01', tu_ngay: '2026-09-01', den_ngay: '2026-09-30' };
+  const cases = [
+    { rates: [0], label: 'Thuế GTGT 0% (đồng)', vat: 0, total: 100000 },
+    { rates: [10], label: 'Thuế GTGT 10% (đồng)', vat: 10000, total: 110000 },
+    { rates: [0, 10], label: 'Tổng thuế GTGT (đồng)', vat: 10000, total: 210000 },
+  ];
+
+  for (const { rates, label, vat, total } of cases) {
+    const app = {
+      price: { priceSheet: () => ({ ngay: period.ngay, rows: [route] }) },
+      reports: { tickets: (_filter, options) => {
+        assert.equal(options.approvedOnly, true);
+        return { rows: rates.map((ty_le_vat) => ({ ...ticket, ty_le_vat })) };
+      } },
+      db: { get: () => null },
+      settings: { get: () => ({}) },
+    };
+    const doc = priceDoc(app, period);
+    assert.equal(doc.sections[0].kyTri.tong, total);
+    const html = priceHtml(doc);
+    assert.ok(html.includes(label), label);
+    assert.ok(!html.includes('Thuế GTGT 8% (đồng)'));
+
+    const workbook = new ExcelJS.Workbook();
+    addPriceSheets(workbook, doc);
+    const exported = new ExcelJS.Workbook();
+    await exported.xlsx.load(await workbook.xlsx.writeBuffer());
+    const sheet = exported.worksheets[0];
+    const vatRows = sheet.getRows(1, sheet.rowCount).filter((row) => /thuế gtgt/i.test(String(row.getCell(1).value)));
+    assert.deepEqual(vatRows.map((row) => [row.getCell(1).value, row.getCell(5).value]), [[label, vat]]);
+  }
+});

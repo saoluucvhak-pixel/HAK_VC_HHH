@@ -132,12 +132,18 @@ function priceDoc(app, { ngay, gia_dau = null, dau_tu = null, dau_den = null, do
   const benB = row ? withContract(app, row, den_ngay || ngay) : null;
   const sections = sh.rows.map((x) => {
     const rule = x.bang_gia ? app.db.get('SELECT tu_ngay FROM bang_gia_van_chuyen WHERE ma_bang_gia=?', [x.bang_gia]) : null;
-    const sec = { x, rule, steps: x.thieu ? [] : priceSteps(x, sh), sheet: x.ma_tuyen, vat: x.vat_percent };
+    const sec = { x, rule, steps: x.thieu ? [] : priceSteps(x, sh), sheet: x.ma_tuyen };
     if (!x.thieu && (tu_ngay || den_ngay)) {
       const f = { tuyen_id: x.tuyen_id, tu_ngay, den_ngay }; if (don_vi_id) f.don_vi_id = don_vi_id;
       const ts = app.reports.tickets(f, { offset: 0, limit: 10_000_000, approvedOnly: true }).rows.filter(pricedTicket);
-      if (ts.length) { const st = stmtOf(app, ts); sec.kyTri = { so_chuyen: ts.length, tan: st.tong_tan, tien: st.tien_truoc_vat, vat: st.tien_vat, tong: st.tong_tien }; }
-      if (sec.kyTri) sec.kyTri.bangChu = docTienBangChu(sec.kyTri.tong);
+      if (ts.length) {
+        const st = stmtOf(app, ts);
+        const vatLabel = st.vatLines.length === 1
+          ? `Thuế GTGT ${String(st.vatLines[0].vat_percent).replace('.', ',')}% (đồng)`
+          : 'Tổng thuế GTGT (đồng)';
+        sec.kyTri = { so_chuyen: ts.length, tan: st.tong_tan, tien: st.tien_truoc_vat, vat: st.tien_vat,
+          vatLabel, tong: st.tong_tien, bangChu: docTienBangChu(st.tong_tien) };
+      }
     }
     if (!x.thieu) sec.giaBangChu = docTienBangChu(x.gia_moi).replace(/ đồng\.?$/, ' đồng/tấn');
     return sec;
