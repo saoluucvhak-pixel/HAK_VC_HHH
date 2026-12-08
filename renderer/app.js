@@ -160,6 +160,9 @@ const App = (() => {
       const mime = /\.pdf$/i.test(r.fileName) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const a = h('a', { href: `data:${mime};base64,${r.base64}`, download: r.fileName });
       document.body.append(a); a.click(); a.remove(); toast(`Đã xuất ${r.fileName}`);
+    } else if (r.path && r.fileName && !window.vcApi) {
+      const a = h('a', { href: `/exports/${encodeURIComponent(r.fileName)}`, download: r.fileName });
+      document.body.append(a); a.click(); a.remove(); toast(`Đã xuất ${r.fileName}`);
     } else if (r.path) toast(`Đã xuất: ${r.path}`);
   }
   async function exportXlsx(channel, args) { const r = await call(channel, args); if (r) await saveExport(r); }
@@ -194,6 +197,18 @@ const App = (() => {
     const ov = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === ov) ov._down = true; }, onmouseup: (e) => { if (e.target === ov && ov._down) close(); ov._down = false; } }, box);
     document.body.append(ov);
     return { close, box };
+  }
+  async function printPreview(kind, params) {
+    const result = await call('print.preview', { kind, params });
+    if (!result) return;
+    const frame = h('iframe', { class: 'print-preview-frame', title: 'Bản in A4',
+      sandbox: 'allow-modals allow-same-origin', srcdoc: result.html });
+    modal({ title: 'Xem trước bản in', wide: true, body: frame, actions: [
+      { label: 'Đóng', primary: false },
+      { label: 'In / Lưu PDF từ trình duyệt', primary: false, keepOpen: true, onClick: () => frame.contentWindow.print() },
+      { label: 'Xuất PDF', primary: false, keepOpen: true, onClick: () => exportXlsx(`export.${kind}Pdf`, params) },
+      { label: 'Xuất Excel', keepOpen: true, onClick: () => exportXlsx(`export.${kind}`, params) },
+    ] });
   }
   const confirmBox = (title, text, okLabel = 'Đồng ý', cls = '') => new Promise((res) => {
     modal({ title, body: h('p', {}, text), actions: [{ label: 'Hủy', primary: false, onClick: () => res(false) }, { label: okLabel, cls, onClick: () => res(true) }], onClose: () => res(false) });
@@ -342,7 +357,14 @@ const App = (() => {
     });
     const resultsBox = h('div', { class: 'quick-results', style: { maxHeight: '380px', overflowY: 'auto', marginTop: '12px' } });
 
-    const close = () => { ov.remove(); quickSearchOpen = false; };
+    let debounceTimer = null;
+    const close = () => {
+      clearTimeout(debounceTimer);
+      const idx = modalStack.indexOf(close);
+      if (idx >= 0) modalStack.splice(idx, 1);
+      ov.remove();
+      quickSearchOpen = false;
+    };
     const ov = h('div', { class: 'overlay', onclick: (e) => { if (e.target === ov) close(); } },
       h('div', { class: 'modal', style: { maxWidth: '640px', width: '90%', padding: '16px' } },
         h('div', { class: 'row', style: { marginBottom: '8px' } },
@@ -354,7 +376,6 @@ const App = (() => {
       )
     );
 
-    let debounceTimer = null;
     const doSearch = async () => {
       const q = inp.value.trim();
       clear(resultsBox);
@@ -376,8 +397,8 @@ const App = (() => {
               onclick: () => { close(); App.explainTicket(t.id); }
             },
               h('div', { class: 'grow' },
-                h('b', {}, `#${t.so_phieu}`), ` · Xe: ${t.bien_so} · Ngày: ${(t.ngay_gio_can_1 || '').slice(0, 16)}`,
-                h('div', { class: 'muted sm' }, `KL: ${(t.kl_hang_kg || 0).toLocaleString('vi-VN')} kg · Cước: ${(t.tong_tien || 0).toLocaleString('vi-VN')} đ`)
+                h('b', {}, `#${t.so_phieu}`), ` · Xe: ${t.bien_so} · Ngày: ${fmt.dt(t.ngay_gio_can_1)}`,
+                h('div', { class: 'muted sm' }, `KL: ${fmt.kg(t.kl_hang_kg)} kg · Cước: ${fmt.money(t.tong_tien)} đ`)
               ),
               h('span', { class: 'tag ' + (t.trang_thai_tinh_gia === 'OK' ? 'green' : 'amber') }, t.trang_thai_tinh_gia)
             ));
@@ -427,6 +448,7 @@ const App = (() => {
       debounceTimer = setTimeout(doSearch, 250);
     });
 
+    modalStack.push(close);
     document.body.append(ov);
     inp.focus();
     doSearch();
@@ -575,5 +597,5 @@ const App = (() => {
     }
   });
 
-  return { h, clear, bindNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
+  return { h, clear, bindNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, printPreview, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
 })();

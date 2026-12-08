@@ -172,7 +172,8 @@
       const load = App.latestRender(body, async (body) => {
         const f = App.cleanFilter(App.state.filter);
         const pv = await api('forms.preview', { filter: f }); if (!pv) return;
-        const btns = (x, p) => h('span', { class: 'row gap-s' }, h('button', { class: 'btn', 'data-act': `${p}-xlsx`, onclick: () => App.exportXlsx(`export.${x}`, { filter: f }) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': `${p}-pdf`, onclick: () => App.exportXlsx(`export.${x}Pdf`, { filter: f }) }, '⬇ PDF'));
+        const btns = (x, p) => h('span', { class: 'row gap-s' },
+          h('button', { class: 'btn ghost', onclick: () => App.printPreview(x, { filter: f }) }, 'Xem trước bản in'), h('button', { class: 'btn', 'data-act': `${p}-xlsx`, onclick: () => App.exportXlsx(`export.${x}`, { filter: f }) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': `${p}-pdf`, onclick: () => App.exportXlsx(`export.${x}Pdf`, { filter: f }) }, '⬇ PDF'));
         App.clear(body).append(
           h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', {}, '1. Tổng hợp xuất hàng theo tàu — 2 bên ký'), h('div', { class: 'muted' }, `${pv.period} · mỗi đơn vị × nơi xuất một bảng (số xe, chuyến, KG, tấn, đơn giá, thành tiền, VAT, tổng) kèm bằng chữ và chữ ký Bên A / Bên B`)), btns('tauSummary', 'tau')),
             table({ columns: [{ key: 'don_vi', label: 'Đơn vị (Bên B)' }, { key: 'noi_xuat', label: 'Nơi xuất' }, { key: 'xe', label: 'Xe', fmt: 'int' }, { key: 'so_chuyen', label: 'Chuyến', fmt: 'int' }, { key: 'kg', label: 'KG', fmt: 'int' }, { key: 'tong', label: 'Tổng tiền (gồm VAT)', fmt: 'money' }], rows: pv.tau, empty: 'Chưa có phiếu đã tính giá theo bộ lọc' })),
@@ -221,6 +222,7 @@
           h('div', { class: 'row' }, h('div', { class: 'grow' }, h('h3', { style: { fontSize: '17px' } }, `BẢNG KÊ — ${st.don_vi.ten || st.don_vi.ma}`), h('div', { class: 'muted' }, `${st.ky_chot ? st.ky_chot.ma + ' · ' : ''}MST: ${st.don_vi.ma_so_thue || '—'} · ${st.so_chuyen} chuyến · ${st.so_xe} xe · ${fmt.tan(st.tong_tan)} tấn`)),
             h('span', { class: 'row gap-s' },
               h('button', { class: 'btn primary', 'data-act': 'pack', onclick: () => App.exportXlsx('export.paymentPack', { filter: f, reconBatchId: rid }) }, st.tham_khao ? '📦 Gói quyết toán tham khảo' : '📦 Gói quyết toán 1-Click'),
+              h('button', { class: 'btn ghost', onclick: () => App.printPreview('statement', { filter: f, reconBatchId: rid }) }, 'Xem trước bản in'),
               h('button', { class: 'btn', 'data-act': 'xlsx', onclick: () => App.exportXlsx('export.statement', { filter: f, reconBatchId: rid }) }, st.tham_khao ? '⬇ Excel tham khảo' : '⬇ Excel (in/ký)'),
               h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: () => App.exportXlsx('export.statementPdf', { filter: f, reconBatchId: rid }) }, st.tham_khao ? '⬇ PDF tham khảo' : '⬇ PDF'))),
           st.tham_khao ? h('p', { class: 'tag amber' }, 'Tham khảo · Phạm vi lọc có phiếu đã chốt. ',

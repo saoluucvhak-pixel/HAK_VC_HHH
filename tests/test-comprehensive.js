@@ -26,7 +26,7 @@ async function runComprehensiveTests() {
     const samplePath = path.resolve(__dirname, '../tests/fixtures/sample-v47.xlsx');
     const vehPrev = await rt.dispatch('vehicles.importPreview', { filePath: samplePath });
     const vehCommit = await rt.dispatch('vehicles.importCommit', { token: vehPrev.data.token });
-    log('Import danh mục xe từ file mẫu V.47', vehCommit.ok, `Ghi nhận ${vehCommit.data?.imported || 0} xe`);
+    log('Import danh mục xe từ file mẫu V.47', vehCommit.ok, `Ghi nhận ${(vehCommit.data?.created || 0) + (vehCommit.data?.updated || 0)} xe`);
 
     // 2. Import phiếu cân từ sample-v47.xlsx
     console.log('\n--- 2. Kiểm tra Import E2E ---');
@@ -38,11 +38,11 @@ async function runComprehensiveTests() {
       sheetName: 'File tổng',
       headerRow: 3,
       mapping: {
-        stt: 0, so_phieu: 1, ngay_gio_can_1: 2, ngay_gio_can_2: 3, bien_so: 4,
-        can_lan_1: 5, can_lan_2: 6, kl_hang_kg: 7, noi_xuat: 8, cong_ty_vc_nguon: 10
+        so_phieu: 1, ngay_gio_can_1: 2, ngay_gio_can_2: 3, bien_so: 4,
+        can_lan_1: 5, can_lan_2: 6, kl_hang_kg: 7, noi_xuat: 8, cong_ty_vc: 10
       }
     });
-    log('Preview & phân tích 2.035 dòng (import.preview)', prevRes.ok, `Tổng đọc: ${prevRes.data?.totals?.so_dong || 0} dòng`);
+    log('Preview & phân tích 2.035 dòng (import.preview)', prevRes.ok && prevRes.data?.counts?.total === 2035, `Tổng đọc: ${prevRes.data?.counts?.total || 0} dòng`);
 
     const commitRes = await rt.dispatch('import.commit', { token: openRes.data.token });
     log('Commit giao dịch 2.035 phiếu vào CSDL (import.commit)', commitRes.ok, `Đã import: ${commitRes.data?.inserted || 0} phiếu`);
@@ -176,6 +176,7 @@ async function runComprehensiveTests() {
   console.log(`Số ca đạt: ${passed}`);
   console.log(`Số ca thất bại: ${results.length - passed}`);
   console.log(`Tỷ lệ đạt: ${Math.round((passed / results.length) * 100)}%`);
+  if (passed !== results.length) process.exitCode = 1;
 }
 
 runComprehensiveTests();

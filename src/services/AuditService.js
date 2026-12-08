@@ -1,4 +1,5 @@
 'use strict';
+const { pageNumber } = require('../utils/pagination');
 /** Ghi nhật ký mọi thao tác quan trọng (MASTER_PROMPT XXVIII). */
 const j = (v) => (v === undefined || v === null ? null : typeof v === 'string' ? v : JSON.stringify(v));
 
@@ -20,7 +21,7 @@ class AuditService {
     const where = w.length ? `WHERE ${w.join(' AND ')}` : '';
     return {
       total: this.db.get(`SELECT COUNT(*) n FROM audit_log ${where}`, p).n,
-      rows: this.db.all(`SELECT * FROM audit_log ${where} ORDER BY id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, p),
+      rows: this.db.all(`SELECT * FROM audit_log ${where} ORDER BY id DESC LIMIT ? OFFSET ?`, [...p, pageNumber(limit, 200), pageNumber(offset)]),
     };
   }
 }

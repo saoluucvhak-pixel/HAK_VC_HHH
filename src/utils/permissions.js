@@ -14,7 +14,7 @@ const BY_PERM = {
     'reports.byCarrier', 'reports.byOrigin', 'reports.byDate', 'reports.byDot', 'reports.timeline', 'reports.audit', 'reports.statement', 'reports.statements', 'reports.dashboard', 'recon.batches',
     'recon.results', 'lock.list', 'lock.preview', 'price.fuelPeriods', 'price.sheet', 'price.calc', 'price.previewApply', 'template.tickets', 'template.configuredTickets', 'template.vehicles', 'template.partner', 'template.fuel', 'export.tickets', 'export.statement',
     'export.statementPdf', 'export.paymentPack', 'export.report', 'export.reportPdf', 'export.timeline', 'export.priceSheet', 'export.priceSheetPdf', 'export.tauSummary', 'export.tauSummaryPdf', 'export.detail',
-    'export.detailPdf', 'forms.preview', 'export.recon', 'backup.list', 'backup.exportStatus', 'system.integrity', 'auth.me', 'auth.logout', 'auth.changePassword'],
+    'export.detailPdf', 'print.preview', 'forms.preview', 'export.recon', 'backup.list', 'backup.exportStatus', 'system.integrity', 'auth.me', 'auth.logout', 'auth.changePassword'],
   nhap: ['cost.recalc', 'alerts.setStatus', 'catalog.create', 'catalog.update', 'catalog.remove', 'import.open', 'import.check', 'import.sheetInfo', 'import.preview', 'import.previewRows',
     'import.batchRead', 'import.commit', 'import.issuesXlsx', 'import.cancel', 'vehicles.quickAssign', 'vehicles.importPreview', 'vehicles.importCommit', 'tickets.update', 'tickets.remove', 'recon.open', 'recon.sheetInfo', 'recon.run',
     'price.previewFuel', 'price.createFuelPeriod', 'backup.now'],

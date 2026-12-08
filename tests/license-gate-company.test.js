@@ -162,7 +162,7 @@ test('Launcher yêu cầu đúng quản trị hồ sơ, kiểm lại khi quyền
   try {
     assert.equal(s.activate(A), 0);
     assert.equal(s.gate.check().ok, true);
-    rt = createRuntime({ dataDir: s.defaultDir, licenseCompany: () => s.gate.company(), driver: 'better-sqlite3' });
+    rt = createRuntime({ dataDir: s.defaultDir, licenseCompany: () => s.gate.company() });
     await rt.ready;
     const entry = s.registry.upsert({ mst: A.MST, ten: A.TenCty, dir: s.defaultDir, databaseId: rt.app.settings.get('database_id') });
     const pass = 'Fixture-Admin-Password-1';

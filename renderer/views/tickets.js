@@ -201,8 +201,9 @@
       const approve = async (ids, expectedVersions = vers) => {
         if (!ids.length) return App.toast('Không có phiếu Nháp nào để duyệt');
         if (!(await App.confirmBox('Duyệt phiếu Nháp', `Duyệt ${ids.length} phiếu Nháp? Phiếu được duyệt sẽ vào Dashboard, Bảng kê, báo cáo và chốt kỳ.`, 'Duyệt'))) return;
-        const r = await App.call('tickets.approve', { ids, vers: Object.fromEntries(ids.filter((i) => expectedVersions[i] != null).map((i) => [i, expectedVersions[i]])) }, `Đã duyệt`);
-        if (r && r.failed) App.toast(`Duyệt ${r.ok}/${r.total} phiếu. Không duyệt được ${r.failed}: ${r.results.filter((x) => !x.ok).slice(0, 3).map((x) => `${x.so_phieu || x.id} (${x.reason})`).join('; ')}`, 'warn');
+        const r = await App.call('tickets.approve', { ids, vers: Object.fromEntries(ids.filter((i) => expectedVersions[i] != null).map((i) => [i, expectedVersions[i]])) });
+        if (r && r.failed) App.toast(`Duyệt ${fmt.int(r.ok)}/${fmt.int(r.total)} phiếu. Không duyệt được ${fmt.int(r.failed)}: ${r.results.filter((x) => !x.ok).slice(0, 3).map((x) => `${x.so_phieu || x.id} (${x.reason})`).join('; ')}`, true);
+        else if (r) App.toast(`Đã duyệt ${fmt.int(r.ok)} phiếu`);
         sel.clear(); await App.refreshInfo(); await App.reload();
       };
       const duyetOn = () => App.info && App.info.duyetBat && App.can('duyet');

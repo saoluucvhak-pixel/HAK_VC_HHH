@@ -17,7 +17,12 @@ function verifyProfile(entry, credentials) {
       && (!entry.databaseIdBound || id.databaseId === entry.databaseId);
   };
   if (!matches()) throw new Error('Không xác minh được hồ sơ để thực hiện thao tác');
-  const driver = 'better-sqlite3';
+  let driver = process.env.VCCOST_DRIVER;
+  if (!driver) {
+    try { require.resolve('better-sqlite3'); driver = 'better-sqlite3'; }
+    catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; driver = 'node:sqlite'; }
+  }
+  if (driver !== 'better-sqlite3' && driver !== 'node:sqlite') throw new Error(`Driver CSDL không hỗ trợ: ${driver}`);
   const open = (readOnly) => new Db(openFile(file, driver, { readOnly }), driver);
   const db = open(false);
   let account;
