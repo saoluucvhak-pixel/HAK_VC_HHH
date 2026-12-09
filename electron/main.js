@@ -13,7 +13,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron')
 const { saveFilters } = require('./save-filters');
 const { recoverRestore } = require('../src/database/backupRestoreJournal');
 const { createRuntime } = require('../src/runtime');
-const { isInside } = require('../src/utils/safePath');
+const { existingFile, allowedFile } = require('./exportPaths');
 
 function relaunch() {
   // Portable: chạy lại đúng file .exe gốc
@@ -537,16 +537,24 @@ app.whenReady().then(async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: filters || [{ name: 'Excel (.xlsx) / CSV', extensions: ['xlsx', 'csv'] }] });
     return r.canceled ? null : r.filePaths[0];
   });
+  const savedExports = new Set();
   ipcMain.handle('dialog.saveExport', async (e, { path: src, fileName }) => {
     if (!isMainSender(e)) return null;
     const r = await dialog.showSaveDialog(win, { defaultPath: fileName, filters: saveFilters(fileName) });
     if (r.canceled) return null;
     // Chỉ chép file do chính app xuất ra (thư mục exports) — giao diện không được dùng kênh này để đọc file bất kỳ.
-    if (!isInside(rt.dirs.exports, src) || !fs.existsSync(src)) throw new Error('Đường dẫn file xuất không hợp lệ');
-    fs.copyFileSync(src, r.filePath);
+    const source = allowedFile(src, [rt.dirs.exports]);
+    if (!source) throw new Error('Đường dẫn file xuất không hợp lệ');
+    fs.copyFileSync(source, r.filePath);
+    const saved = existingFile(r.filePath);
+    if (saved) savedExports.add(saved);
     return r.filePath;
   });
-  ipcMain.handle('shell.showItem', (e, p) => { if (isMainSender(e) && typeof p === 'string' && fs.existsSync(p)) shell.showItemInFolder(p); });
+  ipcMain.handle('shell.showItem', (e, p) => {
+    if (!isMainSender(e)) return;
+    const target = allowedFile(p, [rt.dirs.exports, rt.dirs.backups, rt.dirs.data], savedExports);
+    if (target) shell.showItemInFolder(target);
+  });
   createWindow();
   if (process.env.VCCOST_SMOKE) runSmoke();
   else {

@@ -52,7 +52,7 @@ function addTable(ws, { title, subtitle, cols, rows, startRow = 1, totalLabel = 
       let v = typeof c.value === 'function' ? c.value(row, idx) : row[c.key];
       if (c.text && v !== null && v !== undefined) v = String(v);
       if ((c.fmt === 'date' || c.fmt === 'day') && typeof v === 'string') v = toDate(v);
-      cell.value = v === undefined ? null : v;
+      cell.value = v == null ? null : c.text ? String(v) : v;
       cell.font = FONT;
       if (c.fmt) cell.numFmt = FMT[c.fmt];
       if (c.text) cell.numFmt = '@';
@@ -112,6 +112,7 @@ async function ticketsWorkbook(data, filter, { labels = null, nhapBoQua = 0 } = 
       { header: 'Trạng thái giá', key: 'trang_thai_tinh_gia', width: 14 },
       { header: 'Đối chiếu', key: 'trang_thai_doi_chieu', width: 14 },
       { header: 'Ghi chú', key: 'ghi_chu', text: true, width: 20 },
+      { header: 'Tài xế', key: 'tai_xe', text: true, width: 16 },
     ],
     rows: data.rows,
   });
@@ -221,7 +222,7 @@ function printTable(ws, r0, cols, rows, { totals = null } = {}) {
   let r = r0;
   rows.forEach((row, idx) => {
     r++;
-    cols.forEach((c, i) => { const cell = ws.getCell(r, i + 1); const v = c.get(row, idx); cell.value = v === undefined ? null : v; cell.border = BOX; cell.font = FONT;
+    cols.forEach((c, i) => { const cell = ws.getCell(r, i + 1); const v = c.get(row, idx); cell.value = v == null ? null : c.text ? String(v) : v; cell.border = BOX; cell.font = FONT;
       cell.alignment = { vertical: 'middle', wrapText: !!c.wrap, horizontal: c.align || (c.fmt ? 'right' : 'left') }; if (c.fmt) cell.numFmt = FMT[c.fmt]; if (c.text) cell.numFmt = '@'; });
   });
   if (totals) {

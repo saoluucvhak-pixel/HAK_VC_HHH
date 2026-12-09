@@ -1,8 +1,8 @@
 # VC Cost — Quản lý · Tính toán · Đối chiếu chi phí vận chuyển (offline)
 
-Phiên bản ứng viên: **0.11.5**. Bảng kê, báo cáo tổng hợp và biểu mẫu ký có nút **Xem trước bản in** để kiểm bố cục A4, in hoặc xuất PDF/Excel.
+Phiên bản **0.11.6** (schema 10). Bảng kê, báo cáo tổng hợp và biểu mẫu ký có nút **Xem trước bản in** để kiểm bố cục A4, in hoặc xuất PDF/Excel.
 
-Phiên bản **0.10.0** (schema 10) — ứng dụng desktop (Electron, chạy offline, dữ liệu SQLite cục bộ) cho HAK Group: import phiếu cân, tính cước vận chuyển, lập Bảng kê, chốt kỳ, đối chiếu với đối tác. Engine tính giá được kiểm chứng khớp với file Excel mẫu PRINCE OF NATURE V.47 (`docs/EXCEL_VS_APP_VALIDATION.md`).
+Ứng dụng desktop (Electron, chạy offline, dữ liệu SQLite cục bộ) cho HAK Group: import phiếu cân, tính cước vận chuyển, lập Bảng kê, chốt kỳ, đối chiếu với đối tác. Engine tính giá được kiểm chứng khớp với file Excel mẫu PRINCE OF NATURE V.47 (`docs/EXCEL_VS_APP_VALIDATION.md`).
 
 Lịch sử thay đổi: `CHANGELOG.md`.
 

@@ -64,7 +64,16 @@
           FIELDS.map(([k, l]) => h('label', { class: 'field' }, l, h('select', { 'data-map': k, onchange: (e) => { if (e.target.value === '') delete S.mapping[k]; else S.mapping[k] = Number(e.target.value); } }, h('option', { value: '' }, '— không có —'), S.info.headers.map((c) => h('option', { value: c.index, selected: S.mapping[k] === c.index }, `${c.index + 1}. ${c.text}`)))))),
         h('p', { class: 'muted' }, 'Khớp theo Số phiếu; nếu file không có số phiếu thì khớp theo Biển số + Ngày + KL. Chỉ so các cột mà file đối tác có.')) : null),
       h('div', { class: 'row end' }, h('button', { class: 'btn', 'data-act': 'run', disabled: !S.info, onclick: async () => {
-        const r = await call('recon.run', { token: S.o.token, ten: f.ten.value.trim(), don_vi_id: f.dv.value || null, dot_id: f.dot.value || null, tu_ngay: f.tu.value || null, den_ngay: f.den.value || null, sheetName: S.sheet, headerRow: S.headerRow, mapping: S.mapping, tolKg: Number(f.kg.value), tolMoney: Number(f.tien.value) });
+        const tolKg = Number(f.kg.value);
+        const tolMoney = Number(f.tien.value);
+        for (const [input, value, label] of [[f.kg, tolKg, 'Dung sai khối lượng'], [f.tien, tolMoney, 'Dung sai tiền']]) {
+          if (!Number.isFinite(value) || value < 0) {
+            App.toast(`${label} phải là số không âm.`, true);
+            input.focus();
+            return;
+          }
+        }
+        const r = await call('recon.run', { token: S.o.token, ten: f.ten.value.trim(), don_vi_id: f.dv.value || null, dot_id: f.dot.value || null, tu_ngay: f.tu.value || null, den_ngay: f.den.value || null, sheetName: S.sheet, headerRow: S.headerRow, mapping: S.mapping, tolKg, tolMoney });
         if (!r) return; App.toast(`Đã đối chiếu ${r.soA} phiếu hệ thống với ${r.soB} dòng đối tác${r.nhapBoQua ? ` (không gồm ${r.nhapBoQua} phiếu Nháp chưa duyệt — duyệt xong mới đối chiếu được)` : ''}`); const b = (await api('recon.batches')).find((x) => x.id === r.batchId); App.clear(v); await results(v, b);
       } }, 'Chạy đối chiếu')));
     };

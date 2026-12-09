@@ -19,7 +19,7 @@ test('audit gộp cờ bì, quay vòng và tải trọng trên cùng phiếu, gi
 });
 
 test('xuất 2.500 phiếu với STT liên tục và ô văn bản an toàn', async () => {
-  const row = { so_phieu: '=1+1', bien_so: '+A1', noi_xuat_goc: '-A1', ghi_chu: '@A1', kl_hang_kg: 15000 };
+  const row = { so_phieu: '=1+1', bien_so: '+A1', noi_xuat_goc: '-A1', ghi_chu: '@A1', tai_xe: '00123', kl_hang_kg: 15000 };
   const rows = Array(2500).fill(row);
   rows[1] = { ...row, so_phieu: '00007', ghi_chu: '-12' };
   rows.indexOf = () => assert.fail('Không dò lại toàn bộ danh sách để lấy STT');
@@ -27,7 +27,7 @@ test('xuất 2.500 phiếu với STT liên tục và ô văn bản an toàn', as
   await book.xlsx.load(await ticketsWorkbook({ rows, total: rows.length }, {}));
   const sheet = book.getWorksheet(1);
   for (let i = 0; i < rows.length; i++) assert.equal(sheet.getCell(i + 5, 1).value, i + 1);
-  for (const [address, value] of Object.entries({ B5: '=1+1', E5: '+A1', G5: '-A1', V5: '@A1', B6: '00007', V6: '-12' })) {
+  for (const [address, value] of Object.entries({ B5: '=1+1', E5: '+A1', G5: '-A1', V5: '@A1', W5: '00123', B6: '00007', V6: '-12' })) {
     const cell = sheet.getCell(address);
     assert.equal(cell.type, ExcelJS.ValueType.String);
     assert.equal(cell.numFmt, '@');
@@ -47,6 +47,7 @@ test('sửa tài xế ghi audit, giữ trạng thái duyệt và từ chối tr�
     30000, 13000, 17000, 'Kho', '00007|KHO', 'strong', 'fp', 'DA_DUYET')`);
   const updated = app.tickets.update(id, { tai_xe: 'Tài xế mẫu' }, 'Cập nhật người lái');
   assert.equal(updated.tai_xe, 'Tài xế mẫu');
+  assert.deepEqual(app.reports.tickets({ search: 'Tài xế mẫu' }).rows.map((row) => row.id), [id]);
   assert.equal(updated.trang_thai_duyet, 'DA_DUYET');
   const audit = app.db.get("SELECT * FROM audit_log WHERE action='UPDATE_TICKET' AND entity_id=?", [id]);
   assert.equal(JSON.parse(audit.new_value).tai_xe, 'Tài xế mẫu');
@@ -80,5 +81,21 @@ test('chi tiết vận chuyển và lỗi import giữ chữ số đầu và ký
       if (c.type === ExcelJS.ValueType.String && c.numFmt === '@') textValues.add(c.value);
     }));
     for (const value of expected) assert.ok(textValues.has(value), value);
+  }
+});
+
+
+test('printTable lưu cột văn bản thành chuỗi kể cả khi đầu vào là số', async () => {
+  const { printTable } = require('../src/excel/exporters');
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet('Văn bản');
+  printTable(sheet, 1, [{ header: 'Số phiếu', text: true, get: (row) => row }], ['00123', 12345, '=1+1']);
+  const reopened = new ExcelJS.Workbook();
+  await reopened.xlsx.load(await book.xlsx.writeBuffer());
+  for (const [i, value] of ['00123', '12345', '=1+1'].entries()) {
+    const cell = reopened.getWorksheet(1).getCell(i + 2, 1);
+    assert.equal(cell.type, ExcelJS.ValueType.String);
+    assert.equal(cell.numFmt, '@');
+    assert.equal(cell.value, value);
   }
 });
