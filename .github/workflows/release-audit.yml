@@ -109,6 +109,8 @@ jobs:
           node ../scripts/audit-asar-manifest.js dist/win-unpacked/resources/app.asar "$env:RUNNER_TEMP\audit-out\asar-manifest-qa-build.json"
 
       - name: So payload app.asar phát hành với bản dựng cùng mã nguồn (chỉ được khác policy.qa.json)
+        id: asar_compare
+        continue-on-error: true
         shell: pwsh
         run: |
           $inst = Join-Path $env:RUNNER_TEMP 'asar-probe'
@@ -147,7 +149,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\audit-out" | Out-Null
           Copy-Item "$env:RUNNER_TEMP\provenance-windows.json" "$env:RUNNER_TEMP\audit-out\" -ErrorAction SilentlyContinue
-          $sum = "lifecycle=${{ steps.lifecycle.outcome }} nsis_gui=${{ steps.nsis_gui.outcome }} nsis_edge=${{ steps.nsis_edge.outcome }} acl=${{ steps.acl.outcome }}"
+          $sum = "lifecycle=${{ steps.lifecycle.outcome }} asar_compare=${{ steps.asar_compare.outcome }} nsis_gui=${{ steps.nsis_gui.outcome }} nsis_edge=${{ steps.nsis_edge.outcome }} acl=${{ steps.acl.outcome }}"
           $sum | Tee-Object "$env:RUNNER_TEMP\audit-out\SUMMARY.txt"
           "### Hậu kiểm bộ cài phát hành $env:TAG`n$sum" | Add-Content $env:GITHUB_STEP_SUMMARY
           if (Test-Path "$env:RUNNER_TEMP\audit-out\audit-released-exe.json") {
@@ -163,6 +165,6 @@ jobs:
           retention-days: 30
 
       - name: Kết luận (đỏ nếu bất kỳ pha nào không đạt)
-        if: always() && (steps.lifecycle.outcome == 'failure' || steps.nsis_gui.outcome == 'failure' || steps.nsis_edge.outcome == 'failure' || steps.acl.outcome == 'failure')
+        if: always() && (steps.lifecycle.outcome != 'success' || steps.asar_compare.outcome != 'success' || steps.nsis_gui.outcome == 'failure' || steps.nsis_edge.outcome == 'failure' || steps.acl.outcome == 'failure')
         shell: pwsh
         run: throw 'Có pha hậu kiểm không đạt — xem artifact release-audit-evidence.'
