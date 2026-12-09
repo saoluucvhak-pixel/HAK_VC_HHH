@@ -18,16 +18,18 @@ try {
   app.db.run("INSERT INTO gia_dau(ngay, loai_dau, gia) VALUES ('2026-01-02', 'DO 0,05S-II', 22500500)");
   app.price.createFuelPeriod({ ma_ky: 'DAU-QA', tu_ngay_tham_chieu: '2026-01-02', den_ngay_tham_chieu: '2026-01-02', ngay_ap_dung: '2026-01-03' });
   const lock = app.db.run("INSERT INTO chot_ky(ma, loai, trang_thai) VALUES ('CHOT-QA', 'KY', 'DA_CHOT')").id;
-  const ticket = app.db.run(`INSERT INTO phieu_can(so_phieu, ngay_gio_can_1, bien_so_goc, bien_so, bien_so_chuan,
+  app.db.run(`INSERT INTO phieu_can(so_phieu, ngay_gio_can_1, bien_so_goc, bien_so, bien_so_chuan,
     kl_hang_kg, noi_xuat_goc, business_key, strong_key, fingerprint, chot_ky_id, tai_xe)
     VALUES ('00007', '2026-01-02T08:00:00', '92H-00903', '92H-00903', '92H00903', 19250,
-    'Kho QA', 'qa-ticket', 'qa-strong', 'qa-fingerprint', ?, 'Lái thử QA')`, [lock]).id;
+    'Kho QA', 'qa-ticket', 'qa-strong', 'qa-fingerprint', ?, 'Lái thử QA')`, [lock]);
 
   const executablePath = process.env.CHROMIUM_PATH;
   browser = await chromium.launch({ ...(executablePath ? { executablePath } : { channel: 'chromium' }), args: ['--no-sandbox'] });
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
   const errors = [];
+  const requests = [];
+  page.on('request', (request) => { if (request.url().includes('/api/')) requests.push(request); });
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + srv.server.address().port);
   const navigate = (id) => page.locator(`[data-nav="${id}"]`).click();
@@ -72,19 +74,67 @@ try {
   assert.equal(sheetResponse.request().postDataJSON().gia_dau, 22500.5);
   assert.equal((await sheetResponse.json()).ok, true);
 
+  const applying = page.getByRole('button', { name: 'Áp dụng thành bảng giá mới', exact: true });
+  await fillDecimal(fuel, '0');
+  await applying.click();
+  await page.getByText('Giá dầu áp dụng (đ/lít): nhập số lớn hơn 0.', { exact: true }).last().waitFor();
+  assert.equal(await modal.count(), 0);
+  await fillDecimal(fuel, '22.500,5');
+  await applying.click();
+  await modal.locator('input[type=date]').fill('2026-01-06');
+  const preview = page.waitForResponse(getMethod('price.previewApply'));
+  await modal.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  const applyPreview = await preview;
+  assert.equal(applyPreview.request().postDataJSON().gia_dau, 22500.5);
+  const apply = page.waitForResponse(getMethod('price.applySheet'));
+  await modal.getByRole('button', { name: 'Xác nhận tạo 1 bảng giá', exact: true }).click();
+  const applied = await apply;
+  assert.equal(applied.request().postDataJSON().gia_dau, 22500.5);
+  assert.equal((await applied.json()).ok, true);
+  await page.keyboard.press('Escape');
+
   await navigate('fuel');
   await page.getByRole('button', { name: 'Xem trước & duyệt', exact: true }).click();
   await modal.getByText(/= 35,50L/).waitFor();
   await modal.getByRole('button', { name: 'Đóng', exact: true }).click();
 
   await navigate('tickets');
-  await page.getByRole('row').filter({ hasText: 'Lái thử QA' }).waitFor();
-  await page.evaluate((id) => App.explainTicket(id), ticket);
+  await page.getByRole('row').filter({ hasText: 'Lái thử QA' }).click();
   await modal.getByRole('heading', { name: /phiếu 00007/ }).waitFor();
   assert.equal(await modal.getByRole('button', { name: 'Xóa phiếu này', exact: true }).count(), 0);
   assert.equal(await modal.getByRole('button', { name: /Sửa phiếu/ }).count(), 0);
+  await modal.getByRole('button', { name: 'Đóng', exact: true }).click();
+
+  await navigate('settings');
+  for (const [group, label, action, message] of [
+    ['Tính cước & bảng kê', 'Thành tiền mỗi dòng — số chữ số', 'save-rounding', 'Chữ số thành tiền'],
+    ['Phiếu cân & duyệt', 'Tối thiểu (kg)', 'save-kl', 'Khối lượng tối thiểu'],
+    ['Phiếu cân & duyệt', 'Hai chuyến liên tiếp cách nhau tối thiểu (phút)', 'save-time-anomaly', 'Khoảng cách giữa hai chuyến'],
+  ]) {
+    await page.getByRole('tab', { name: group, exact: true }).click();
+    const input = page.getByLabel(label, { exact: true });
+    await fillDecimal(input, '-');
+    await page.locator(`[data-act="${action}"]`).click();
+    await page.getByText(`${message}: nhập số hợp lệ.`, { exact: true }).waitFor();
+    assert.equal(await input.evaluate((el) => el === document.activeElement), true);
+  }
+  assert.equal(requests.filter((request) => request.url().endsWith('/api/settings.set')).length, 0);
+
+  await navigate('reconcile');
+  await page.getByRole('button', { name: '+ Đối chiếu mới', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /Chọn file/ }).click();
+  await (await chooser).setFiles({
+    name: 'doi-chieu.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('Số phiếu,Biển số,Ngày cân,Khối lượng\n00007,92H-00903,02/01/2026,19250\n'),
+  });
+  const tolerance = page.getByLabel('Dung sai KL (kg)', { exact: true });
+  await fillDecimal(tolerance, '-1');
+  await page.getByRole('button', { name: 'Chạy đối chiếu', exact: true }).click();
+  await page.getByText('Dung sai khối lượng phải là số không âm.', { exact: true }).waitFor();
+  assert.equal(requests.filter((request) => request.url().endsWith('/api/recon.run')).length, 0);
   assert.deepEqual(errors, []);
-  console.log('PASS Chromium: giá thập phân, giá dầu, tài xế và phiếu đã chốt.');
+  console.log('PASS Chromium: giá, dầu, tài xế, phiếu đã chốt, cài đặt và đối chiếu.');
 } finally {
   if (browser) await browser.close();
   srv.close();
