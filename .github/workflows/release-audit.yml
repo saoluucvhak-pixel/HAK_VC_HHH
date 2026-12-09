@@ -145,6 +145,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\audit-out" | Out-Null
           Copy-Item "$env:RUNNER_TEMP\provenance-windows.json" "$env:RUNNER_TEMP\audit-out\" -ErrorAction SilentlyContinue
           $sum = "lifecycle=${{ steps.lifecycle.outcome }} nsis_gui=${{ steps.nsis_gui.outcome }} nsis_edge=${{ steps.nsis_edge.outcome }} acl=${{ steps.acl.outcome }}"
           $sum | Tee-Object "$env:RUNNER_TEMP\audit-out\SUMMARY.txt"
