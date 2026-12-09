@@ -154,7 +154,7 @@
               { key: 'label', label: def.first, mono: true, fmt: def.fmtLabel },
               ...(arg === 'vehicle' ? [{ key: 'don_vi', label: 'Đơn vị' }] : []),
               { key: 'so_chuyen', label: 'Chuyến', fmt: 'int' }, ...(arg !== 'vehicle' ? [{ key: 'so_xe', label: 'Xe', fmt: 'int' }] : []),
-              { key: 'tong_tan', label: 'KL cân (tấn)', fmt: 'tan' }, ...(arg === 'dot' ? [{ key: 'kl_giam_dinh_tan', label: 'KL giám định (tấn)', fmt: 'tan' }, { key: 'chenh_giam_dinh_tan', label: 'Chênh (GĐ − cân)', fmt: 'tan' }, { key: 'chenh_giam_dinh_pct', label: '%', num: true, fmt: (x) => (x === null || x === undefined ? '' : `${Number(x).toLocaleString('vi-VN')}%`) }] : []), { key: 'don_gia', label: 'Đơn giá', num: true, fmt: (x) => (x || []).map(fmt.money).join(' / ') },
+              { key: 'tong_tan', label: 'KL cân (tấn)', fmt: 'tan' }, ...(arg === 'dot' ? [{ key: 'kl_giam_dinh_tan', label: 'KL giám định (tấn)', fmt: 'tan' }, { key: 'chenh_giam_dinh_tan', label: 'Chênh (GĐ − cân)', fmt: 'tan' }, { key: 'chenh_giam_dinh_pct', label: '%', num: true, fmt: (x) => (x === null || x === undefined ? '' : fmt.pct(x)) }] : []), { key: 'don_gia', label: 'Đơn giá', num: true, fmt: (x) => (x || []).map(fmt.money).join(' / ') },
               { key: 'tien_truoc_vat', label: 'Trước VAT', fmt: 'money' }, { key: 'tien_vat', label: 'VAT', fmt: 'money' }, { key: 'tong_tien', label: 'Tổng', fmt: 'money' },
             ], rows, totals: { ...tot, label: null }, onRow: def.click, wrapClass: 'tall',
           })));

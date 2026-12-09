@@ -157,7 +157,8 @@ Phase 'P3.PORTABLE' {
 # ───── Pha 4: Windows Standard User thật (W11-SU & W08 ACL/LogonUser) ─────
 Phase 'P4.STANDARD_USER' {
   $user = 'vccaudit' + (Get-Random -Max 9999); $pw = ('Aa1!' + [guid]::NewGuid().ToString('N').Substring(0,16))
-  New-LocalUser -Name $user -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+  $account = New-LocalUser -Name $user -Password (ConvertTo-SecureString $pw -AsPlainText -Force) -PasswordNeverExpires
+  $script:auditBatchRight = $false
   Add-LocalGroupMember -Group 'Users' -Member $user -ErrorAction SilentlyContinue
   Add-R 'P4.SU.CREATE' ([bool](Get-LocalUser -Name $user)) "tạo $user"
   $isAdmin = (net localgroup Administrators) -match [regex]::Escape($user)
@@ -196,39 +197,102 @@ try { Get-Content -LiteralPath '$adminRoot\owner-state.txt' -ErrorAction Stop | 
     Add-R 'P4.SU.PROGRAMFILES_DENIED' ($txt -match 'WRITE_PF=DENIED' -and $txt -match 'ADMIN_ROLE=False') ($txt -replace '\s+', ' ')
     Add-R 'P4.W08.ACL_DENIED' ($txt -match 'READ_ADMIN_ACL=DENIED') ($txt -replace '\s+', ' ')
 
-    $suInst = Join-Path $share 'app'
-    $c = Run-SU (Join-Path $share 'Setup.exe') @('/S', "/D=$suInst") 'setup'
-    Add-R 'P4.SU.SETUP.EXIT' ($c -eq 0 -and (Test-Path (Join-Path $suInst 'VC Cost.exe'))) "cài vào thư mục người dùng exit=$c"
-    if (Test-Path (Join-Path $suInst 'VC Cost.exe')) {
-      $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& `"$suInst\VC Cost.exe`" --qa-check") 'qacheck'
-      if ($c -eq -2147483645) {
-        # Fallback: chạy qua ScheduledTask (LogonType Interactive/Limited) khi Start-Process -Credential thiếu interactive desktop trên runner
-        $tn = 'VCCAuditSU_' + (Get-Random -Max 9999)
-        $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& `"$suInst\VC Cost.exe`" --qa-check > `"$share\qacheck-st.out`" 2> `"$share\qacheck-st.err`""
-        Register-ScheduledTask -TaskName $tn -Action $act -User "$env:COMPUTERNAME\$user" -Password $pw -RunLevel Limited -Force | Out-Null
-        Start-ScheduledTask -TaskName $tn; Start-Sleep 3
-        for ($i=0; $i -lt 20; $i++) { if ((Get-ScheduledTask -TaskName $tn).State -ne 'Running') { break }; Start-Sleep 1 }
-        $c = (Get-ScheduledTaskInfo -TaskName $tn).LastTaskResult
+    $taskAccount = "$env:COMPUTERNAME\$user"
+    function Run-BatchSU([string]$Mode) {
+      if (-not $script:auditBatchRight) {
+        Add-Type -Path (Join-Path $PSScriptRoot 'audit-batch-logon.cs')
+        [AuditBatchLogon]::Set($account.SID.Value, $true)
+        $script:auditBatchRight = $true
+      }
+      $tn = 'VCCAuditSU_' + [guid]::NewGuid().ToString('N')
+      $scriptFile = Join-Path $share 'batch.ps1'
+      $marker = Join-Path $share "batch-$Mode.txt"
+      Set-Content -LiteralPath $scriptFile -Encoding UTF8 @'
+param([string]$Mode, [string]$ExpectedSid, [string]$AdminRoot)
+$ErrorActionPreference = 'Stop'
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = [Security.Principal.WindowsPrincipal]::new($identity)
+if ($identity.User.Value -ne $ExpectedSid -or $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { exit 80 }
+$pf = Join-Path $env:ProgramFiles ("vccaudit-" + [guid]::NewGuid().ToString('N'))
+try {
+  New-Item -ItemType Directory -Path $pf -ErrorAction Stop | Out-Null
+  Remove-Item -LiteralPath $pf -ErrorAction SilentlyContinue
+  exit 81
+} catch [UnauthorizedAccessException] {}
+try {
+  Get-Content -LiteralPath (Join-Path $AdminRoot 'owner-state.txt') -ErrorAction Stop | Out-Null
+  exit 82
+} catch [UnauthorizedAccessException] {}
+Set-Content -LiteralPath (Join-Path $PSScriptRoot "batch-$Mode.txt") -Value 'ADMIN_ROLE=False WRITE_PF=DENIED READ_ADMIN_ACL=DENIED'
+$env:APPDATA = Join-Path $PSScriptRoot 'appdata'
+$env:LOCALAPPDATA = Join-Path $PSScriptRoot 'localappdata'
+$env:TEMP = $env:TMP = Join-Path $PSScriptRoot 'temp'
+$opts = @{
+  FilePath = Join-Path $PSScriptRoot 'app\VC Cost.exe'
+  WorkingDirectory = $PSScriptRoot
+  PassThru = $true
+  Wait = $true
+  RedirectStandardError = Join-Path $PSScriptRoot "batch-$Mode.err"
+}
+if ($Mode -eq 'gate') {
+  $env:VCCOST_SMOKE = '1'
+  $env:VCCOST_SMOKE_OUT = Join-Path $PSScriptRoot 'su-gate.json'
+  $env:VCCOST_DATA_DIR = Join-Path $PSScriptRoot 'su-data'
+} else { $opts.ArgumentList = '--qa-check' }
+exit ((Start-Process @opts).ExitCode)
+'@
+      $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$scriptFile`" $Mode $($account.SID.Value) `"$adminRoot`"" -WorkingDirectory $share
+      $principal = New-ScheduledTaskPrincipal -UserId $taskAccount -LogonType Password -RunLevel Limited
+      $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+      $definition = New-ScheduledTask -Action $action -Principal $principal -Settings $settings
+      $code = $null
+      try {
+        Register-ScheduledTask -TaskName $tn -InputObject $definition -User $taskAccount -Password $pw | Out-Null
+        $initial = (Get-ScheduledTaskInfo -TaskName $tn).LastRunTime
+        Start-ScheduledTask -TaskName $tn
+        $deadline = (Get-Date).AddSeconds(75)
+        do {
+          Start-Sleep -Milliseconds 500
+          $state = (Get-ScheduledTask -TaskName $tn).State
+          $info = Get-ScheduledTaskInfo -TaskName $tn
+          if ($info.LastRunTime -ne $initial -and $state -ne 'Running' -and $state -ne 'Queued') {
+            $code = $info.LastTaskResult
+            break
+          }
+        } while ((Get-Date) -lt $deadline)
+      } finally {
+        Stop-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
       }
-      Copy-Item "$share\*.err" $OutDir -ErrorAction SilentlyContinue
-      Add-R 'P4.SU.QA_CHECK' ($c -eq 2) $(if ($c -eq 267011) { "exit=$c (BLOCKED_ENV: ScheduledTask thiếu SeBatchLogonRight / WinSta0 headless)" } else { "exit=$c" })
-      $sp = Join-Path $share 'su-gate.json'
-      $c = Run-SU 'cmd.exe' @('/c', "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`"") 'gate'
-      $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
-      $stGateCode = $null
-      if (-not $gr) {
-        $tn2 = 'VCCAuditSUGate_' + (Get-Random -Max 9999)
-        $act2 = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suInst\VC Cost.exe`""
-        Register-ScheduledTask -TaskName $tn2 -Action $act2 -User "$env:COMPUTERNAME\$user" -Password $pw -RunLevel Limited -Force | Out-Null
-        Start-ScheduledTask -TaskName $tn2; Start-Sleep 3
-        for ($i=0; $i -lt 25; $i++) { if ((Get-ScheduledTask -TaskName $tn2).State -ne 'Running') { break }; Start-Sleep 1 }
-        $stGateCode = (Get-ScheduledTaskInfo -TaskName $tn2).LastTaskResult
-        Unregister-ScheduledTask -TaskName $tn2 -Confirm:$false -ErrorAction SilentlyContinue
+      $proof = Test-Path -LiteralPath $marker
+      Write-Host "Standard User $Mode mechanism=Password/Limited code=$code tokenVerified=$proof"
+      if ($null -eq $code) { throw "BLOCKED_ENV: ScheduledTask $Mode did not complete" }
+      if (-not $proof) { throw "BLOCKED_ENV: ScheduledTask $Mode did not prove Standard User token (exit=$code)" }
+      return $code
+    }
+
+    $suInst = Join-Path $share 'app'
+    $c = Run-SU (Join-Path $share 'Setup.exe') @('/S', "/D=$suInst") 'setup'
+    $suExe = Join-Path $suInst 'VC Cost.exe'
+    Add-R 'P4.SU.SETUP.EXIT' ($c -eq 0 -and (Test-Path $suExe)) "cài vào thư mục người dùng exit=$c"
+    if (Test-Path $suExe) {
+      $suEnv = "set APPDATA=$share\appdata&& set LOCALAPPDATA=$share\localappdata&& set TEMP=$share\temp&& set TMP=$share\temp"
+      Phase 'P4.SU.QA_CHECK' {
+        $code = Run-SU 'cmd.exe' @('/c', "$suEnv&& `"$suExe`" --qa-check") 'qacheck'
+        $mechanism = 'Credential'
+        if ($code -eq -2147483645) { $code = Run-BatchSU 'qacheck'; $mechanism = 'Password/Limited' }
+        Add-R 'P4.SU.QA_CHECK' ($code -eq 2) "mechanism=$mechanism exit=$code expected=2"
+      }
+      Phase 'P4.SU.GATE' {
+        $sp = Join-Path $share 'su-gate.json'
+        $code = Run-SU 'cmd.exe' @('/c', "$suEnv&& set VCCOST_SMOKE=1&& set VCCOST_SMOKE_OUT=$sp&& set VCCOST_DATA_DIR=$share\su-data&& `"$suExe`"") 'gate'
+        $mechanism = 'Credential'
+        if ($code -eq -2147483645 -and -not (Test-Path $sp)) { $code = Run-BatchSU 'gate'; $mechanism = 'Password/Limited' }
         $gr = if (Test-Path $sp) { Get-Content $sp -Raw | ConvertFrom-Json } else { $null }
+        $dbCreated = Test-Path "$share\su-data\data\app.db"
+        Add-R 'P4.SU.GATE' ($code -eq 1 -and $gr -and $gr.licenseRequired -eq $true -and -not $dbCreated) "mechanism=$mechanism exit=$code licenseRequired=$($gr.licenseRequired) appDbCreated=$dbCreated"
       }
       Copy-Item "$share\*.err" $OutDir -ErrorAction SilentlyContinue
-      Add-R 'P4.SU.GATE' ($gr -and $gr.licenseRequired -and !(Test-Path "$share\su-data\data\app.db")) $(if (-not $gr -and $stGateCode -eq 267011) { "licenseRequired= (BLOCKED_ENV: ScheduledTask exit=$stGateCode thiếu SeBatchLogonRight / WinSta0 headless)" } else { "licenseRequired=$($gr.licenseRequired)" })
       $un = (Get-ChildItem -LiteralPath $suInst -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
       $c = Run-SU $un @('/S') 'uninstall'; Start-Sleep 3
       Add-R 'P4.SU.UNINSTALL' ($c -eq 0) "exit=$c"
@@ -257,7 +321,11 @@ public static class AuditW08Logon {
     Add-R 'P4.W08.WRONG_PASS_DENIED' ($null -eq $wrongSid) "wrongPassRejected=$($null -eq $wrongSid)"
     Add-R 'P4.W08.NON_OWNER_DENIED' ($null -ne $stdSid -and $stdSid -ne $ownerSid) "stdSid=$stdSid ownerSid=$ownerSid"
   } finally {
-    Remove-LocalUser -Name $user -ErrorAction SilentlyContinue
+    try {
+      if ($script:auditBatchRight) { [AuditBatchLogon]::Set($account.SID.Value, $false) }
+    } finally {
+      Remove-LocalUser -Name $user -ErrorAction SilentlyContinue
+    }
     Remove-Item -LiteralPath $share, $adminRoot -Recurse -Force -ErrorAction SilentlyContinue
   }
 }

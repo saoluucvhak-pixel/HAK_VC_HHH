@@ -1,6 +1,6 @@
 {
   "name": "vc-cost-app",
-  "version": "0.11.5",
+  "version": "0.11.6",
   "description": "Hệ thống quản lý – tính toán – đối chiếu chi phí vận chuyển (offline)",
   "main": "electron/main.js",
   "scripts": {
@@ -9,7 +9,7 @@
     "validate": "node scripts/validate-sample.js",
     "test:capphep": "node tests/capphep-html.mjs",
     "test:rc1": "node tests/rc1-compatibility.test.mjs",
-    "test:ui": "node tests/ui-smoke.mjs && node tests/excel-import-templates-ui.mjs && node tests/activation-ui.mjs && node tests/recovery-ui.mjs && node tests/company-ui.mjs && node tests/company-window-ui.mjs",
+    "test:ui": "node tests/ui-smoke.mjs && node tests/price-ticket-ui.mjs && node tests/excel-import-templates-ui.mjs && node tests/activation-ui.mjs && node tests/recovery-ui.mjs && node tests/company-ui.mjs && node tests/company-window-ui.mjs",
     "dev": "node tools/dev-server.js",
     "install:safe": "npm install --ignore-scripts",
     "dist:win": "electron-builder --win --x64 --publish never",

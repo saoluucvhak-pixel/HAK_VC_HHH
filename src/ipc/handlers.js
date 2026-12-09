@@ -320,7 +320,7 @@ function createHandlers(app, env = {}) {
     'price.applySheet': (o) => app.price.applySheet(o),
     // xem trước đơn giá tự tính từ thông số (không ghi DB)
     'price.calc': (o) => {
-      const n = (v) => (v === undefined || v === null || v === '' ? null : Number(String(v).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')));
+      const n = (v) => (v === undefined || v === null || v === '' ? null : typeof v === 'number' ? v : Number(String(v).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')));
       try {
         const r = require('../services/FuelAdjustmentService').derivePrice({ phuong_thuc: o.phuong_thuc || 'CO_DINH', don_gia_goc: n(o.don_gia_goc), gia_dau_co_so: n(o.gia_dau_co_so),
           gia_dau_ap_dung: n(o.gia_dau_ap_dung), khoang_cach_km: n(o.khoang_cach_km), dinh_muc_dau: n(o.dinh_muc_dau), khoi_luong_binh_quan: n(o.khoi_luong_binh_quan) });

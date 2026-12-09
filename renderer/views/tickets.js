@@ -20,8 +20,8 @@
       const input = h('input', { required, value: String(t[key] ?? '').replace('.', ',') });
       input.inputMode = 'decimal';
       return field(key, label, input, () => {
-        if (input.value === '') return null;
         const value = input.value.trim();
+        if (value === '') return null;
         if (/^[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?$/.test(value)) return Number(value.replace(/\./g, '').replace(',', '.'));
         return /^[0-9]+([.,][0-9]+)?$/.test(value) ? Number(value.replace(',', '.')) : NaN;
       }, true);
@@ -56,7 +56,7 @@
         const data = {};
         for (const { input, key, label, numeric, read, before } of inputs) {
           const value = read();
-          if (numeric && input.value !== '' && !Number.isFinite(value)) {
+          if (numeric && input.value.trim() !== '' && !Number.isFinite(value)) {
             App.toast(`${label}: nhập số hợp lệ.`, true);
             input.focus();
             return false;
@@ -70,7 +70,7 @@
           ? 'Đã lưu. Phiếu chuyển về Nháp và cần duyệt lại.' : 'Đã lưu phiếu cân');
         await App.refreshInfo();
         const view = App.viewId();
-        if (['tickets', 'dashboard', 'vehicle', 'alerts', 'statements'].includes(view) || /^(rp|reports):/.test(view)) {
+        if (['tickets', 'dashboard', 'vehicle', 'alerts', 'statements', 'forms', 'lock', 'reconcile'].includes(view) || /^(rp|reports):/.test(view)) {
           await App.reload({ preserveParams: true });
         }
       } }] });
@@ -82,11 +82,12 @@
     const t = e.ticket; const r = e.rule;
     const kv = (k, val) => h('div', { class: 'row gap-s' }, h('span', { class: 'muted', style: { width: '170px' } }, k), h('b', {}, val ?? '—'));
     const actions = [{ label: 'Đóng', primary: false }];
-    if (t.trang_thai === 'ACTIVE' && !t.chot_ky_id && t.dot_status !== 'KHOA' && App.actionAllowed('edit-ticket')) {
+    const mutable = t.trang_thai === 'ACTIVE' && !t.chot_ky_id && t.dot_status !== 'KHOA';
+    if (mutable && App.actionAllowed('edit-ticket')) {
       actions.unshift({ label: '✏ Sửa phiếu', act: 'edit-ticket', onClick: async (close) => { close(); await editTicket(t); return false; } });
     }
-    if (App.actionAllowed('del-selected')) actions.unshift({ label: 'Xóa phiếu này', cls: 'danger', onClick: () => {
-      setTimeout(() => delTickets([t.id], () => { App.refreshInfo(); App.reload(); }), 0);
+    if (mutable && App.actionAllowed('del-selected')) actions.unshift({ label: 'Xóa phiếu này', cls: 'danger', onClick: () => {
+      setTimeout(() => delTickets([t.id], async () => { await App.refreshInfo(); await App.reload({ preserveParams: true }); }), 0);
     } });
     App.modal({ title: `Vì sao phiếu ${t.so_phieu} có giá này?`, wide: true, actions,
       body: h('div', {}, kv('Biển số', t.bien_so), t.tai_xe && kv('Tài xế', t.tai_xe), kv('Khối lượng', `${fmt.kg(t.kl_hang_kg)} kg`), kv('Trạng thái', App.STATUS_TAG[t.trang_thai_tinh_gia] ? App.STATUS_TAG[t.trang_thai_tinh_gia][1] : t.trang_thai_tinh_gia),
@@ -140,6 +141,7 @@
         { key: 'so_phieu', sticky: 'left-2', fixed: true, label: 'Số phiếu', mono: true, sort: true },
         { key: 'ngay_gio_can_1', label: 'Ngày giờ cân 1', fmt: 'dt', mono: true, sort: true },
         { key: 'bien_so', label: 'Biển số', mono: true, sort: true },
+        { key: 'tai_xe', label: 'Tài xế' },
         { key: 'don_vi', label: 'Đơn vị', sort: true },
         { key: 'noi_xuat', label: 'Nơi xuất', sort: true, render: (r) => r.noi_xuat || h('span', { class: 'muted' }, r.noi_xuat_goc || '') },
         { key: 'kl_hang_kg', label: 'KL (kg)', fmt: 'kg', sort: true },

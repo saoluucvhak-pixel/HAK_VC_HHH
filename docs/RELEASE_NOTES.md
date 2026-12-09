@@ -1,3 +1,11 @@
+# VC Cost 0.11.6 — Sửa đơn giá thập phân và giới hạn IPC mở vị trí tệp
+
+- Giữ số thập phân trên Bảng giá và Bảng tính đơn giá, hiển thị lít/chuyến trong kỳ giá dầu.
+- Giới hạn IPC mở vị trí tệp theo thư mục ứng dụng và tệp xuất đã lưu.
+- Đồng bộ tài xế trong danh sách, tìm kiếm và Excel. Chặn xóa phiếu đã chốt từ màn chi tiết và kiểm đầu vào số trước khi lưu cấu hình.
+
+---
+
 # VC Cost 0.11.5 — Sửa phiếu cân, báo cáo A4 và hậu kiểm Windows
 
 - Sửa phiếu cân kiểm dữ liệu khối lượng trước khi gửi, bổ sung tài xế và cập nhật số hiệu ở thanh bên sau khi lưu.
