@@ -3,9 +3,13 @@
 # 2. Setup khi ứng dụng đang chạy (VC Cost.exe đang mở)
 # 3. Setup khi database (app.db) đang mở kết nối WAL
 param(
-  [string]$SetupExe = 'dist\VC-Cost-0.11.0-Setup.exe'
+  [string]$SetupExe = ''
 )
 $ErrorActionPreference = 'Stop'
+if (-not $SetupExe) {
+  $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).version
+  $SetupExe = "dist\VC-Cost-$version-Setup.exe"
+}
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System;

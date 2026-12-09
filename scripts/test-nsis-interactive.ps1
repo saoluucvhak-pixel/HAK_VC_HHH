@@ -1,7 +1,8 @@
 ﻿# Kiểm thử GUI NSIS Wizard tương tác thật trên Windows (B02 / P0-01)
 # Có watchdog timeout, heartbeat, log tiến trình, không treo vô hạn.
 param(
-  [string]$SetupExe = 'dist\VC-Cost-0.11.0-Setup.exe',
+  [string]$SetupExe = '',
+  [string]$ExpectedVersion = '',
   [int]$TimeoutSec = 180
 )
 $ErrorActionPreference = 'Stop'
@@ -34,7 +35,16 @@ public static class Win32Nsis {
 }
 '@
 
-$setupPath = (Resolve-Path $SetupExe).Path
+$packageVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).version
+if (-not $SetupExe) {
+  $fileVersion = if ($ExpectedVersion) { $ExpectedVersion } else { $packageVersion }
+  $SetupExe = "dist\VC-Cost-$fileVersion-Setup.exe"
+}
+$setupPath = (Resolve-Path -LiteralPath $SetupExe).Path
+if (-not $ExpectedVersion) {
+  if ($setupPath -match 'VC-Cost-(\d+\.\d+\.\d+)-Setup\.exe') { $ExpectedVersion = $Matches[1] }
+  else { $ExpectedVersion = $packageVersion }
+}
 $work = Join-Path $env:TEMP ("vccost-nsis-gui-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $customDir = Join-Path $work 'CustomInstallDir'
 New-Item -ItemType Directory -Path $work -Force | Out-Null
@@ -86,17 +96,17 @@ function Find-Edit([System.Windows.Automation.AutomationElement]$win) {
 }
 
 try {
-  # Ca 1: Mở Wizard tương tác → Kiểm tra trang chọn Cài mới / Cập nhật (0.11.0) → Bấm Cancel
+  # Ca 1: Mở Wizard tương tác → Kiểm tra trang chọn Cài mới / Cập nhật ($ExpectedVersion) → Bấm Cancel
   Log "[Ca 1] Khởi chạy Wizard tương tác để kiểm tra Cancel..."
   $p1 = Start-Process -FilePath $setupPath -PassThru
   $w1 = Find-Window "*VC Cost*" $p1.Id 20
   if (-not $w1) { throw "Không tìm thấy cửa sổ NSIS Wizard (Ca 1)" }
   if (-not (Find-ByName $w1 "*Cài mới*")) { throw "Không thấy lựa chọn Cài mới trên trang NSIS" }
-  if (-not (Find-ByName $w1 "*VC Cost 0.11.0*")) { throw "Không thấy tiêu đề VC Cost 0.11.0 trên Wizard" }
-  Log "[Ca 1] Thấy trang chọn Cài mới / Cập nhật (VC Cost 0.11.0). Bấm Cancel..."
+  if (-not (Find-ByName $w1 "*VC Cost $ExpectedVersion*")) { throw "Không thấy tiêu đề VC Cost $ExpectedVersion trên Wizard" }
+  Log "[Ca 1] Thấy trang chọn Cài mới / Cập nhật (VC Cost $ExpectedVersion). Bấm Cancel..."
   if (-not (Click-Control $w1 "*Cancel*") -and -not (Click-Control $w1 "*Hủy*")) { throw "Không bấm được Cancel" }
   $confirm = Find-Window "*VC Cost*" $p1.Id 5
-  if ($confirm) { [void](Click-Control $confirm "*Yes*" -or Click-Control $confirm "*Có*" -or Click-Control $confirm "*OK*") }
+  if ($confirm) { [void]((Click-Control $confirm "*Yes*") -or (Click-Control $confirm "*Có*") -or (Click-Control $confirm "*OK*")) }
   if (-not $p1.WaitForExit(15000)) {
     Stop-Process -Id $p1.Id -Force -ErrorAction SilentlyContinue
     throw "Wizard không thoát sau khi Cancel"
@@ -172,6 +182,9 @@ try {
 
   Write-Host "NSIS_INTERACTIVE_GUI_PASS"
 } finally {
+  foreach ($proc in @($p1, $p2)) {
+    if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+  }
   Get-Process -Name "VC Cost" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$work*" } | Stop-Process -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

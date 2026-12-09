@@ -44,7 +44,7 @@ jobs:
           info=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
           concl=$(jq -r .conclusion <<<"$info"); ev=$(jq -r .event <<<"$info"); sha=$(jq -r .head_sha <<<"$info"); name=$(jq -r .name <<<"$info")
           attempt=$(jq -er '.run_attempt | numbers' <<<"$info")
-          echo "run: $name / $ev / $concl / $sha"
+          echo "run: $name / $ev / $concl / $sha (build_run=$RUN_ID)"
           [ "$name" = "Windows build" ] || { echo "Không phải run Windows build"; exit 1; }
           [ "$concl" = "success" ] || { echo "Run chưa xanh ($concl) — không phát hành"; exit 1; }
           [ "$ev" = "workflow_dispatch" ] || { echo "Cần run chạy tay với installers=true"; exit 1; }
@@ -98,7 +98,7 @@ jobs:
           RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
-          { cat "$RUNNER_TEMP/notes-src.md"; echo; echo '## SHA-256'; echo '```'; cat assets/SHA256SUMS.txt; echo '```'; echo; echo "Commit: $SHA · build + nghiệm thu: run $RUN_ID"; } > notes.md
+          { cat "$RUNNER_TEMP/notes-src.md"; echo; echo '## SHA-256'; echo '```'; cat assets/SHA256SUMS.txt; echo '```'; echo; echo "Commit: $SHA · build + nghiệm thu: run $RUN_ID"; echo "Release workflow run: $GITHUB_RUN_ID"; } > notes.md
           gh release create "$TAG" assets/VC-Cost-*-Setup.exe assets/VC-Cost-*-Portable.exe assets/SHA256SUMS.txt assets/BUILD_INFO.json \
             --target "$SHA" --title "VC Cost $TAG" --notes-file notes.md --latest
           gh release view "$TAG" --json tagName,targetCommitish,assets --jq '{tag: .tagName, target: .targetCommitish, files: [.assets[] | {name, size}]}'

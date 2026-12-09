@@ -11,14 +11,20 @@
     ]);
     if (!locations || !batches) return;
     const inputs = [];
-    const field = (key, label, input, read = () => input.value.trim()) => {
-      inputs.push({ key, input, read, before: read() });
+    const field = (key, label, input, read = () => input.value.trim(), numeric = false) => {
+      inputs.push({ key, input, label, numeric, read, before: read() });
       return h('label', { class: 'field' }, label, input);
     };
     const textField = (key, label, options = {}) => field(key, label, h('input', { value: t[key] ?? '', ...options }));
     const weight = (key, label, required = false) => {
-      const input = h('input', { inputmode: 'decimal', required, value: t[key] ?? '' });
-      return field(key, label, input, () => input.value === '' ? null : Number(input.value));
+      const input = h('input', { required, value: String(t[key] ?? '').replace('.', ',') });
+      input.inputMode = 'decimal';
+      return field(key, label, input, () => {
+        if (input.value === '') return null;
+        const value = input.value.trim();
+        if (/^[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?$/.test(value)) return Number(value.replace(/\./g, '').replace(',', '.'));
+        return /^[0-9]+([.,][0-9]+)?$/.test(value) ? Number(value.replace(',', '.')) : NaN;
+      }, true);
     };
     const select = (key, label, rows, enabled) => {
       const input = h('select', {}, h('option', { value: '' }, '— Không chọn —'),
@@ -36,6 +42,7 @@
           textField('ngay_gio_can_2', 'Ngày giờ cân 2', { type: 'datetime-local', step: 1 }),
           textField('bien_so', 'Biển số', { required: true }),
           textField('loai_hang', 'Loại hàng'),
+          textField('tai_xe', 'Tài xế'),
           weight('can_lan_1', 'Cân lần 1 (kg)'), weight('can_lan_2', 'Cân lần 2 (kg)'),
           weight('kl_hang_kg', 'Khối lượng hàng (kg)', true),
           select('noi_den_id', 'Nơi đến', locations, (r) => r.trang_thai === 'ACTIVE'),
@@ -47,8 +54,13 @@
         if (!note.value.trim()) { App.toast('Cần ghi lý do sửa phiếu', true); note.focus(); return false; }
         if (inputs.some(({ input }) => !input.reportValidity())) return false;
         const data = {};
-        for (const { key, read, before } of inputs) {
+        for (const { input, key, label, numeric, read, before } of inputs) {
           const value = read();
+          if (numeric && input.value !== '' && !Number.isFinite(value)) {
+            App.toast(`${label}: nhập số hợp lệ.`, true);
+            input.focus();
+            return false;
+          }
           if (!Object.is(value, before)) data[key] = value;
         }
         if (!Object.keys(data).length) { App.toast('Chưa có thay đổi', true); return false; }
@@ -56,7 +68,11 @@
         if (!result) return false;
         App.toast(t.trang_thai_duyet !== 'NHAP' && result.trang_thai_duyet === 'NHAP'
           ? 'Đã lưu. Phiếu chuyển về Nháp và cần duyệt lại.' : 'Đã lưu phiếu cân');
-        if (App.viewId() === 'tickets') await App.reload();
+        await App.refreshInfo();
+        const view = App.viewId();
+        if (['tickets', 'dashboard', 'vehicle', 'alerts', 'statements'].includes(view) || /^(rp|reports):/.test(view)) {
+          await App.reload({ preserveParams: true });
+        }
       } }] });
   }
 

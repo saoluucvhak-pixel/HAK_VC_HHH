@@ -57,23 +57,51 @@ check('CI.RUN', run.name === 'Windows build' && run.event === 'workflow_dispatch
 
 const arts = ghJson(`repos/${REPO}/actions/runs/${bi.workflowRun}/artifacts`).artifacts.filter((a) => a.name === 'vc-cost-installers' && !a.expired);
 if (arts.length === 1) {
-  const zip = path.join(dir, '_artifact.zip');
-  fs.writeFileSync(zip, execFileSync('gh', ['api', '-H', 'Accept: application/vnd.github+json', `repos/${REPO}/actions/artifacts/${arts[0].id}/zip`], { maxBuffer: 1 << 30 }));
-  const ext = path.join(dir, '_artifact'); fs.rmSync(ext, { recursive: true, force: true }); fs.mkdirSync(ext);
-  execFileSync(process.platform === 'win32' ? 'tar' : 'unzip', process.platform === 'win32' ? ['-xf', zip, '-C', ext] : ['-q', zip, '-d', ext]);
+  const ext = fs.mkdtempSync(path.join(dir, '_artifact-'));
+  execFileSync('gh', ['run', 'download', String(bi.workflowRun), '-R', REPO, '-n', 'vc-cost-installers', '-D', ext]);
   const same = [setupName, portableName].every((n) => fs.existsSync(path.join(ext, n)) && sha256(path.join(ext, n)) === sha256(path.join(dir, n)));
   check('ARTIFACT.BYTES==RELEASE', same, `artifact ${arts[0].id} (run ${bi.workflowRun}) byte-identical với asset Release`);
 } else check('ARTIFACT.BYTES==RELEASE', false, `artifact vc-cost-installers không còn (${arts.length}) — không đối chiếu được byte`);
 
-const rr = ghJson(`repos/${REPO}/actions/runs?event=workflow_dispatch&per_page=30`).workflow_runs.filter((r) => r.name === 'Release' && r.conclusion === 'success');
-let usedRunId = false; let logsReadable = false;
-for (const r of rr) {
-  const jobs = ghJson(`repos/${REPO}/actions/runs/${r.id}/jobs`).jobs;
-  const logUrl = jobs[0]?.id; if (!logUrl) continue;
-  try { const log = gh(`repos/${REPO}/actions/jobs/${logUrl}/logs`); logsReadable = true; if (log.includes(`${bi.workflowRun}`) && log.includes(bi.sourceSha)) { usedRunId = r.id; break; } } catch { /* log hết hạn */ }
+async function verifyReleaseWorkflow() {
+  const declared = /^Release workflow run: (\d+)\s*$/m.exec(rel.body || '')?.[1];
+  const endpoint = `repos/${REPO}/actions/workflows/release.yml/runs?event=workflow_dispatch&per_page=30`;
+  const candidates = declared
+    ? [ghJson(`repos/${REPO}/actions/runs/${declared}`)]
+    : ghJson(endpoint).workflow_runs.filter((candidate) => candidate.conclusion === 'success');
+  const releaseTime = Date.parse(rel.published_at);
+  const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN ||
+    execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
+  for (const candidate of candidates) {
+    if (candidate.path !== '.github/workflows/release.yml' || candidate.event !== 'workflow_dispatch'
+        || candidate.conclusion !== 'success' || Date.parse(candidate.created_at) > releaseTime
+        || Date.parse(candidate.updated_at) < releaseTime) continue;
+    const jobs = ghJson(`repos/${REPO}/actions/runs/${candidate.id}/jobs`).jobs;
+    const job = jobs.find(({ name, conclusion }) => name === 'release' && conclusion === 'success');
+    if (!job) continue;
+    try {
+      // Consume workflow logs as data. Never print the raw response or its redirect URL.
+      const response = await fetch(`https://api.github.com/repos/${REPO}/actions/jobs/${job.id}/logs`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok) continue;
+      const log = await response.text();
+      if (new RegExp(`(?:RUN_ID:\\s*|build_run=)${bi.workflowRun}\\b`).test(log) && log.includes(bi.sourceSha)) {
+        return candidate.id;
+      }
+    } catch { /* A missing or unreadable log cannot count as evidence. */ }
+  }
+  return null;
 }
-check('RELEASE.WORKFLOW.USED_RUN', !!usedRunId || !logsReadable, usedRunId ? `Release run ${usedRunId} dùng run_id ${bi.workflowRun}` : logsReadable ? 'KHÔNG Release run nào dùng run_id này' : 'SKIPPED: token không đọc được log (đã kiểm trên Linux: Release run 47614007451)');
 
-const out = { tag, repo: REPO, sourceSha: bi.sourceSha, workflowRun: bi.workflowRun, setupSha, portableSha, ok: checks.every((c) => c.ok), checks };
-if (opt.out) fs.writeFileSync(opt.out, JSON.stringify(out, null, 2));
-process.exit(out.ok ? 0 : 1);
+verifyReleaseWorkflow().then((runId) => {
+  check('RELEASE.WORKFLOW.USED_RUN', !!runId, runId
+    ? `Release run ${runId} dùng run_id ${bi.workflowRun}` : 'Không tìm được log xác nhận đúng run_id và commit nguồn');
+  const out = { tag, repo: REPO, sourceSha: bi.sourceSha, workflowRun: bi.workflowRun, releaseRun: runId, setupSha, portableSha, ok: checks.every((c) => c.ok), checks };
+  if (opt.out) fs.writeFileSync(opt.out, JSON.stringify(out, null, 2));
+  process.exitCode = out.ok ? 0 : 1;
+}).catch((error) => {
+  console.error('Không xác minh được lượt phát hành:', error.name);
+  process.exitCode = 1;
+});

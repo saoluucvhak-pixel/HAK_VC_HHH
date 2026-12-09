@@ -42,55 +42,49 @@
       const draw = () => { App.clear(root).append(steps()); ({ 1: s1, 2: s2, 3: s3, 4: s4 })[S.step](++drawId); };
 
       function makeProgressBar(title) {
-        const fill = h('div', { style: { width: '25%', height: '100%', background: 'linear-gradient(90deg, var(--brand), var(--champ))', transition: 'width .2s ease' } });
-        const pct = h('span', { class: 'mono' }, '25%');
-        const stText = h('span', {}, title);
-        const el = h('div', { class: 'card', style: { padding: '12px 16px', marginBottom: '12px', borderLeft: '4px solid var(--brand)' } },
-          h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '6px' } },
-            h('b', { style: { color: 'var(--brand)' } }, stText),
-            pct
-          ),
-          h('div', { style: { background: 'var(--line)', borderRadius: '999px', height: '8px', overflow: 'hidden' } }, fill)
-        );
+        const status = h('b', {}, title);
+        const el = h('div', { class: 'card import-progress', role: 'status' },
+          status, h('progress', { 'aria-label': 'Đang xử lý tệp nhập' }));
         return {
           el,
-          update(step, text) {
-            const p = Math.min(100, step * 25);
-            fill.style.width = p + '%';
-            pct.textContent = p + '%';
-            stText.textContent = text;
-          },
+          update(text) { status.textContent = text; },
           remove() { el.remove(); },
         };
       }
 
       async function handleFileChosen(f) {
         if (!f) return;
-        const o = await call('import.open', f); if (!o) return;
-        if (S.open) await call('import.cancel', { token: S.open.token });
-        S.open = o; S.sheet = o.suggestedSheet; S.templateId = o.defaultId;
-        S.strict = false; S.fallbackUnit = ''; S.headerRows = 1; S.readAfterTotal = false; S.dotId = ''; S.noiDenId = '';
-        await loadSheet();
-
-        // 1-Click Smart Import: Nếu file hợp lệ và đủ cột chuẩn mà không có lỗi mapping, nhảy thẳng tới Bước 3 (Xem trước)
+        const progress = makeProgressBar('Đang mở file Excel…');
+        root.prepend(progress.el);
         try {
-          const checkRes = await api('import.check', readOptions());
-          if (checkRes && !checkRes.blocking && checkRes.summary.tong_dong > 0 && !checkRes.summary.dong_loi) {
-            const prev = await api('import.preview', previewOptions());
-            if (prev) {
-              S.prev = prev;
-              S.filter = null; S.previewOffset = 0;
-              S.step = 3;
-              draw();
-              App.toast(`✓ Nhận diện thông minh: đọc thành công ${fmt.int(prev.counts.total)} phiếu từ sheet "${S.sheet}"`);
-              return;
-            }
-          }
-        } catch (e) {
-          // Nếu tự nhận diện không đủ điều kiện thì chuyển sang Bước 2 để người dùng xem/chỉnh
-        }
+          const o = await call('import.open', f); if (!o) return;
+          if (S.open) await call('import.cancel', { token: S.open.token });
+          S.open = o; S.sheet = o.suggestedSheet; S.templateId = o.defaultId;
+          S.strict = false; S.fallbackUnit = ''; S.headerRows = 1; S.readAfterTotal = false; S.dotId = ''; S.noiDenId = '';
+          progress.update('Đang nhận diện sheet và cột…');
+          await loadSheet();
 
-        S.step = 2; draw();
+          // 1-Click Smart Import: Nếu file hợp lệ và đủ cột chuẩn mà không có lỗi mapping, nhảy thẳng tới Bước 3 (Xem trước)
+          progress.update('Đang đọc thử và kiểm tra phiếu…');
+          try {
+            const checkRes = await api('import.check', readOptions());
+            if (checkRes && !checkRes.blocking && checkRes.summary.tong_dong > 0 && !checkRes.summary.dong_loi) {
+              const prev = await api('import.preview', previewOptions());
+              if (prev) {
+                S.prev = prev;
+                S.filter = null; S.previewOffset = 0;
+                S.step = 3;
+                draw();
+                App.toast(`✓ Nhận diện thông minh: đọc thành công ${fmt.int(prev.counts.total)} phiếu từ sheet "${S.sheet}"`);
+                return;
+              }
+            }
+          } catch (e) {
+            // Nếu tự nhận diện không đủ điều kiện thì chuyển sang Bước 2 để người dùng xem/chỉnh
+          }
+
+          S.step = 2; draw();
+        } finally { progress.remove(); }
       }
 
       function s1() {
@@ -158,16 +152,11 @@
         const checkBox = h('div', { class: 'card', 'data-check': '1' }, h('h3', {}, 'Kiểm tra ngay…'));
         const previewBtn = h('button', { class: 'btn', 'data-act': 'preview', disabled: true, onclick: async () => {
           previewBtn.disabled = true;
-          const prog = makeProgressBar('Bước 1/4: Đọc file Excel vào bộ nhớ…');
+          const prog = makeProgressBar('Đang kiểm tra dữ liệu và tính thử chi phí…');
           checkBox.before(prog.el);
           try {
-            await new Promise((res) => setTimeout(res, 50));
-            prog.update(2, 'Bước 2/4: Phân tích cú pháp & chuẩn hóa dữ liệu…');
-            await new Promise((res) => setTimeout(res, 50));
-            prog.update(3, 'Bước 3/4: Kiểm tra trùng lặp & tính thử chi phí…');
             const r = await call('import.preview', previewOptions());
             if (!r) return;
-            prog.update(4, 'Bước 4/4: Hoàn tất xem trước');
             S.prev = r; S.filter = null; S.previewOffset = 0; S.step = 3; draw();
           } finally {
             prog.remove();

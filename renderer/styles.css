@@ -368,3 +368,6 @@ table.t td.mono, table.t td.ctr { white-space: nowrap; }
   border-radius: 8px;
   background: white;
 }
+
+.import-progress { margin-bottom: 12px; border-left: 4px solid var(--brand); }
+.import-progress progress { display: block; width: 100%; margin-top: 8px; accent-color: var(--brand); }

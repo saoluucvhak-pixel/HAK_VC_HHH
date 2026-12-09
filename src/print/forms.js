@@ -1,4 +1,5 @@
 'use strict';
+const { fmtVN } = require('../utils/numfmt');
 const { oneId } = require('../utils/filterIds');
 /**
  * 3 biểu mẫu in/ký hai bên (theo các sheet của file V.47):
@@ -100,8 +101,8 @@ function priceSteps(x, sh) {
   const steps = []; const H = (t) => steps.push({ head: t });
   const S = (stt, label, how, note, value, unit, o = {}) => steps.push({ stt, label, how, note, value, unit, ...o });
   const fix = x.phuong_thuc !== 'DIEU_CHINH_DAU';
-  const n0 = (v) => require('../utils/numfmt').fmtVN(v == null ? 0 : v, 0);
-  const n2 = (v) => require('../utils/numfmt').fmtVN(v == null ? 0 : v, 2);
+  const n0 = (v) => fmtVN(v == null ? 0 : v, 0);
+  const n2 = (v) => fmtVN(v == null ? 0 : v, 2);
   if (fix) {
     H('A. ĐƠN GIÁ THEO BẢNG GIÁ (giá cố định, không điều chỉnh theo dầu)');
     S(1, 'Đơn giá cước vận chuyển (chưa VAT)', 'Bảng giá', '', x.don_gia_goc, 'đ/tấn', { fmt: 'money', bold: true });
@@ -113,7 +114,7 @@ function priceSteps(x, sh) {
   S(3, 'Đơn giá 1 chuyến', '(1) × (2)', `${n0(x.don_gia_goc)} × ${n2(x.tan_bq)}`, x.don_gia_goc * x.tan_bq, 'đ/chuyến', { fmt: 'money', f: '{1}*{2}' });
   S(4, 'Cự ly chuyến (đi và về)', 'Danh mục tuyến / bảng giá', '', x.km, 'km', { fmt: 'dec2' });
   S(5, 'Định mức tiêu hao dầu diesel', 'Bảng giá', `${n2(x.dinh_muc)} lít/100 km`, x.dinh_muc / 100, 'lít/km', { fmt: 'dec4' });
-  S(6, 'Dầu tiêu hao theo định mức / chuyến', '(4) × (5)', `${n2(x.km)} × ${(x.dinh_muc / 100).toLocaleString('vi-VN')}`, x.lit_chuyen, 'lít', { fmt: 'dec2', f: '{4}*{5}' });
+  S(6, 'Dầu tiêu hao theo định mức / chuyến', '(4) × (5)', `${n2(x.km)} × ${fmtVN(x.dinh_muc / 100, 0, 3)}`, x.lit_chuyen, 'lít', { fmt: 'dec2', f: '{4}*{5}' });
   S(7, 'Đơn giá dầu cơ sở (chưa VAT)', 'Bảng giá', '', x.gia_dau_co_so, 'đ/lít', { fmt: 'dec2' });
   H('B. GIÁ DẦU ÁP DỤNG');
   S(8, 'Đơn giá dầu áp dụng (chưa VAT)', sh.so_ngay_gia ? `Bình quân ${sh.so_ngay_gia} ngày` : 'Giá dầu áp dụng', '', x.gia_dau_ap_dung, 'đ/lít', { fmt: 'dec2' });

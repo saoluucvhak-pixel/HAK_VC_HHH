@@ -2,6 +2,10 @@
 
 Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đợt/tàu, hợp đồng, giá và kỳ điều chỉnh dầu. Quy trình gồm nhập, sửa, xóa, duyệt phiếu cân, tính cước, tổng hợp, đối chiếu, xuất chứng từ, chốt kỳ và bảo vệ dữ liệu theo công ty. Bảng kê xác định giá trị thanh toán. Theo dõi số dư và thu chi công nợ nằm ngoài phạm vi.
 
+## Nghiệm thu thay đổi v0.11.5
+
+Đang chuẩn bị nghiệm thu mã nguồn, bộ cài và hậu kiểm EXE phát hành. Các bằng chứng v0.11.4 bên dưới giữ theo phiên bản tương ứng.
+
 ## Nghiệm thu thay đổi v0.11.4
 
 - PR #64 bổ sung xem trước A4 và kiểm thử hồi quy cho dev server, phân trang SQL và bản in. Kiểm thử tại chỗ ghi nhận 367 ca Node đạt, 1 ca DPAPI chỉ chạy trên Windows, 25/25 ca tổng hợp và đối chiếu V.47 khớp Excel. Chromium hiển thị đủ bốn mẫu A4 và tải được PDF/Excel.

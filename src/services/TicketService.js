@@ -5,8 +5,8 @@ const { ValidationError } = require('./CatalogService');
 const { businessKey, strongKey, fingerprint } = require('./DuplicateDetector');
 const { normalizePlate, displayPlate, isValidPlate } = require('../utils/plate');
 
-const EDITABLE = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'dot_van_chuyen_id', 'xe_tra_ve', 'ghi_chu', 'loai_hang'];
-const FINANCIAL = EDITABLE.filter((k) => k !== 'ghi_chu'); // phiếu đã chốt: chỉ còn sửa được ghi chú
+const EDITABLE = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'dot_van_chuyen_id', 'xe_tra_ve', 'ghi_chu', 'loai_hang', 'tai_xe'];
+const FINANCIAL = EDITABLE.filter((k) => !['ghi_chu', 'tai_xe'].includes(k));
 const { parseDateTime } = require('../utils/datetime');
 const { weightProblem, limitsFrom } = require('../utils/weight');
 const { duyetBat, duyetTuDuyet, ticketVersionSql } = require('../utils/duyet');
@@ -70,7 +70,7 @@ class TicketService {
       this.db.run(`UPDATE phieu_can SET ${cols.map((c) => `${c}=?`).join(',')}, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...cols.map((c) => ch[c]), id]);
       const oldVals = Object.fromEntries(cols.map((c) => [c, old[c]]));
       this.audit.log('dot_van_chuyen_id' in ch && cols.length <= 4 ? 'MOVE_TICKET' : 'UPDATE_TICKET', 'phieu_can', id, oldVals, ch, note);
-      this.cost.recalc({ ids: [id] }, { rejectClosedAssignment: true });
+      if (cols.some((k) => FINANCIAL.includes(k))) this.cost.recalc({ ids: [id] }, { rejectClosedAssignment: true });
       if ('bien_so' in ch) this.cost.syncTimeAlerts([old.bien_so_chuan]);
       const updated = this.get(id);
       if (updated.ngay_can !== old.ngay_can || updated.don_vi_van_chuyen_id !== old.don_vi_van_chuyen_id) {

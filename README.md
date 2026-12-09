@@ -1,5 +1,7 @@
 # VC Cost — Quản lý · Tính toán · Đối chiếu chi phí vận chuyển (offline)
 
+Phiên bản ứng viên: **0.11.5**. Bảng kê, báo cáo tổng hợp và biểu mẫu ký có nút **Xem trước bản in** để kiểm bố cục A4, in hoặc xuất PDF/Excel.
+
 Phiên bản **0.10.0** (schema 10) — ứng dụng desktop (Electron, chạy offline, dữ liệu SQLite cục bộ) cho HAK Group: import phiếu cân, tính cước vận chuyển, lập Bảng kê, chốt kỳ, đối chiếu với đối tác. Engine tính giá được kiểm chứng khớp với file Excel mẫu PRINCE OF NATURE V.47 (`docs/EXCEL_VS_APP_VALIDATION.md`).
 
 Lịch sử thay đổi: `CHANGELOG.md`.
@@ -34,7 +36,7 @@ npm run validate -- tests/fixtures/sample-v47.xlsx # so engine với Excel → d
 npm run dev                                        # chạy giao diện trong trình duyệt (dev server, không cần Electron)
 ```
 > **Lưu ý cài đặt trên Windows**: Nếu máy tính chưa cài đặt Visual Studio C++ Build Tools, `npm install` gốc có thể cảnh báo build native `better-sqlite3`. Ứng dụng đã tích hợp sẵn và tự động chuyển sang `node:sqlite` (tích hợp sẵn trong Node.js >= 22.5) để hoạt động bình thường, hoặc bạn có thể chạy `npm run install:safe` (`npm install --ignore-scripts`).
-Đóng gói Windows: `npm run dist:win` (portable + NSIS) hoặc `npm run dist:setup`. CI Windows (`.github/workflows/windows.yml`) tự build `win-unpacked` và khởi động thử; chạy tay workflow và tick "installers" để lấy bộ cài Portable/Setup. Kiểm tra khởi động cục bộ: `VCCOST_SMOKE=1 VCCOST_SMOKE_OUT=smoke.json VCCOST_DATA_DIR=<thư mục tạm> npx electron .` (thoát 0 = đạt). Bộ cài chia phần nằm trong `setup/` (xem `setup/HUONG_DAN.md`).
+Đóng gói Windows: `npm run dist:win` (Portable + Setup NSIS) hoặc `npm run dist:setup` (chỉ Setup NSIS). Cả hai dùng cấu hình `installer/installer.nsh`. CI Windows (`.github/workflows/windows.yml`) tự build `win-unpacked` và khởi động thử; chạy tay workflow và tick "installers" để lấy bộ cài Portable/Setup. Kiểm tra khởi động cục bộ: `VCCOST_SMOKE=1 VCCOST_SMOKE_OUT=smoke.json VCCOST_DATA_DIR=<thư mục tạm> npx electron .` (thoát 0 = đạt). Bộ cài chia phần nằm trong `setup/` (xem `setup/HUONG_DAN.md`).
 
 ## Cấu trúc
 ```
@@ -62,3 +64,11 @@ Không hard-code biển số, đơn vị, nơi xuất, đơn giá, VAT, giá d�
 - Import đọc được `.xlsx` và `.csv`. File `.xls` cũ (Excel 97-2003) không còn được hỗ trợ — mở bằng Excel rồi "Lưu thành" `.xlsx`.
 - Bộ cài `.exe` chưa ký số nên Windows SmartScreen có thể cảnh báo.
 - `npm audit`: 0 cảnh báo (đã nâng `electron-builder` 26.18.1 và ép `minimatch` bản vá cho cây công cụ build bằng `overrides`; cây chạy thật của `exceljs` giữ nguyên). Ký số bộ cài: xem `docs/KY_SO_BO_CAI.md`.
+
+### Kiểm thử trước khi phát hành
+
+- `npm run lint` kiểm tra cú pháp.
+- `npm test` và `VCCOST_DRIVER=better-sqlite3 npm test` kiểm hai driver SQLite.
+- `node tests/test-comprehensive.js` kiểm 25 ca nghiệp vụ.
+- `npm run validate -- tests/fixtures/sample-v47.xlsx /tmp/v47-check` đối chiếu Excel V.47.
+- Ca B01 cần tag `v0.10.0`. Nếu dùng clone nông, tải tag trước khi chạy.

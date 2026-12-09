@@ -1,13 +1,20 @@
-﻿# Hậu kiểm bộ cài PHÁT HÀNH (VC Cost 0.11.0) trên Windows. KHÔNG build EXE thay thế; chỉ chạy đúng tệp đã tải từ Release.
+﻿# Hậu kiểm bộ cài PHÁT HÀNH (VC Cost) trên Windows. KHÔNG build EXE thay thế; chỉ chạy đúng tệp đã tải từ Release.
 # Mỗi pha ghi {id, ok, detail} vào $OutDir\audit-released-exe.json; một pha lỗi không dừng các pha khác. Thoát 1 nếu có pha lỗi.
 param(
-  [Parameter(Mandatory)][string]$ReleaseDir,      # chứa VC-Cost-0.11.0-{Setup,Portable}.exe
+  [Parameter(Mandatory)][string]$ReleaseDir,      # chứa VC-Cost-<version>-{Setup,Portable}.exe
   [Parameter(Mandatory)][string]$BaselineDir,     # chứa VC-Cost-0.10.0-{Setup,Portable}.exe
   [Parameter(Mandatory)][string]$OutDir,
   [string]$Work = $env:RUNNER_TEMP,
-  [string]$Version = '0.11.0'
+  [string]$Version = ''
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Version) {
+  $setup = @(Get-ChildItem -LiteralPath $ReleaseDir -Filter 'VC-Cost-*-Setup.exe' -File)
+  if ($setup.Count -eq 1 -and $setup[0].Name -match '^VC-Cost-(\d+\.\d+\.\d+)-Setup\.exe$') {
+    $Version = $Matches[1]
+  } elseif ($setup.Count -gt 1) { throw 'ReleaseDir có nhiều Setup. Hãy chỉ định -Version.' }
+  else { $Version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\package.json') -Raw | ConvertFrom-Json).version }
+}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $script:R = New-Object System.Collections.ArrayList
 function Add-R([string]$Id, [bool]$Ok, [string]$Detail) {
