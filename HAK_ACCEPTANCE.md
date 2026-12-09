@@ -2,6 +2,21 @@
 
 Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đợt/tàu, hợp đồng, giá và kỳ điều chỉnh dầu. Quy trình gồm nhập, sửa, xóa, duyệt phiếu cân, tính cước, tổng hợp, đối chiếu, xuất chứng từ, chốt kỳ và bảo vệ dữ liệu theo công ty. Bảng kê xác định giá trị thanh toán. Theo dõi số dư và thu chi công nợ nằm ngoài phạm vi.
 
+## Nghiệm thu thay đổi v0.11.6
+
+- Sửa chuyển đổi số thập phân trên Bảng giá và Bảng tính đơn giá, hiển thị số lít/chuyến trong kỳ điều chỉnh giá dầu, giới hạn IPC mở vị trí tệp và kiểm thao tác phiếu đã chốt. Tài xế hiện nhất quán trong danh sách, tìm kiếm và Excel. [PR #66](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/66)
+- Commit nguồn trên main `ab7919b4de4e4f309b92bcb5f1437ff94c3436f5`. Linux đạt 372 ca ở mỗi driver SQLite, 1 ca DPAPI dành cho Windows. Windows đạt 373/373 ở mỗi driver, Playwright 7/7, RC1, CapPhep, 25/25 ca tổng hợp và ma trận không có lỗi. B01 bốn vai trò đạt trên dữ liệu kiểm thử tạo từ mã nguồn v0.10.0. V.47 khớp 2.035 phiếu, 38.563.700 kg và 5.512.904.418,24 đ. [Linux PR 48223789140](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48223789140) · [Windows PR 48223789079](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48223789079) · [Linux main 48227146406](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48227146406)
+- Windows nghiệm thu `48227149254`, job `148041596226`, trên đúng commit nguồn. Kiểm Launcher, cài, nâng cấp, backup/restore, Portable, migration và cổng giấy phép trên Setup và Portable cuối cùng. [Windows build và nghiệm thu](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48227149254/job/148041596226)
+- Stable v0.11.6 được đăng từ artifact Windows trên. Đã tải lại bốn tệp và tính SHA-256 độc lập. Tag và BUILD_INFO khớp đúng source SHA và Windows run. [Release 48230463424](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48230463424) · [Stable v0.11.6](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.6)
+- Hậu kiểm độc lập đạt 46/46 pha vòng đời trên đúng hai EXE đã đăng. Hai EXE khớp từng byte với artifact nguồn. ASAR khớp bản dựng đối chiếu sau khi loại tệp policy QA khỏi phép so sánh. NSIS Wizard, NSIS Edge và ACL/DPAPI đều đạt. Tài khoản Standard User bị từ chối ghi vào Program Files. `QA_CHECK` trả mã 2. `GATE` trả mã 1, với `licenseRequired=true` và `appDbCreated=false`. [Release Audit 48230597328](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48230597328) · [Artifact hậu kiểm 16249323955](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/48230597328/artifacts/16249323955)
+
+| Tệp Windows x64 | SHA-256 |
+|---|---|
+| [VC-Cost-0.11.6-Setup.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.6/VC-Cost-0.11.6-Setup.exe) | `fcaa74f64a78c9fcd848553867323a09a06f2be7fcfe6339d5caf4bcba5ed783` |
+| [VC-Cost-0.11.6-Portable.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.6/VC-Cost-0.11.6-Portable.exe) | `62b801e258d164cd06837062fa8d5869691080a556bc8e5cc5614576360897d6` |
+| [SHA256SUMS.txt](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.6/SHA256SUMS.txt) | `868fc71542c9c2adacf3c0e4a028798a7620c4131b619497cc6471dcee7f22ff` |
+| [BUILD_INFO.json](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.6/BUILD_INFO.json) | `68b31a1d4f05b762c53781c8c1ddb7cf6b902ce7517b09fa18129951b5838e65` |
+
 ## Nghiệm thu thay đổi v0.11.5
 
 - PR #65 sửa luồng nhập số và lưu tài xế khi sửa phiếu, làm mới badge và màn hình hiện hành, bổ sung xem trước A4 cho báo cáo, cập nhật tiến độ Import và giữ định dạng văn bản cho cột địa điểm trong Excel. Source trên `main` là `4ac9359ed12e077eac4cca507201bd898b5fa926`. Cây mã khớp HEAD PR đã kiểm thử `1fd6b83b8f762fea5bfb9421bd5a5b174a7b3763`. [PR #65](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/65)
@@ -51,18 +66,18 @@ Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đ�
 
 ## 30 tiêu chí
 
-PASS ghi nhận phạm vi bằng chứng nêu trong từng dòng. Các nghiệp vụ giữ nguyên dùng lại bằng chứng đã có. Các ca thay đổi và bộ cài v0.11.5 dùng bằng chứng trên nguồn và EXE phát hành v0.11.5. **Kết quả v0.11.5: 28 PASS / 2 PARTIAL.** TC24 và TC30 chờ bằng chứng cho hai ca Standard User.
+PASS ghi nhận phạm vi bằng chứng nêu trong từng dòng. Nghiệp vụ giữ nguyên dùng lại bằng chứng đã có. Ca thay đổi và EXE phát hành dùng bằng chứng v0.11.6. **Kết quả v0.11.6: 30 PASS / 0 PARTIAL.**
 
 | Tiêu chí | Trạng thái | Bằng chứng |
 |---|---|---|
 | TC01 Nghiệp vụ | PASS | Danh mục, phiếu cân, kỳ, bảng giá, đối chiếu và chốt kỳ trong CI nguồn. |
 | TC02 Công thức | PASS | Bộ kiểm engine và báo cáo V.47, 2.035 phiếu, 38.563.700 kg, 5.512.904.418,24 đ. [Đối chiếu](docs/EXCEL_VS_APP_VALIDATION.md) |
-| TC03 Nhập, sửa, xóa | PASS | v0.11.5 kiểm nhập lô, sửa số cân và tài xế, duyệt, hủy và hoàn tác trong CI. |
-| TC04 Sai và trùng | PASS | Kiểm khối lượng, ngày giờ, phiếu trùng và xung đột. |
+| TC03 Nhập, sửa, xóa | PASS | v0.11.6 kiểm sửa phiếu, hiển thị tài xế, chặn xóa phiếu đã chốt. Dùng lại bằng chứng nhập lô, duyệt, hủy và hoàn tác. |
+| TC04 Sai và trùng | PASS | Kiểm khối lượng, ngày giờ, phiếu trùng và xung đột. Chromium v0.11.6 kiểm dữ liệu số sai ở Bảng giá, cấu hình và Đối chiếu. |
 | TC05 Tổng hợp và đối chiếu | PASS | Test tích hợp, đối chiếu V.47 và phép tính VAT, gồm ca 0% và nhiều mức. |
-| TC06 Excel | PASS | v0.11.5 kiểm nhập/xuất, mẫu nhiều dòng, tải workbook và giữ nơi xuất/nơi đến ở dạng văn bản. |
-| TC07 Chứng từ in | PASS | v0.11.5 kiểm xem trước A4 trên Chromium, PDF bản đóng gói và mẫu báo cáo dùng chung. Giữ bằng chứng hồi quy VAT. |
-| TC08 Bố cục và chữ ký | PASS | Playwright v0.11.5 kiểm mở khung A4 và nội dung báo cáo. Bằng chứng đã đạt kiểm bảng kê 5 trang, đủ 110 phiếu, tiêu đề phụ lục lặp, số trang và chữ ký hai bên. [Bằng chứng in](docs/evidence/v4/print-inspection.json) |
+| TC06 Excel | PASS | v0.11.6 kiểm nhập/xuất, mẫu nhiều dòng, tải workbook và giữ tên tài xế, số phiếu và địa điểm dưới dạng văn bản. |
+| TC07 Chứng từ in | PASS | Chromium v0.11.6 kiểm xem trước A4 và tải Excel. Windows smoke kiểm PDF từ bản đóng gói. Hồi quy giữ quy cách chứng từ và nhãn VAT. |
+| TC08 Bố cục và chữ ký | PASS | Playwright v0.11.6 kiểm mở khung A4 và nội dung báo cáo. Bằng chứng đã đạt kiểm bảng kê 5 trang, đủ 110 phiếu, tiêu đề phụ lục lặp, số trang và chữ ký hai bên. [Bằng chứng in](docs/evidence/v4/print-inspection.json) |
 | TC09 Lưu trữ | PASS | Kiểm SQLite trên hai driver, toàn vẹn và lưu trữ trong CI. |
 | TC10 Cách ly công ty | PASS | Suite công ty, đường dẫn, hồ sơ, chuyển công ty và kiểm Launcher. |
 | TC11 Phân quyền | PASS | Bốn vai trò và khóa đăng nhập được kiểm bằng bộ dữ liệu QA. |
@@ -70,21 +85,21 @@ PASS ghi nhận phạm vi bằng chứng nêu trong từng dòng. Các nghiệp 
 | TC13 Khôi phục | PASS | Kiểm restore, đối chiếu MST/định danh và journal phục hồi. |
 | TC14 Dữ liệu khi nâng cấp | PASS | Windows cài bộ cài chính thức rồi kiểm giữ fixture và test migration schema 4/6/7/8/9 lên 10. |
 | TC15 Phục hồi nâng cấp lỗi | PASS | Kiểm rollback migration và restore journal. Windows kiểm gỡ/đổi bản trên dữ liệu cô lập. |
-| TC16 Bảo mật nghiêm trọng | PASS | CI kiểm IPC, tách công ty, khóa đăng nhập và chặn QA/reset trên bản production. |
+| TC16 Bảo mật nghiêm trọng | PASS | CI v0.11.6 kiểm IPC, tách công ty, khóa đăng nhập và chặn QA trên production. Ca mới giới hạn tệp mở vị trí, gồm từ chối đường dẫn thoát qua junction. |
 | TC17 Cấp phép offline | PASS | Luồng HAK4/HAKA4 và tương thích RC1. |
 | TC18 Kích hoạt hợp lệ | PASS | Windows cấp phép QA tự động, mở lại bản đóng gói và E2E Launcher. |
 | TC19 Từ chối giấy phép lỗi | PASS | CI kiểm chữ ký sai, mã sai, hết hạn, khóa QA trên bản production. |
 | TC20 Giữ giấy phép hợp lệ khi nâng cấp | PASS | Windows chạy đúng điểm vào Setup update với giấy phép QA hợp lệ. Bằng chứng EXE thực một người dùng được lưu riêng tại PR #61. |
 | TC21 Bảo vệ khóa ký | PASS | Chính sách HAK offline và kiểm nội dung ASAR production; chạy CI chỉ có khóa thử riêng của lượt chạy. |
 | TC22 QA cách ly | PASS | Windows build lại EXE không có policy QA và xác nhận mã thoát khi chạy lệnh kiểm thử. |
-| TC23 Bộ cài Windows | PASS | Setup và Portable v0.11.5 được dựng và kiểm trên GitHub-hosted Windows, run 48215162214. |
-| TC24 Cài, chạy và gỡ | PARTIAL | Windows build v0.11.5 đạt cài mới, khởi động, gỡ, cài lại và cổng giấy phép trên hai EXE cuối. Hậu kiểm Standard User đạt cài/gỡ. Khởi chạy hai ca QA_CHECK và GATE dưới Standard User đang BLOCKED_ENV. |
-| TC25 Nâng cấp | PASS | Windows build v0.11.5 kiểm vòng đời từ Setup chính thức v0.10.0 và dữ liệu Portable. B01 bốn vai trò chạy trên fixture từ nguồn tag v0.10.0. |
-| TC26 Lỗi nghiêm trọng | PASS | Các hồi quy v0.11.5 cho giá trị số, lưu tài xế, xuất Excel và A4 đều đạt. Giữ bằng chứng ba ca kiểm độc lập cho bản sửa VAT. |
-| TC27 Giao diện | PASS | Windows build v0.11.5 đạt Launcher và 6/6 Playwright gồm mẫu Excel, sửa phiếu và xem trước A4. |
-| TC28 Kiểm thử bắt buộc | PASS | CI Linux và Windows đạt trên PR #65 và main. Windows build 48215162214 đạt trên đúng source SHA phát hành v0.11.5. |
-| TC29 Phiên bản, SHA-256, commit | PASS | Tag v0.11.5, BUILD_INFO, source SHA và artifact khớp. Đã tính SHA-256 độc lập từ tệp đã đăng, xem bảng v0.11.5 ở trên. |
-| TC30 KCS và bàn giao | PARTIAL | Tệp v0.11.5 đã được bàn giao và đối chiếu độc lập. Release Audit 48218669711 đạt 44/46 pha vòng đời. Còn hai ca Standard User bị chặn ở môi trường Windows Runner. |
+| TC23 Bộ cài Windows | PASS | Setup và Portable v0.11.6 được dựng và nghiệm thu trên GitHub-hosted Windows, run 48227149254. |
+| TC24 Cài, chạy và gỡ | PASS | Windows kiểm cài mới, mở, gỡ và cài lại. Hậu kiểm đạt Standard User, gồm cài/gỡ, QA_CHECK trả 2 và GATE trả 1, không tạo app.db. |
+| TC25 Nâng cấp | PASS | v0.11.6 đạt nâng cấp từ bộ cài v0.10.0, Portable và rollback trong hậu kiểm. B01 bốn vai trò có bằng chứng riêng trên fixture sinh từ mã nguồn v0.10.0. |
+| TC26 Lỗi nghiêm trọng | PASS | Hồi quy v0.11.6 đạt số thập phân khi tạo và áp dụng bảng giá, lít/chuyến, dữ liệu tài xế, phiếu đã chốt và giới hạn IPC. |
+| TC27 Giao diện | PASS | v0.11.6 đạt Electron Launcher và 7/7 bộ kiểm Chromium trên Windows, gồm mẫu Excel, giá thập phân và xem trước A4. |
+| TC28 Kiểm thử bắt buộc | PASS | CI Linux và Windows xanh trên PR #66 và main. Windows build 48227149254 đạt trên đúng source SHA v0.11.6. |
+| TC29 Phiên bản, SHA-256, commit | PASS | Tag, BUILD_INFO, source SHA và artifact khớp. Đã tải lại bốn tệp v0.11.6 và tính SHA-256 độc lập. |
+| TC30 KCS và bàn giao | PASS | Release Audit 48230597328 đạt 46/46 pha vòng đời trên EXE tải từ GitHub Release v0.11.6. NSIS Wizard, Edge, ACL/DPAPI và so ASAR đạt. |
 
 ## Bộ cài lịch sử v0.11.1
 
