@@ -4,6 +4,7 @@
  * Chỉ CẢNH BÁO dữ liệu bất thường — không kết luận gian lận.
  */
 const { diffMinutes } = require('../utils/datetime');
+const { fmtVN } = require('../utils/numfmt');
 
 const DEFAULT_THRESHOLDS = {
   minGapMinutes: 30,          // 2 chuyến liên tiếp cách nhau < 30 phút → cần kiểm tra
@@ -72,7 +73,7 @@ function auditAnomalies(tickets, thresholds = {}) {
       const flags = [];
       if (tara !== null) {
         const diff = previousTara === null ? 0 : Math.abs(tara - previousTara);
-        if (diff > 800) flags.push({ code: 'TARA_DRIFT', text: `Lệch xác xe rỗng bất thường (${diff.toLocaleString('vi-VN')} kg so với chuyến trước)` });
+        if (diff > 800) flags.push({ code: 'TARA_DRIFT', text: `Lệch xác xe rỗng bất thường (${fmtVN(diff)} kg so với chuyến trước)` });
         previousTara = tara;
       }
       if (duration !== null && duration < 0) flags.push({ code: 'INVALID_TIME', text: 'Thời gian cân 2 trước cân 1 (nghịch đảo)' });

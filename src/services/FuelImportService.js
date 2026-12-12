@@ -10,6 +10,7 @@ const { fold } = require('../excel/columnMapping');
 const { parseDateTime, datePart } = require('../utils/datetime');
 const { toDb, fromDb } = require('../utils/dbMoney');
 const { ValidationError } = require('./CatalogService');
+const { setPreview, getPreview } = require('../utils/previewStore');
 
 const num = (v) => {
   if (v === null || v === undefined || v === '') return null;
@@ -59,13 +60,13 @@ class FuelImportService {
     }
     const counts = rows.reduce((m, x) => ((m[x.status] = (m[x.status] || 0) + 1), m), {});
     const token = crypto.randomUUID();
-    this.previews.set(token, { rows, fileName: wb.fileName });
+    setPreview(this.previews, token, { rows, fileName: wb.fileName });
     return { token, sheet: best.sheet, headerRow: best.headerRow + 1, counts, rows };
   }
 
   /** @param {{overwrite:boolean}} o overwrite=true: ghi đè ngày đã có nhưng khác giá */
   commit(token, { overwrite = false } = {}) {
-    const p = this.previews.get(token);
+    const p = getPreview(this.previews, token);
     if (!p) throw new ValidationError('Phiên import đã hết hạn');
     const res = this.db.tx(() => {
       const st = { created: 0, updated: 0, skipped: 0 };

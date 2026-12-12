@@ -7,6 +7,8 @@ const { normalizePlate, displayPlate, isValidPlate } = require('../utils/plate')
 
 const EDITABLE = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'dot_van_chuyen_id', 'xe_tra_ve', 'ghi_chu', 'loai_hang', 'tai_xe'];
 const FINANCIAL = EDITABLE.filter((k) => !['ghi_chu', 'tai_xe'].includes(k));
+/** Trường làm đổi kết quả đối chiếu với file nhà vận chuyển: sửa các trường này thì phiếu phải đối chiếu lại. */
+const RECON_FIELDS = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'xe_tra_ve'];
 const { parseDateTime } = require('../utils/datetime');
 const { weightProblem, limitsFrom } = require('../utils/weight');
 const { duyetBat, duyetTuDuyet, ticketVersionSql } = require('../utils/duyet');
@@ -66,6 +68,12 @@ class TicketService {
       if (duyetBat(this.cost && this.cost.settings) && Object.keys(ch).some((k) => FINANCIAL.includes(k) && k !== 'dot_van_chuyen_id')) { ch.trang_thai_duyet = 'NHAP'; ch.duyet_boi = null; ch.duyet_luc = null; ch.nhap_boi = this.audit.actor() || null; }
       const merged = { ...old, ...ch, noi_xuat: old.noi_xuat_goc, bien_so: ch.bien_so || old.bien_so || old.bien_so_goc };
       ch.business_key = businessKey(merged); ch.strong_key = strongKey(merged); ch.fingerprint = fingerprint(merged);
+      if (ch.business_key !== old.business_key || Object.keys(ch).some((k) => FINANCIAL.includes(k) && k !== 'dot_van_chuyen_id')) {
+        const clash = this.db.get(`SELECT id, so_phieu FROM phieu_can WHERE business_key=? AND trang_thai='ACTIVE' AND id<>?`, [ch.business_key, id]);
+        if (clash) throw new ValidationError(`Dữ liệu mới trùng khóa (số phiếu + nơi xuất) với phiếu ${clash.so_phieu} (#${clash.id}) — không sửa được`);
+      }
+      // Đã đối chiếu (Khớp/Lệch) mà số liệu nguồn đổi → kết quả cũ không còn đúng: đưa về Chưa đối chiếu (ghi trong audit_log cùng lần sửa)
+      if (['KHOP', 'LECH'].includes(old.trang_thai_doi_chieu) && RECON_FIELDS.some((k) => k in ch && ch[k] !== old[k])) ch.trang_thai_doi_chieu = 'CHUA_DOI_CHIEU';
       const cols = Object.keys(ch);
       this.db.run(`UPDATE phieu_can SET ${cols.map((c) => `${c}=?`).join(',')}, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...cols.map((c) => ch[c]), id]);
       const oldVals = Object.fromEntries(cols.map((c) => [c, old[c]]));

@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.11.7] — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
+
+- Chuỗi số nhập theo định dạng Việt Nam ("1.234.567,89", "38,563") được chuyển đúng qua parseNumber; chuỗi kiểu JS ("38.563") giữ "." là thập phân.
+- Số hiển thị KL và trượt tara dùng định dạng Việt Nam thay vì locale của máy.
+- Chặn trùng business_key đang hoạt động khi sửa phiếu và phát hiện trùng khóa trong toàn vẹn.
+- Hoàn tác import khôi phục trạng thái đối chiều (CHUA_DOI_CHIEU) và chặn khi đợt đã khóa.
+- Phiên xem trước TTL: tự xóa khi hết hạn; chứa tối đa 10 phiên, bỏ phiên cũ nhất; sau khi chạy xong phiên bị giải phóng.
+
+
 ## [0.11.6] — Sửa đơn giá thập phân và giới hạn IPC mở vị trí tệp
 
 - Giữ số thập phân trên Bảng giá và Bảng tính đơn giá, hiển thị lít/chuyến trong kỳ giá dầu.

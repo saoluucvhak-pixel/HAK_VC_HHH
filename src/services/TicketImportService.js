@@ -399,16 +399,18 @@ class TicketImportService {
           inserted++;
         } else if (r.phan_loai === 'EXACT_DUPLICATE' || r.phan_loai === 'IN_FILE_DUPLICATE') {
           this._row(batchId, r, r.phan_loai, 'SKIP', r.existingId, raw); dup++;
-        } else if (r.phan_loai === 'PENDING_ALREADY' || (r.phan_loai === 'KEY_CONFLICT' && this._pendingSame(r.existingId, r.fp, r.noi_den ? r.noi_den_id : null))) {
+        } else if (r.phan_loai === 'PENDING_ALREADY' || r.phan_loai === 'KEY_CONFLICT') {
           // kiểm tra lại ngay trong transaction (phòng hai bản xem trước cùng dòng): đã chờ kiểm tra thì chỉ ghi nhận, không mở dòng chờ/cảnh báo mới
-          const same = this._pendingSame(r.existingId, r.fp, r.noi_den ? r.noi_den_id : null);
+          const same = this._pendingSame(r.existingId, r.fp, r.noi_den ? r.noi_den_id : null, r.tai_xe ?? null);
+          if (r.phan_loai === 'KEY_CONFLICT' && !same) {
+            const old = this.db.get('SELECT * FROM phieu_can WHERE id=?', [r.existingId]);
+            this._row(batchId, r, 'KEY_CONFLICT', 'PENDING_REVIEW', r.existingId, raw, old);
+            this.alerts.open('DUPLICATE_TICKET', 'phieu_can', r.existingId, { so_phieu: r.so_phieu, diffs: r.diffs, batchId }, `Phiếu ${r.so_phieu} trùng khóa nhưng khác: ${r.diffs.map((d) => d.field).join(', ')}`);
+            conflict++;
+            continue;
+          }
           const note = same ? `đã chờ kiểm tra ở lô #${same.batch_id}` : 'đã chờ kiểm tra ở lô trước';
           this._row(batchId, { ...r, diffs: r.diffs }, 'PENDING_ALREADY', 'SKIP', r.existingId, raw, null, [note]); dup++; pendingSkipped++;
-        } else if (r.phan_loai === 'KEY_CONFLICT') {
-          const old = this.db.get('SELECT * FROM phieu_can WHERE id=?', [r.existingId]);
-          this._row(batchId, r, 'KEY_CONFLICT', 'PENDING_REVIEW', r.existingId, raw, old);
-          this.alerts.open('DUPLICATE_TICKET', 'phieu_can', r.existingId, { so_phieu: r.so_phieu, diffs: r.diffs, batchId }, `Phiếu ${r.so_phieu} trùng khóa nhưng khác: ${r.diffs.map((d) => d.field).join(', ')}`);
-          conflict++;
         } else {
           this._row(batchId, r, 'ERROR', 'IGNORE', null, raw, null, r.errors); err++;
         }
@@ -564,7 +566,7 @@ class TicketImportService {
         // Bản chụp "ngay trước lần cập nhật" (không phải lúc vào hàng chờ): hoàn tác khôi phục đúng trạng thái này
         this.db.run('UPDATE import_batch_row SET old_json=? WHERE id=?', [JSON.stringify(old), r.id]);
         this.db.run(`UPDATE phieu_can SET ngay_gio_can_1=?, ngay_gio_can_2=?, bien_so_goc=?, bien_so=?, bien_so_chuan=?, can_lan_1=?, can_lan_2=?, kl_hang_kg=?,
-                       noi_xuat_goc=?, noi_xuat_id=NULL, noi_den_id=?, tai_xe=COALESCE(?, tai_xe), business_key=?, strong_key=?, fingerprint=?, updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`,
+                       noi_xuat_goc=?, noi_xuat_id=NULL, noi_den_id=?, tai_xe=COALESCE(?, tai_xe), business_key=?, strong_key=?, fingerprint=?, trang_thai_doi_chieu='CHUA_DOI_CHIEU', updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`,
         [t.ngay_gio_can_1, t.ngay_gio_can_2, t.bien_so_goc, t.bien_so, t.bien_so_chuan, t.can_lan_1, t.can_lan_2, t.kl_hang_kg, t.noi_xuat, raw.noi_den_id ?? old.noi_den_id, raw.tai_xe ?? null,
           businessKey(t), strongKey(t), fingerprint(t), old.id]);
         this.db.run(`UPDATE import_batch SET updated_rows = updated_rows + 1 WHERE id=?`, [r.batch_id]);
@@ -573,7 +575,9 @@ class TicketImportService {
         assertOpenForTickets(this.db, [this.db.get('SELECT ngay_gio_can_1, don_vi_van_chuyen_id FROM phieu_can WHERE id=?', [old.id])]);
       }
       this.db.run(`UPDATE import_batch_row SET hanh_dong=? WHERE id=?`, [action, rowId]);
-      this.audit.log(action === 'UPDATE' ? 'UPDATE_TICKET_FROM_IMPORT' : 'REVIEW_' + action, 'phieu_can', r.phieu_can_id, action === 'UPDATE' ? old : null, action === 'UPDATE' ? JSON.parse(r.raw_json) : null, note);
+      const resetDc = action === 'UPDATE' && old.trang_thai_doi_chieu !== 'CHUA_DOI_CHIEU';
+      this.audit.log(action === 'UPDATE' ? 'UPDATE_TICKET_FROM_IMPORT' : 'REVIEW_' + action, 'phieu_can', r.phieu_can_id, action === 'UPDATE' ? old : null,
+        action === 'UPDATE' ? { ...JSON.parse(r.raw_json), ...(resetDc ? { trang_thai_doi_chieu: 'CHUA_DOI_CHIEU' } : {}) } : null, note);
       const left = this.db.get(`SELECT COUNT(*) n FROM import_batch_row WHERE phieu_can_id=? AND hanh_dong='PENDING_REVIEW'`, [r.phieu_can_id]).n;
       if (!left) this.alerts.closeAuto('phieu_can', r.phieu_can_id, [], ['DUPLICATE_TICKET']);
       return { ok: true };
@@ -622,6 +626,9 @@ class TicketImportService {
       const locked = this.db.get(`SELECT COUNT(*) n FROM import_batch_row r JOIN phieu_can p ON p.id=r.phieu_can_id
                                   WHERE r.batch_id=? AND r.hanh_dong IN ('INSERT','UPDATE') AND p.chot_ky_id IS NOT NULL`, [batchId]).n;
       if (locked) throw new ValidationError(`${locked} phiếu của lần import này đã chốt — không hoàn tác được`);
+      const dotKhoa = this.db.get(`SELECT COUNT(*) n FROM import_batch_row r JOIN phieu_can p ON p.id=r.phieu_can_id JOIN dot_van_chuyen d ON d.id=p.dot_van_chuyen_id
+                                   WHERE r.batch_id=? AND r.hanh_dong IN ('INSERT','UPDATE') AND d.trang_thai='KHOA'`, [batchId]).n;
+      if (dotKhoa) throw new ValidationError(`${dotKhoa} phiếu của lần import này thuộc đợt đã khóa — mở khóa đợt trước khi hoàn tác`);
       const ins = this.db.all(`SELECT phieu_can_id FROM import_batch_row WHERE batch_id=? AND hanh_dong='INSERT'`, [batchId]).map((x) => x.phieu_can_id);
       for (const id of ins) {
         this.db.run(`UPDATE phieu_can SET trang_thai='VOID', updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [id]);
@@ -644,9 +651,12 @@ class TicketImportService {
           if (clash) throw new ValidationError(`Khóa cũ của phiếu ${cur.so_phieu} đã bị phiếu #${clash.id} chiếm — không hoàn tác được`);
         }
         this.db.run(`UPDATE phieu_can SET ngay_gio_can_1=?, ngay_gio_can_2=?, bien_so_goc=?, bien_so=?, bien_so_chuan=?, can_lan_1=?, can_lan_2=?, kl_hang_kg=?,
-                       noi_xuat_goc=?, noi_xuat_id=?, noi_den_id=?, tai_xe=?, business_key=?, strong_key=?, fingerprint=? WHERE id=?`,
+                       noi_xuat_goc=?, noi_xuat_id=?, noi_den_id=?, tai_xe=?, business_key=?, strong_key=?, fingerprint=?, trang_thai_doi_chieu='CHUA_DOI_CHIEU' WHERE id=?`,
         [o.ngay_gio_can_1, o.ngay_gio_can_2, o.bien_so_goc, o.bien_so, o.bien_so_chuan, o.can_lan_1, o.can_lan_2, o.kl_hang_kg, o.noi_xuat_goc, o.noi_xuat_id, (raw.noi_den_id == null && cur ? cur.noi_den_id : o.noi_den_id), raw.tai_xe == null && cur ? cur.tai_xe : o.tai_xe ?? null,
           o.business_key, o.strong_key, o.fingerprint, o.id]);
+        if (cur && cur.trang_thai_doi_chieu !== 'CHUA_DOI_CHIEU') {
+          this.audit.log('RESET_DOI_CHIEU', 'phieu_can', o.id, { trang_thai_doi_chieu: cur.trang_thai_doi_chieu }, { trang_thai_doi_chieu: 'CHUA_DOI_CHIEU' }, `Hoàn tác lô import #${batchId}: dữ liệu nguồn đổi nên cần đối chiếu lại`);
+        }
         if (duyetBat(this.settings)) {
           this.db.run(`UPDATE phieu_can SET trang_thai_duyet='NHAP', nhap_boi=?, duyet_boi=NULL, duyet_luc=NULL WHERE id=?`, [this.audit.actor() || null, o.id]);
         }
@@ -661,7 +671,12 @@ class TicketImportService {
       this.db.run(`UPDATE import_batch_row SET hanh_dong='IGNORE' WHERE batch_id=? AND hanh_dong='PENDING_REVIEW'`, [batchId]);
       this.db.run(`UPDATE import_batch SET trang_thai='UNDONE', user_note=COALESCE(user_note,'')||' | Hoàn tác: '||? WHERE id=?`, [reason, batchId]);
       this.audit.log('UNDO_IMPORT', 'import_batch', batchId, { inserted: ins.length, updated: upd.length }, null, reason);
-      if (upd.length) this.cost.recalc({ ids: upd.map((u) => u.phieu_can_id) });
+      if (upd.length) {
+        const ids = upd.map((u) => u.phieu_can_id);
+        this.cost.recalc({ ids }, { rejectClosedAssignment: true });
+        // Dữ liệu cũ khôi phục không được rơi vào kỳ/đơn vị đã chốt
+        assertOpenForTickets(this.db, this.db.all(`SELECT ngay_gio_can_1, don_vi_van_chuyen_id FROM phieu_can WHERE trang_thai='ACTIVE' AND id IN (${ids.map(() => '?').join(',')})`, ids));
+      }
       const plates = this.db.all(`SELECT DISTINCT bien_so_chuan FROM phieu_can WHERE id IN (${ins.map(() => '?').join(',') || 'NULL'})`, ins).map((x) => x.bien_so_chuan);
       this.cost.syncTimeAlerts(plates);
       return { voided: ins.length, restored: upd.length };
