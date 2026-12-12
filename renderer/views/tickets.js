@@ -84,7 +84,7 @@
     const actions = [{ label: 'Đóng', primary: false }];
     const mutable = t.trang_thai === 'ACTIVE' && !t.chot_ky_id && t.dot_status !== 'KHOA';
     if (mutable && App.actionAllowed('edit-ticket')) {
-      actions.unshift({ label: '✏ Sửa phiếu', act: 'edit-ticket', onClick: async (close) => { close(); await editTicket(t); return false; } });
+      actions.unshift({ label: 'Sửa phiếu', act: 'edit-ticket', onClick: async (close) => { close(); await editTicket(t); return false; } });
     }
     if (mutable && App.actionAllowed('del-selected')) actions.unshift({ label: 'Xóa phiếu này', cls: 'danger', onClick: () => {
       setTimeout(() => delTickets([t.id], async () => { await App.refreshInfo(); await App.reload({ preserveParams: true }); }), 0);
@@ -215,7 +215,7 @@
       const reset = () => { st.offset = 0; sel.clear(); updateSelection(); load(); };
       const done = () => { App.refreshInfo(); App.reload(); };
       const selBtn = h('button', { class: 'btn danger', disabled: true, 'data-act': 'del-selected', onclick: () => delTickets([...sel], done) }, 'Xóa đã chọn');
-      const allBtn = h('button', { class: 'btn ghost', 'data-act': 'del-filtered', title: 'Xóa mọi phiếu khớp bộ lọc hiện tại (kể cả các trang khác)', onclick: async () => { const ids = await api('tickets.ids', { filter: flt() }); delTickets(ids, done); } }, 'Xóa theo bộ lọc');
+      const allBtn = h('button', { class: 'btn ghost danger-t', 'data-act': 'del-filtered', title: 'Xóa mọi phiếu khớp bộ lọc hiện tại (kể cả các trang khác)', onclick: async () => { const ids = await api('tickets.ids', { filter: flt() }); delTickets(ids, done); } }, 'Xóa theo bộ lọc');
       const approve = async (ids, expectedVersions = vers) => {
         if (!ids.length) return App.toast('Không có phiếu Nháp nào để duyệt');
         if (!(await App.confirmBox('Duyệt phiếu Nháp', `Duyệt ${ids.length} phiếu Nháp? Phiếu được duyệt sẽ vào Dashboard, Bảng kê, báo cáo và chốt kỳ.`, 'Duyệt'))) return;
@@ -231,7 +231,7 @@
         h('div', {}, h('h1', {}, 'Phiếu cân'), h('p', { class: 'sub' }, 'Chọn một dòng để xem cách tính giá.')),
         h('div', { class: 'tickets-actions' },
           h('button', { class: 'btn ghost', 'data-act': 'col-settings', onclick: openColConfig }, 'Cột hiển thị'),
-          h('button', { class: 'btn', onclick: () => App.exportXlsx('export.tickets', { filter: flt() }) }, '↓ Xuất Excel')));
+          h('button', { class: 'btn', onclick: () => App.exportXlsx('export.tickets', { filter: flt() }) }, 'Xuất Excel')));
       const toolbar = h('div', { class: 'tickets-toolbar', role: 'group', 'aria-label': 'Thao tác với phiếu cân' },
         h('div', { class: 'tickets-actions' }, duyetOn() ? [apvSel, apvAll] : null),
         h('div', { class: 'tickets-actions tickets-remove' }, selBtn, allBtn));
@@ -261,7 +261,7 @@
             { key: 'flags', label: 'Cảnh báo', render: (r) => h('span', {}, r.flags.map((x) => h('span', { class: 'tag amber', style: { marginRight: '3px' } }, FLAG_TXT[x] || x))) }],
           rows, rowClass: (r) => (r.flags.length ? 'flag' : ''), wrapClass: 'tall' }),
         h('p', { class: 'muted' }, 'Cảnh báo thời gian chỉ để kiểm tra — hệ thống không kết luận sai/đúng.')));
-        if (rows.length) body.firstChild.before(h('div', { class: 'row', style: { marginBottom: '8px' } }, h('button', { class: 'btn ghost sm', onclick: () => App.exportXlsx('export.timeline', { bien_so: sel.value, tu_ngay: f.tu_ngay, den_ngay: f.den_ngay }) }, '⬇ Xuất Excel')));
+        if (rows.length) body.firstChild.before(h('div', { class: 'row', style: { marginBottom: '8px' } }, h('button', { class: 'btn ghost sm', onclick: () => App.exportXlsx('export.timeline', { bien_so: sel.value, tu_ngay: f.tu_ngay, den_ngay: f.den_ngay }) }, 'Xuất Excel')));
       });
       sel.addEventListener('change', load);
       v.append(App.pageHead('Chi tiết theo xe', 'Lịch sử chuyến theo thời gian, cờ thời gian bất thường'), h('div', { class: 'card row' }, h('label', { class: 'field' }, 'Xe', sel)), await App.filterBar(load, { fields: ['tu_ngay', 'den_ngay'] }), body);

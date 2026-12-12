@@ -51,7 +51,7 @@
             h('div', { class: 'row', style: { marginTop: '12px' } }, h('button', { class: 'btn', disabled: !d.chot_duoc, onclick: async () => {
               if (!(await App.confirmBox('Chốt kỳ', `Chốt ${fmt.int(d.tong.so_chuyen)} phiếu, tổng ${fmt.money(d.tong.tong_tien)} đ? Phiếu chốt không sửa được cho đến khi mở khóa.`, 'Chốt kỳ'))) return;
               if (await call('lock.create', scope(), 'Đã chốt kỳ')) { App.clear(pv); loadHist(); App.refreshInfo(); }
-            } , 'data-act': 'lock-create' }, '🔒 Chốt kỳ'))),
+            } , 'data-act': 'lock-create' }, 'Chốt kỳ'))),
           nhap, un);
       };
 

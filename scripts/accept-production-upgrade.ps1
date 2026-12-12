@@ -1,5 +1,5 @@
 # Nghiệm thu vòng đời artifact với hồ sơ cô lập. Giấy phép thật chỉ chạy trên máy đích đã cấp phép.
-param([string]$DistDir = 'dist', [string]$Work = $env:RUNNER_TEMP)
+param([string]$DistDir = 'dist', [string]$Work = $env:RUNNER_TEMP, [string]$BaselineTag = '')
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $Work 'vccost-production-upgrade'
 $previous = Join-Path $root 'baseline'
@@ -7,13 +7,18 @@ $install = Join-Path $root 'setup'
 $portable = Join-Path $root 'portable'
 New-Item -ItemType Directory -Path $previous, $portable | Out-Null
 $repo = 'saoluucvhak-pixel/HAK_VC_HHH'
-gh release download v0.10.0 -R $repo -D $previous -p '*.exe' -p SHA256SUMS.txt
-if ($LASTEXITCODE -ne 0) { throw 'Không tải được bộ cài chính thức v0.10.0' }
-$setupName = 'VC-Cost-0.10.0-Setup.exe'
-$portableName = 'VC-Cost-0.10.0-Portable.exe'
+# Mốc nâng cấp lấy từ scripts/release-baseline.json (một nguồn cho mọi workflow); có thể ép bằng -BaselineTag.
+$baselineConfig = Get-Content (Join-Path $PSScriptRoot 'release-baseline.json') -Raw | ConvertFrom-Json
+if (-not $BaselineTag) { $BaselineTag = $baselineConfig.current }
+$baseline = $baselineConfig.releases.$BaselineTag
+if (-not $baseline) { throw "Chưa khai SHA-256 cho mốc $BaselineTag trong release-baseline.json" }
+gh release download $BaselineTag -R $repo -D $previous -p '*.exe' -p SHA256SUMS.txt
+if ($LASTEXITCODE -ne 0) { throw "Không tải được bộ cài chính thức $BaselineTag (Release còn trên GitHub không?)" }
+$setupName = $baseline.setup.name
+$portableName = $baseline.portable.name
 $expected = @{
-  $setupName = '8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11'
-  $portableName = '06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593'
+  $setupName = $baseline.setup.sha256
+  $portableName = $baseline.portable.sha256
 }
 $checksums = Get-Content (Join-Path $previous 'SHA256SUMS.txt')
 foreach ($name in $expected.Keys) {
@@ -58,7 +63,7 @@ $profile = Join-Path $root 'setup-data'
 $exe = Join-Path $install 'VC Cost.exe'
 Invoke-Installer (Join-Path $previous $setupName) @('/S', "/D=$install")
 if ((Get-FileHash $installedAsar).Hash -eq $candidatePayloadHash) { throw 'Không tìm thấy payload riêng của bộ cài gốc' }
-Assert-Blocked $exe $profile 'setup-v0100'
+Assert-Blocked $exe $profile 'setup-baseline'
 $fixture = Add-Fixture $profile | Select-Object -Last 1
 Invoke-Installer $candidateSetup @('/S', "/D=$install")
 if ((Get-FileHash $installedAsar).Hash -ne $candidatePayloadHash) { throw 'Setup không thay đúng payload khi nâng cấp' }
@@ -77,7 +82,7 @@ Assert-Fixture $profile $fixture
 $portableExe = Join-Path $portable $portableName
 $portableProfile = Join-Path $portable 'VCCost-data'
 Copy-Item (Join-Path $previous $portableName) $portableExe
-Assert-Blocked $portableExe $portableProfile 'portable-v0100'
+Assert-Blocked $portableExe $portableProfile 'portable-baseline'
 $portableFixture = Add-Fixture $portableProfile | Select-Object -Last 1
 Copy-Item $candidatePortable $portableExe -Force
 Assert-Blocked $portableExe $portableProfile 'portable-replaced'
@@ -86,6 +91,6 @@ Remove-Item $portableExe
 Copy-Item $candidatePortable $portableExe
 Assert-Blocked $portableExe $portableProfile 'portable-restored'
 Assert-Fixture $portableProfile $portableFixture
-@{ baseline = 'v0.10.0'; hashesVerified = $true; setup = 'install,upgrade,uninstall,reinstall'; portable = 'install,replace,remove,reinstall';
+@{ baseline = $BaselineTag; hashesVerified = $true; setup = 'install,upgrade,uninstall,reinstall'; portable = 'install,replace,remove,reinstall';
    fixtureUnchanged = $true; productionLicense = 'NOT_RUN'; result = 'PASS' } | ConvertTo-Json -Compress |
   Set-Content (Join-Path $Work 'smoke-production-upgrade-summary.json')

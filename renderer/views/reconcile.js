@@ -35,7 +35,7 @@
           ], rows: d.rows, rowClass: (r) => (r.ket_qua === 'KHOP' ? 'dup' : ['THIEU_BEN_A', 'THIEU_BEN_B'].includes(r.ket_qua) ? 'err' : 'flag'), wrapClass: 'tall' }),
         h('p', { class: 'muted' }, `Hiển thị ${d.rows.length}/${d.total} dòng — dòng lệch xếp trước.`)));
     };
-    v.append(App.pageHead(`Kết quả: ${batch.ten}`, `${batch.don_vi || 'Mọi đơn vị'} · ${fmt.dt(batch.created_at)}`, h('button', { class: 'btn ghost', onclick: () => App.exportXlsx('export.recon', { batchId: batch.id }) }, '⬇ Xuất Excel'),
+    v.append(App.pageHead(`Kết quả: ${batch.ten}`, `${batch.don_vi || 'Mọi đơn vị'} · ${fmt.dt(batch.created_at)}`, h('button', { class: 'btn ghost', onclick: () => App.exportXlsx('export.recon', { batchId: batch.id }) }, 'Xuất Excel'),
       h('button', { class: 'btn ghost', onclick: () => App.go('reconcile') }, '‹ Danh sách')), body);
     await load();
   }
@@ -55,8 +55,8 @@
         h('label', { class: 'field' }, 'Dung sai KL (kg)', f.kg), h('label', { class: 'field' }, 'Dung sai tiền (đ)', f.tien))),
       h('div', { class: 'card' }, h('h3', {}, '2. File của đối tác (bên B)'),
         h('div', { class: 'row', style: { marginBottom: '8px' } },
-          h('button', { class: 'btn', 'data-act': 'pick', onclick: async () => { const x = await App.pickFile(); if (!x) return; const o = await call('recon.open', x); if (!o) return; S.o = o; S.sheet = o.suggestedSheet; await sheet(); draw(); } }, S.o ? `📂 ${S.o.fileName} — chọn file khác` : '📂 Chọn file…'),
-          h('button', { class: 'btn ghost sm', 'data-act': 'tpl-partner', onclick: () => App.exportTemplate('template.partner') }, '⬇ Tải file excel mẫu')
+          h('button', { class: 'btn', 'data-act': 'pick', onclick: async () => { const x = await App.pickFile(); if (!x) return; const o = await call('recon.open', x); if (!o) return; S.o = o; S.sheet = o.suggestedSheet; await sheet(); draw(); } }, S.o ? `${S.o.fileName} — chọn file khác` : 'Chọn file…'),
+          h('button', { class: 'btn ghost sm', 'data-act': 'tpl-partner', onclick: () => App.exportTemplate('template.partner') }, 'Tải mẫu Bảng kê đối tác')
         ),
         S.info ? h('div', { style: { marginTop: '12px' } }, h('div', { class: 'form-grid' },
           h('label', { class: 'field' }, 'Sheet', h('select', { onchange: async (e) => { S.sheet = e.target.value; await sheet(); draw(); } }, S.o.sheets.map((s) => h('option', { value: s.name, selected: s.name === S.sheet }, s.name)))),
@@ -87,7 +87,7 @@
       if (params.batchId) return results(v, rows.find((x) => x.id === params.batchId));
       v.append(App.pageHead('Đối chiếu', 'So bảng kê / đề nghị thanh toán của đơn vị vận chuyển với phiếu cân trong hệ thống',
         h('span', { class: 'row gap-s' },
-          h('button', { class: 'btn ghost', 'data-act': 'tpl-partner', onclick: () => App.exportTemplate('template.partner') }, '⬇ Tải file excel mẫu'),
+          h('button', { class: 'btn ghost', 'data-act': 'tpl-partner', onclick: () => App.exportTemplate('template.partner') }, 'Tải mẫu Bảng kê đối tác'),
           h('button', { class: 'btn', 'data-act': 'new', onclick: () => { App.clear(v); wizard(v); } }, '+ Đối chiếu mới')
         )),
         h('div', { class: 'card' }, table({ columns: [{ key: 'id', label: '#', num: true }, { key: 'ten', label: 'Tên lô' }, { key: 'don_vi', label: 'Đơn vị' }, { key: 'created_at', label: 'Thời gian', fmt: 'dt' }, { key: 'tong', label: 'Dòng', fmt: 'int' }, { key: 'khop', label: 'Khớp', fmt: 'int' },
