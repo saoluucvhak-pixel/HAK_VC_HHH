@@ -28,6 +28,10 @@ class IntegrityService {
       db.all(`SELECT noi_xuat_id, ltrim(so_phieu,'0') so_khong_0, COUNT(DISTINCT so_phieu) so_cach_viet, group_concat(DISTINCT so_phieu) cac_so_phieu, group_concat(id) ids FROM phieu_can
               WHERE trang_thai='ACTIVE' AND noi_xuat_id IS NOT NULL AND ltrim(so_phieu,'0') <> '' GROUP BY noi_xuat_id, ltrim(so_phieu,'0') HAVING COUNT(DISTINCT so_phieu) > 1`),
       'Số phiếu có số 0 đầu được giữ nguyên khi nhập; nếu hai cách viết là một phiếu cân thật thì xóa mềm bản thừa.');
+    add('PHIEU_TRUNG_KHOA', 'Phiếu đang hoạt động trùng business_key (số phiếu + nơi xuất)', 'LOI',
+      db.all(`SELECT business_key, COUNT(*) so_ban, group_concat(id) ids, group_concat(so_phieu) so_phieu FROM phieu_can
+              WHERE trang_thai='ACTIVE' AND business_key IS NOT NULL GROUP BY business_key HAVING COUNT(*) > 1 ORDER BY business_key`),
+      'Xem từng cặp, xóa mềm bản nhập sau nếu đúng là cùng một phiếu cân; hệ thống không tự xóa.');
     add('KL_BAT_THUONG', `Phiếu có KL ngoài khoảng hợp lý (dưới ${lim.lo} kg hoặc trên ${lim.hi} kg/chuyến) — nghi sai đơn vị tấn/kg`, 'LOI',
       db.all(`SELECT id, so_phieu, kl_hang_kg FROM phieu_can WHERE trang_thai='ACTIVE' AND (kl_hang_kg < ? OR kl_hang_kg > ?)`, [lim.lo, lim.hi]),
       'Sửa KL của phiếu (kèm lý do) hoặc xóa mềm và nhập lại từ file đã sửa đơn vị.');
@@ -59,6 +63,9 @@ class IntegrityService {
     // 4) tiền
     add('TIEN_LECH', 'Phiếu đã tính giá: tiền trước VAT + VAT khác tổng quá 1 đơn vị lưu', 'LOI',
       db.all(`SELECT id, so_phieu, tien_truoc_vat, tien_vat, tong_tien FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_tinh_gia IN ('OK','LOCKED') AND ABS(tien_truoc_vat+tien_vat-tong_tien)>1`));
+    add('GIA_OK_THIEU_DON_GIA', 'Phiếu đã báo "Đã tính giá" (OK) nhưng thiếu bảng giá hoặc đơn giá', 'LOI',
+      db.all(`SELECT id, so_phieu, bang_gia_id, don_gia FROM phieu_can WHERE trang_thai='ACTIVE' AND trang_thai_tinh_gia='OK' AND (bang_gia_id IS NULL OR don_gia IS NULL)`),
+      'Chạy "Tính lại giá" cho các phiếu này; nếu vẫn thiếu thì kiểm tra bảng giá.');
     add('KL_LECH_CAN', 'Phiếu có đủ hai số cân nhưng KL hàng khác |Cân 1 − Cân 2|', 'CANH_BAO',
       db.all(`SELECT id, so_phieu, can_lan_1, can_lan_2, kl_hang_kg FROM phieu_can WHERE trang_thai='ACTIVE' AND can_lan_1 IS NOT NULL AND can_lan_2 IS NOT NULL
               AND ABS(ABS(can_lan_1-can_lan_2)-kl_hang_kg)>0.5`));

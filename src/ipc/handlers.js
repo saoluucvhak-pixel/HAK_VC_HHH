@@ -10,6 +10,7 @@ const { CATALOGS } = require('../models/catalogs');
 const { ALERT_DEF } = require('../services/AlertService');
 const { ValidationError } = require('../services/CatalogService');
 const { normalizePlate } = require('../utils/plate');
+const { parseNumber } = require('../utils/vnNumber');
 const { joinInside } = require('../utils/safePath');
 const { fromDb } = require('../utils/dbMoney');
 const exporters = require('../excel/exporters');
@@ -320,7 +321,7 @@ function createHandlers(app, env = {}) {
     'price.applySheet': (o) => app.price.applySheet(o),
     // xem trước đơn giá tự tính từ thông số (không ghi DB)
     'price.calc': (o) => {
-      const n = (v) => (v === undefined || v === null || v === '' ? null : typeof v === 'number' ? v : Number(String(v).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')));
+      const n = (v) => (v === undefined || v === null || v === '' ? null : parseNumber(v));
       try {
         const r = require('../services/FuelAdjustmentService').derivePrice({ phuong_thuc: o.phuong_thuc || 'CO_DINH', don_gia_goc: n(o.don_gia_goc), gia_dau_co_so: n(o.gia_dau_co_so),
           gia_dau_ap_dung: n(o.gia_dau_ap_dung), khoang_cach_km: n(o.khoang_cach_km), dinh_muc_dau: n(o.dinh_muc_dau), khoi_luong_binh_quan: n(o.khoi_luong_binh_quan) });

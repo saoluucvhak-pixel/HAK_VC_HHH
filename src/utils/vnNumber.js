@@ -36,4 +36,20 @@ function docTienBangChu(value) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-module.exports = { docTienBangChu };
+/**
+ * Chuỗi/số nhập từ UI hoặc API → số JS. Trả NaN nếu không phải số (không ném lỗi).
+ * - number: giữ nguyên (NaN nếu không hữu hạn).
+ * - chuỗi chuẩn JS "38.563" / "-12.5" / "19250": giữ nguyên — dấu "." là dấu thập phân kể cả khi sau nó có đúng 3 chữ số.
+ * - chuỗi kiểu VN: "38,563", "1.234.567,89", "1.000.000": bỏ "." ngăn nghìn rồi đổi "," → ".".
+ */
+function parseNumber(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+  if (v === null || v === undefined) return NaN;
+  const s = String(v).replace(/\s/g, '');
+  if (s === '') return NaN;
+  if (/^[-+]?\d+(\.\d+)?$/.test(s)) return Number(s);
+  if (/^[-+]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) || /^[-+]?\d+,\d+$/.test(s) || /^[-+]?\d+,$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  return NaN;
+}
+
+module.exports = { docTienBangChu, parseNumber };

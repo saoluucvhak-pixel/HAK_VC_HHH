@@ -1,3 +1,9 @@
+# VC Cost 0.11.7 — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
+
+- Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước: parseNumber hiểu định dạng Việt Nam và giữ định dạng JS; Số hiển thị KL và trượt tara dùng định dạng Việt Nam; chặn trùng business_key khi sửa phiếu và phát hiện trùng khóa trong toàn vẹn; hoàn tác import khôi phục trạng thái đối chiều và chặn khi đợt đã khóa; phiên xem trước TTL với giới hạn 10 phiên, tự xóa khi hết hạn và giải phóng sau khi chạy xong.
+
+---
+
 # VC Cost 0.11.6 — Sửa đơn giá thập phân và giới hạn IPC mở vị trí tệp
 
 - Giữ số thập phân trên Bảng giá và Bảng tính đơn giá, hiển thị lít/chuyến trong kỳ giá dầu.
