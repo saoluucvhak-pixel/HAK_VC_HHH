@@ -1,6 +1,10 @@
 # VC Cost 0.11.7 — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
 
-- Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước: parseNumber hiểu định dạng Việt Nam và giữ định dạng JS; Số hiển thị KL và trượt tara dùng định dạng Việt Nam; chặn trùng business_key khi sửa phiếu và phát hiện trùng khóa trong toàn vẹn; hoàn tác import khôi phục trạng thái đối chiều và chặn khi đợt đã khóa; phiên xem trước TTL với giới hạn 10 phiên, tự xóa khi hết hạn và giải phóng sau khi chạy xong.
+- Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước: parseNumber hiểu định dạng Việt Nam và giữ định dạng JS; Số hiển thị KL và trượt tara dùng định dạng Việt Nam; chặn trùng business_key khi sửa phiếu và phát hiện trùng khóa trong toàn vẹn; hoàn tác import khôi phục trạng thái đối chiếu và chặn khi đợt đã khóa; phiên xem trước TTL với giới hạn 10 phiên, tự xóa khi hết hạn và giải phóng sau khi chạy xong.
+- Duyệt kỳ điều chỉnh giá dầu không còn tạo bảng giá thứ hai trùng ngày khi tuyến đã có bảng giá bắt đầu đúng ngày áp dụng (trước đây làm phiếu từ ngày đó báo nhiều bảng giá). Mã kỳ chốt lấy tháng theo giờ Việt Nam.
+- Đồng bộ giao diện: nút xuất ghi "Xuất Excel" / "Xuất PDF", nút xóa màu đỏ, bỏ biểu tượng trên nút thao tác, nút Hủy/Đóng thống nhất.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
 
 ---
 

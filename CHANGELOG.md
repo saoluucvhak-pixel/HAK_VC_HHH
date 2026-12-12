@@ -5,8 +5,11 @@
 - Chuỗi số nhập theo định dạng Việt Nam ("1.234.567,89", "38,563") được chuyển đúng qua parseNumber; chuỗi kiểu JS ("38.563") giữ "." là thập phân.
 - Số hiển thị KL và trượt tara dùng định dạng Việt Nam thay vì locale của máy.
 - Chặn trùng business_key đang hoạt động khi sửa phiếu và phát hiện trùng khóa trong toàn vẹn.
-- Hoàn tác import khôi phục trạng thái đối chiều (CHUA_DOI_CHIEU) và chặn khi đợt đã khóa.
+- Hoàn tác import khôi phục trạng thái đối chiếu (CHUA_DOI_CHIEU) và chặn khi đợt đã khóa.
 - Phiên xem trước TTL: tự xóa khi hết hạn; chứa tối đa 10 phiên, bỏ phiên cũ nhất; sau khi chạy xong phiên bị giải phóng.
+- Duyệt kỳ điều chỉnh giá dầu bỏ qua (kèm lý do) tuyến đã có bảng giá bắt đầu đúng ngày áp dụng, không tạo bảng giá trùng ngày; tạo phiên bản giá kiểm tra chồng hiệu lực. Mã kỳ chốt theo giờ Việt Nam.
+- Đồng bộ giao diện: nhãn "Xuất Excel" / "Xuất PDF", nút xóa màu đỏ, bỏ biểu tượng trên nút thao tác, Hủy/Đóng thống nhất; test tests/ui-conventions.test.js giữ quy ước.
+- CI: mốc kiểm thử nâng cấp lấy từ scripts/release-baseline.json (v0.11.4).
 
 
 ## [0.11.6] — Sửa đơn giá thập phân và giới hạn IPC mở vị trí tệp
