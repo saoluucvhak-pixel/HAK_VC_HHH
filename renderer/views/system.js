@@ -49,10 +49,10 @@
             body: h('div', {}, h('p', { class: 'muted' }, 'Chỉ kiểm tra, không tự sửa/xóa/gộp dữ liệu. Phiếu nghi trùng: kiểm tra rồi xóa mềm bản thừa tại màn Phiếu cân.'),
               table({ columns: [{ key: 'title', label: 'Mục kiểm tra' }, { key: 'count', label: 'Số bản ghi', num: true }, { key: 'severity', label: 'Mức', render: (c) => (c.count ? tag(c.severity === 'LOI' ? 'ERROR' : 'NHAP', c.severity === 'LOI' ? 'Lỗi' : 'Cảnh báo') : tag('OK', 'Đạt')) }], rows: r.checks }),
               ...r.checks.filter((c) => c.count).map((c) => h('details', {}, h('summary', {}, `${c.title} — ${c.count}`), c.hint ? h('p', { class: 'muted' }, c.hint) : null, h('pre', { class: 'json' }, JSON.stringify(c.sample, null, 1))))) });
-        } }, '🩺 Kiểm tra toàn vẹn'), h('button', { class: 'btn', 'data-act': 'backup', onclick: async () => { const r = await call('backup.now', {}, 'Đã tạo bản sao lưu chính'); if (r) {
+        } }, 'Kiểm tra toàn vẹn'), h('button', { class: 'btn', 'data-act': 'backup', onclick: async () => { const r = await call('backup.now', {}, 'Đã tạo bản sao lưu chính'); if (r) {
           if (r.secondary) App.toast(r.secondary.ok ? 'Bản sao phụ đã được kiểm tra SHA-256' : r.secondary.error, !r.secondary.ok);
           App.reload();
-        } } }, '💾 Backup ngay'))),
+        } } }, 'Backup ngay'))),
         h('div', { class: 'card' + (ex.nhac ? ' warn' : ''), 'data-export-status': ex.nhac ? 'nhac' : 'ok', style: ex.nhac ? { borderColor: 'var(--amber,#d4a017)', background: 'var(--amber-bg,#fff8e1)' } : {} },
           h('b', {}, 'Lần xuất ra ổ khác gần nhất: '), ex.last ? new Date(ex.last).toLocaleString('vi-VN', { hour12: false }) : 'chưa từng',
           ex.nhac ? h('p', { class: 'tag amber', style: { display: 'block', marginTop: '6px' } }, `⚠ ${ex.last ? `Đã quá ${ex.remindDays} ngày` : 'Chưa xuất lần nào'} — hãy xuất một bản sao lưu ra ổ khác (USB/ổ mạng) bằng nút "Xuất ra…" bên dưới. Sao lưu cùng ổ đĩa không bảo vệ khi hỏng ổ.`) : h('span', { class: 'muted' }, ` — nhắc lại sau ${ex.remindDays} ngày`),
@@ -70,7 +70,7 @@
                 await call('settings.set', { key: 'backup', value: b }, 'Đã cập nhật thư mục sao lưu thứ hai');
                 App.reload();
               }
-            } }, '⚙ Cấu hình thư mục sao lưu Cloud/Mạng'))),
+            } }, 'Cấu hình thư mục sao lưu Cloud/Mạng'))),
         h('div', { class: 'card' }, table({ columns: [{ key: 'name', label: 'File', mono: true }, { key: 'kind', label: 'Loại', render: (b) => { const K = { AUTO: ['gray', 'Tự động', 'Sao lưu hằng ngày'], MANUAL: ['green', 'Thủ công', 'Bạn bấm Backup ngay'], PRE_IMPORT: ['gray', 'Trước import', 'Tự tạo trước mỗi lần nhập'], PRE_RESTORE: ['amber', 'Trước khôi phục', 'Bản an toàn của dữ liệu trước khi khôi phục'], PRE_MIGRATION: ['amber', 'Trước nâng cấp', 'Bản an toàn trước khi nâng cấp cơ sở dữ liệu — dùng để quay về nếu nâng cấp lỗi'] }[b.kind] || ['gray', b.kind, '']; return h('span', { title: K[2] }, h('span', { class: 'tag ' + K[0] }, K[1])); } }, { key: 'time', label: 'Thời gian', fmt: 'dt' }, { key: 'size', label: 'Dung lượng (KB)', fmt: (x) => fmt.int(x / 1024), num: true },
           { key: '_a', label: '', render: (b) => h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost sm', 'data-act': 'export-backup', onclick: async () => { const dir = window.vcApi && window.vcApi.pickFolder ? await window.vcApi.pickFolder() : await App.promptBox('Xuất bản sao lưu', 'Đường dẫn thư mục đích'); if (!dir) return; const r = await call('backup.export', { file: b.file, dir }); if (r) App.toast(`Đã xuất ra ${r.path}`); } }, 'Xuất ra…'), h('button', { class: 'btn danger sm', 'data-act': 'restore-backup', onclick: async () => { if (await App.confirmBox('Khôi phục', `Khôi phục dữ liệu từ ${b.name}? Dữ liệu hiện tại được backup lại trước.`, 'Khôi phục', 'danger')) { const password = App.auth.enabled && window.vcApi?.isElectron ? await App.passwordBox('Xác thực khôi phục') : undefined;
             if (password === null) return;
@@ -100,7 +100,7 @@
     return h('div', { class: 'card' }, h('h3', {}, 'Thư mục lưu trữ dữ liệu'),
       h('p', {}, h('span', { class: 'mono', 'data-f': 'storage-path' }, info.current), '  ', h('span', { class: 'tag gray' }, mb(info.size)), info.source === 'CUSTOM' ? h('span', { class: 'tag blue', style: { marginLeft: '6px' } }, 'Do bạn chọn') : null, info.source === 'COMPANY' ? h('span', { class: 'tag blue', style: { marginLeft: '6px' } }, 'Dữ liệu riêng của công ty này') : null),
       h('p', { class: 'muted' }, 'Gồm CSDL, backup, file đã import/xuất. Nên chọn ổ có backup riêng. Ứng dụng sẽ tự khởi động lại sau khi đổi.'),
-      info.source === 'ENV' ? h('p', { class: 'tag amber' }, 'Đang bị cố định bởi biến môi trường VCCOST_DATA_DIR') : h('div', { class: 'row' }, h('button', { class: 'btn', 'data-act': 'choose-storage', onclick: choose }, '📁 Chọn thư mục khác…'),
+      info.source === 'ENV' ? h('p', { class: 'tag amber' }, 'Đang bị cố định bởi biến môi trường VCCOST_DATA_DIR') : h('div', { class: 'row' }, h('button', { class: 'btn', 'data-act': 'choose-storage', onclick: choose }, 'Chọn thư mục khác…'),
         info.source === 'CUSTOM' ? h('button', { class: 'btn ghost', onclick: async () => { if (await App.confirmBox('Về thư mục mặc định', `Dùng lại ${info.default}? Dữ liệu ở đó phải còn nguyên.`, 'Đồng ý')) apply(null, 'USE'); } }, 'Về thư mục mặc định') : null));
   }
 
@@ -182,9 +182,9 @@
             h('label', { class: 'field' }, 'Nhắc xuất ra ổ khác sau (ngày)', rm),
             h('button', { class: 'btn', 'data-act': 'save-backup', onclick: async () => { const n = Math.max(0, Math.floor(Number(bk.value) || 0)); const rd = Math.min(365, Math.max(1, Math.floor(Number(rm.value) || 7))); await call('settings.set', { key: 'backup', value: { ...bcfg, auto: n ? 'INTERVAL' : 'OFF', intervalDays: n, remindExportDays: rd } }, n ? `Đã lưu: sao lưu mỗi ${n} ngày` : 'Đã tắt sao lưu tự động'); } }, 'Lưu')));
       const systemCard = h('div', { class: 'card' }, h('h3', {}, 'Thông tin hệ thống'), h('div', { class: 'muted' }, `Phiên bản ${info.version} · schema v${info.schema} · ${info.driver}`, h('br'), `Dữ liệu: ${info.dataDir || '(trình duyệt dev)'}`),
-          h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn ghost', 'data-act': 'recalc', onclick: async () => { if (await App.confirmBox('Tính lại', 'Tính lại toàn bộ phiếu chưa chốt theo bảng giá hiện hành?')) { const x = await call('cost.recalc', { all: true }); if (x) App.toast(`Đã tính lại ${x.count ?? ''} phiếu`); } } }, '🔄 Tính lại tất cả phiếu'),
-            h('button', { class: 'btn ghost', 'data-act': 'initial', onclick: async () => { if (await App.confirmBox('Nạp dữ liệu ban đầu', 'Nạp danh mục, bảng giá, giá dầu, xe và phiếu cân từ file Excel V.47 đi kèm? Dữ liệu đã có không bị ghi đè, phiếu trùng được bỏ qua.')) { const r = await call('initial.load', {}); if (r) { App.toast(`Đã nạp: ${r.phieu.inserted} phiếu mới, ${r.phieu.duplicate} trùng bỏ qua`); App.reload(); } } } }, '📦 Nạp dữ liệu ban đầu (Excel V.47)'),
-            h('button', { class: 'btn ghost', 'data-act': 'seed', onclick: async () => { if (await App.confirmBox('Nạp dữ liệu mẫu', 'Nạp danh mục, bảng giá, giá dầu của file mẫu V.47?')) { if (await call('seed.loadSample', {}, 'Đã nạp dữ liệu mẫu')) App.reload(); } } }, '🌱 Nạp dữ liệu mẫu V.47')));
+          h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn ghost', 'data-act': 'recalc', onclick: async () => { if (await App.confirmBox('Tính lại', 'Tính lại toàn bộ phiếu chưa chốt theo bảng giá hiện hành?')) { const x = await call('cost.recalc', { all: true }); if (x) App.toast(`Đã tính lại ${x.count ?? ''} phiếu`); } } }, 'Tính lại tất cả phiếu'),
+            h('button', { class: 'btn ghost', 'data-act': 'initial', onclick: async () => { if (await App.confirmBox('Nạp dữ liệu ban đầu', 'Nạp danh mục, bảng giá, giá dầu, xe và phiếu cân từ file Excel V.47 đi kèm? Dữ liệu đã có không bị ghi đè, phiếu trùng được bỏ qua.')) { const r = await call('initial.load', {}); if (r) { App.toast(`Đã nạp: ${r.phieu.inserted} phiếu mới, ${r.phieu.duplicate} trùng bỏ qua`); App.reload(); } } } }, 'Nạp dữ liệu ban đầu (Excel V.47)'),
+            h('button', { class: 'btn ghost', 'data-act': 'seed', onclick: async () => { if (await App.confirmBox('Nạp dữ liệu mẫu', 'Nạp danh mục, bảng giá, giá dầu của file mẫu V.47?')) { if (await call('seed.loadSample', {}, 'Đã nạp dữ liệu mẫu')) App.reload(); } } }, 'Nạp dữ liệu mẫu V.47')));
       const groups = [
         ['excel', 'Mẫu nhập Excel', [App.excelTemplates.card(s.excel_import_templates)]],
         ['tickets', 'Phiếu cân & duyệt', [approvalCard, weightCard, timeCard]],

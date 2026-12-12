@@ -21,3 +21,5 @@
 .co-actions .btn { margin-top: 0; padding: 4px 10px; font-size: 12px; }
 .co-confirm { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin: 10px 0 0; cursor: pointer; }
 .co-confirm input { margin-top: 4px; }
+.btn.danger-t { color: var(--red); border-color: var(--red); }
+.btn.danger-t:hover { background: var(--redBg); }

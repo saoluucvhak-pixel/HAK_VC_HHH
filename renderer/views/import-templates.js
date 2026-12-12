@@ -122,12 +122,12 @@
         h('p', { class: 'muted', style: { marginBottom: '8px' } }, 'Tạo mẫu Excel cho phép tùy biến tên cột, vị trí cột và định dạng theo mẫu của đối tác/nhà cung cấp. Điền dữ liệu vào file mẫu rồi tải lên tại màn hình Import.'),
         h('p', { 'data-template-default': '1' }, 'Mặc định khi nhập phiếu cân ', h('strong', { class: 'tag green' }, defaultName)),
         h('div', { class: 'row gap-s', style: { flexWrap: 'wrap', marginBottom: '12px' } },
-          btn('➕ Tạo mẫu mới', lock(() => edit(null)), { class: 'btn sm', 'data-template-new': '1' }),
+          btn('+ Tạo mẫu mới', lock(() => edit(null)), { class: 'btn sm', 'data-template-new': '1' }),
           config.defaultId && btn('Dùng Tự nhận diện', lock(() => act({ action: 'default', id: null }))),
-          btn('⬇ Tải Mẫu Phiếu cân chuẩn', () => App.exportTemplate('template.tickets', {})),
-          btn('⬇ Mẫu Danh sách xe', () => App.exportTemplate('template.vehicles', {})),
-          btn('⬇ Mẫu Bảng kê đối tác', () => App.exportTemplate('template.partner', {})),
-          btn('⬇ Mẫu Giá dầu', () => App.exportTemplate('template.fuel', {}))),
+          btn('Tải mẫu Phiếu cân', () => App.exportTemplate('template.tickets', {})),
+          btn('Tải mẫu Danh sách xe', () => App.exportTemplate('template.vehicles', {})),
+          btn('Tải mẫu Bảng kê đối tác', () => App.exportTemplate('template.partner', {})),
+          btn('Tải mẫu Giá dầu', () => App.exportTemplate('template.fuel', {}))),
         config.templates.length ? table({ columns: [
           { key: 'name', label: 'Tên mẫu' },
           { key: 'id', label: 'Trạng thái', render: (item) => item.id === config.defaultId ? h('span', { class: 'tag green' }, 'Mặc định') : '' },
@@ -135,10 +135,10 @@
             btn('Sửa', lock(() => edit(item))), btn('Sao chép', lock(() => edit(item, true))),
             btn('Tải file mẫu', () => App.exportTemplate('template.configuredTickets', { id: item.id }), { 'data-template-export': '1' }),
             btn('Xóa', lock(async () => {
-              if (await App.confirmBox('Xóa mẫu nhập', `Xóa mẫu “${item.name}”?`, 'Xóa')) {
+              if (await App.confirmBox('Xóa mẫu nhập', `Xóa mẫu “${item.name}”?`, 'Xóa', 'danger')) {
                 if (await act({ action: 'delete', id: item.id }) && draft?.id === item.id) { draft = null; await clearFile(); }
               }
-            })),
+            }), { class: 'btn ghost sm danger-t' }),
             btn('Đặt mặc định', lock(() => act({ action: 'default', id: item.id })), { disabled: busy || item.id === config.defaultId })),
           },
         ], rows: config.templates }) : null);

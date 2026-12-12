@@ -2,7 +2,8 @@
 # Mỗi pha ghi {id, ok, detail} vào $OutDir\audit-released-exe.json; một pha lỗi không dừng các pha khác. Thoát 1 nếu có pha lỗi.
 param(
   [Parameter(Mandatory)][string]$ReleaseDir,      # chứa VC-Cost-<version>-{Setup,Portable}.exe
-  [Parameter(Mandatory)][string]$BaselineDir,     # chứa VC-Cost-0.10.0-{Setup,Portable}.exe
+  [Parameter(Mandatory)][string]$BaselineDir,     # chứa VC-Cost-<BaselineVersion>-{Setup,Portable}.exe
+  [string]$BaselineVersion = '0.10.0',
   [Parameter(Mandatory)][string]$OutDir,
   [string]$Work = $env:RUNNER_TEMP,
   [string]$Version = ''
@@ -48,8 +49,8 @@ function Smoke-Gate([string]$Exe, [string]$Profile, [string]$Name) {   # app ph�
 
 $SetupNew = Join-Path $ReleaseDir "VC-Cost-$Version-Setup.exe"
 $PortNew = Join-Path $ReleaseDir "VC-Cost-$Version-Portable.exe"
-$SetupOld = Join-Path $BaselineDir 'VC-Cost-0.10.0-Setup.exe'
-$PortOld = Join-Path $BaselineDir 'VC-Cost-0.10.0-Portable.exe'
+$SetupOld = Join-Path $BaselineDir "VC-Cost-$BaselineVersion-Setup.exe"
+$PortOld = Join-Path $BaselineDir "VC-Cost-$BaselineVersion-Portable.exe"
 $root = Join-Path $Work 'audit-released'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $root | Out-Null
@@ -87,12 +88,12 @@ Phase 'P1.GATE' {
 }
 Kill-App
 
-# ───── Pha 2: nâng cấp từ production 0.10.0, repair, gỡ, cài lại, rollback — bảo toàn dữ liệu/DPAPI/installId ─────
+# ───── Pha 2: nâng cấp từ bản production mốc ($BaselineVersion), repair, gỡ, cài lại, rollback — bảo toàn dữ liệu/DPAPI/installId ─────
 $inst2 = Join-Path $root 'lifecycle'
 $exe2 = Join-Path $inst2 'VC Cost.exe'
 Phase 'P2.LIFECYCLE' {
   $c = Run-Installer $SetupOld @('/S', "/D=$inst2")
-  Add-R 'P2.OLD.INSTALL' ($c -eq 0 -and (Test-Path $exe2)) "v0.10.0 exit=$c"
+  Add-R 'P2.OLD.INSTALL' ($c -eq 0 -and (Test-Path $exe2)) "v$BaselineVersion exit=$c"
   # Hồ sơ mô phỏng bản cũ ở vị trí mặc định thật: CSDL schema 10 + WAL, tệp trạng thái license/installId/clock + blob DPAPI thật (CurrentUser)
   New-Item -ItemType Directory -Force -Path (Join-Path $appData 'data'), $licDir | Out-Null
   node --no-warnings scripts/make-old-db.js (Join-Path $appData 'data\app.db') 10 | Out-Null
@@ -128,12 +129,12 @@ Phase 'P2.LIFECYCLE' {
   $c = Run-Installer $SetupNew @('/S', "/D=$inst2")
   Add-R 'P2.REINSTALL.EXIT' ($c -eq 0 -and (Sha (Join-Path $inst2 'resources\app.asar')) -eq (Sha $refAsar)) "exit=$c"
   Assert-Preserved 'REINSTALL'
-  # rollback về 0.10.0
+  # rollback về bản mốc
   Kill-App
   $un = (Get-ChildItem -LiteralPath $inst2 -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName
   [void](Run-Installer $un @('/S')); Start-Sleep 3
   $c = Run-Installer $SetupOld @('/S', "/D=$inst2")
-  Add-R 'P2.ROLLBACK.EXIT' ($c -eq 0 -and (Test-Path $exe2)) "rollback về v0.10.0 exit=$c"
+  Add-R 'P2.ROLLBACK.EXIT' ($c -eq 0 -and (Test-Path $exe2)) "rollback về v$BaselineVersion exit=$c"
   Assert-Preserved 'ROLLBACK'
   Add-R 'P2.ROLLBACK.DPAPI_DECRYPT' ((& $dpDec) -eq 'True') 'blob DPAPI giải mã được sau rollback'
   [void](Run-Installer (Get-ChildItem -LiteralPath $inst2 -Filter 'Uninstall*.exe' | Select-Object -First 1).FullName @('/S'))

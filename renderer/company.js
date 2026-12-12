@@ -56,7 +56,7 @@
       const b = btn('Xóa khỏi danh sách', async () => {
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Bấm lại để xác nhận (không xóa dữ liệu)'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Xóa khỏi danh sách'; }, 5000); return; }
         await submitAction(it, 'remove');
-      }, 'btn ghost', { 'data-remove': it.key, 'aria-label': 'Xóa ' + (it.ten || it.mst) + ' khỏi danh sách' });
+      }, 'btn ghost danger-t', { 'data-remove': it.key, 'aria-label': 'Xóa ' + (it.ten || it.mst) + ' khỏi danh sách' });
       return b;
     };
     const list = el('ul', { class: 'co-list', role: 'radiogroup', 'aria-label': 'Công ty' });

@@ -24,7 +24,8 @@ const call = (rt, ch, a) => rt.dispatch(ch, a || {});
 const OLD_DIR = fs.mkdtempSync(path.join(ROOT, '.b01-v0100-'));
 const TAR = path.join(OLD_DIR, 'v0100.tar');
 execFileSync('git', ['-C', ROOT, 'archive', '-o', TAR, 'v0.10.0', 'src', 'data', 'renderer', 'package.json'], { stdio: 'inherit' });
-execFileSync('tar', ['-xf', TAR, '-C', OLD_DIR], { stdio: 'inherit' });
+// Chạy tar trong chính thư mục đích với tên tệp tương đối: tar của Git for Windows hiểu "D:\..." là máy chủ từ xa "D:" và báo lỗi.
+execFileSync('tar', ['-xf', path.basename(TAR)], { cwd: OLD_DIR, stdio: 'inherit' });
 const oldVersion = JSON.parse(fs.readFileSync(path.join(OLD_DIR, 'package.json'), 'utf8')).version;
 const OLD = { runtime: require(path.join(OLD_DIR, 'src', 'runtime')), perms: require(path.join(OLD_DIR, 'src', 'utils', 'permissions')) };
 const NEW = { runtime: require('../src/runtime'), perms: require('../src/utils/permissions') };

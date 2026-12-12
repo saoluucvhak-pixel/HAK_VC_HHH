@@ -76,7 +76,7 @@
     const form = await buildForm(c, row || {});
     if (isPrice) form.box.prepend(h('p', { class: 'muted', style: { gridColumn: '1/-1', margin: '0 0 6px' } }, `${row.ma_bang_gia}: chỉ sửa được ghi chú và trạng thái. Muốn đổi thông số giá, dùng "+ Phiên bản giá mới".`));
     App.modal({ title: `${row ? 'Sửa' : 'Thêm'} ${c.label.toLowerCase()}`, body: form.box,
-      actions: [...(row && onDelete ? [{ label: '🗑 Xóa', cls: 'danger', onClick: async () => { await onDelete(); } }] : []), { label: 'Hủy', primary: false }, { label: 'Lưu', onClick: async () => {
+      actions: [...(row && onDelete ? [{ label: 'Xóa', cls: 'danger', onClick: async () => { await onDelete(); } }] : []), { label: 'Hủy', primary: false }, { label: 'Lưu', onClick: async () => {
         const data = form.read();
         const r = row ? (isPrice ? await App.callConfirm('catalog.update', { table: table_, id: row.id, data }, 'Đã lưu', 'Đổi trạng thái bảng giá') : await call('catalog.update', { table: table_, id: row.id, data }, 'Đã lưu')) : await call('catalog.create', { table: table_, data, parentId }, 'Đã thêm');
         if (!r) return false; onDone && onDone();
@@ -116,7 +116,7 @@
           columns: [...cols, { key: '_a', label: '', render: (r) => h('span', { class: 'row gap-s' },
             h('button', { class: 'btn ghost sm', 'data-act': 'row-edit', hidden: !App.canWrite(arg), onclick: (e) => { e.stopPropagation(); editDialog(arg, r, { onDone: load }); } }, 'Sửa'),
             (c.children || []).length ? h('button', { class: 'btn ghost sm', onclick: (e) => { e.stopPropagation(); children(r); } }, 'Chi tiết') : null,
-            h('button', { class: 'btn ghost sm', 'data-act': 'row-del', hidden: !App.canWrite(arg), onclick: async (e) => { e.stopPropagation(); if (await App.confirmBox('Xóa', `Xóa ${r[c.displayField]}?`, 'Xóa', 'danger')) { if (await call('catalog.remove', { table: arg, id: r.id }, 'Đã xóa')) load(); } } }, 'Xóa')) }],
+            h('button', { class: 'btn ghost sm danger-t', 'data-act': 'row-del', hidden: !App.canWrite(arg), onclick: async (e) => { e.stopPropagation(); if (await App.confirmBox('Xóa', `Xóa ${r[c.displayField]}?`, 'Xóa', 'danger')) { if (await call('catalog.remove', { table: arg, id: r.id }, 'Đã xóa')) load(); } } }, 'Xóa')) }],
           rows, wrapClass: 'tall', onRow: (r) => editDialog(arg, r, { onDone: load }) }), h('p', { class: 'muted' }, `${rows.length} bản ghi`)));
       });
       async function children(parent) {
@@ -134,13 +134,13 @@
           App.clear(holder).append(h('div', { class: 'tabs' }, kids.map((t) => h('div', { class: 'tab' + (t === childTable ? ' active' : ''), onclick: () => { active = t; draw(); } }, cc[t].label))),
             h('div', { class: 'row end', style: { marginBottom: '8px' } }, h('button', { class: 'btn sm', 'data-act': 'child-add', hidden: !App.canWrite(childTable), onclick: () => editDialog(childTable, null, { parentId: parent.id, onDone: afterChange }) }, '+ Thêm')),
             table({ columns: [...kcols, { key: '_a', label: '', render: (r) => h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost sm', 'data-act': 'child-edit', hidden: !App.canWrite(childTable), onclick: () => editDialog(childTable, r, { onDone: afterChange }) }, 'Sửa'),
-              h('button', { class: 'btn ghost sm', 'data-act': 'child-del', hidden: !App.canWrite(childTable), onclick: async () => { if (!(await App.confirmBox('Xóa', `Xóa dòng ${cc[childTable].label.toLowerCase()} này của ${parent[c.displayField]}?`, 'Xóa', 'danger'))) return; if (await call('catalog.remove', { table: childTable, id: r.id }, 'Đã xóa')) afterChange(); } }, 'Xóa')) }], rows }));
+              h('button', { class: 'btn ghost sm danger-t', 'data-act': 'child-del', hidden: !App.canWrite(childTable), onclick: async () => { if (!(await App.confirmBox('Xóa', `Xóa dòng ${cc[childTable].label.toLowerCase()} này của ${parent[c.displayField]}?`, 'Xóa', 'danger'))) return; if (await call('catalog.remove', { table: childTable, id: r.id }, 'Đã xóa')) afterChange(); } }, 'Xóa')) }], rows }));
         });
         dlg = App.modal({ title: crumb(active), wide: true, body: holder, actions: [{ label: 'Đóng', primary: false }], onClose: load });   // đóng bằng nút hoặc click nền đều làm mới bảng cha
         draw();
       }
       v.append(App.pageHead(c.label, null,
-        arg === 'xe' ? h('button', { class: 'btn ghost', onclick: () => App.go('import') }, '📥 Import danh mục xe') : null,
+        arg === 'xe' ? h('button', { class: 'btn ghost', onclick: () => App.go('import') }, 'Import danh mục xe') : null,
         h('input', { placeholder: 'Tìm…', onchange: (e) => { search = e.target.value.trim(); load(); } }), h('button', { class: 'btn', 'data-act': 'add', hidden: !App.canWrite(arg), onclick: () => editDialog(arg, null, { onDone: load }) }, '+ Thêm')), body);
       await load();
     },
@@ -159,7 +159,7 @@
       };
       load = App.latestRender(body, async (body) => {
         const rows = await api('catalog.list', { table: 'bang_gia_van_chuyen' });
-        App.clear(body).append(h('div', { class: 'card' }, table({ columns: [{ key: '_a', label: 'Xóa', render: (r) => h('button', { class: 'btn ghost sm', 'data-act': 'delprice', title: 'Xóa bảng giá', onclick: (e) => { e.stopPropagation(); delRule(r); } }, '🗑') }, ...cols], rows, wrapClass: 'tall', onRow: (r) => editDialog('bang_gia_van_chuyen', r, { onDone: load, onDelete: () => delRule(r) }),
+        App.clear(body).append(h('div', { class: 'card' }, table({ columns: [{ key: '_a', label: 'Xóa', render: (r) => h('button', { class: 'btn ghost sm danger-t', 'data-act': 'delprice', title: 'Xóa bảng giá', onclick: (e) => { e.stopPropagation(); delRule(r); } }, 'Xóa') }, ...cols], rows, wrapClass: 'tall', onRow: (r) => editDialog('bang_gia_van_chuyen', r, { onDone: load, onDelete: () => delRule(r) }),
           rowClass: (r) => (r.trang_thai === 'ACTIVE' && !r.den_ngay ? '' : 'dup') }),
         h('p', { class: 'muted' }, 'Giá cũ không bị sửa: dùng "Phiên bản giá mới" để đóng giá cũ (đến ngày X−1) và mở giá mới từ ngày X. Sau khi đổi, các phiếu bị ảnh hưởng được tính lại.')));
       });
@@ -274,7 +274,7 @@
       v.append(App.pageHead('Bảng tính đơn giá', 'Tính đơn giá vận chuyển theo công thức Excel từ thông số bảng giá; đổi giá dầu để xem trước',
         h('span', { class: 'row gap-s' },
           h('button', { class: 'btn ghost', onclick: withParams((args) => App.printPreview('priceSheet', args)) }, 'Xem trước bản in'),
-          h('button', { class: 'btn ghost', 'data-act': 'xlsx', onclick: withParams((args) => App.exportXlsx('export.priceSheet', args)) }, '⬇ Excel (in/ký)'), h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: withParams((args) => App.exportXlsx('export.priceSheetPdf', args)) }, '⬇ PDF'), h('button', { class: 'btn', 'data-act': 'apply', onclick: apply }, 'Áp dụng thành bảng giá mới'))),
+          h('button', { class: 'btn ghost', 'data-act': 'xlsx', title: 'Bản Excel để in và ký', onclick: withParams((args) => App.exportXlsx('export.priceSheet', args)) }, 'Xuất Excel'), h('button', { class: 'btn ghost', 'data-act': 'pdf', onclick: withParams((args) => App.exportXlsx('export.priceSheetPdf', args)) }, 'Xuất PDF'), h('button', { class: 'btn', 'data-act': 'apply', onclick: apply }, 'Áp dụng thành bảng giá mới'))),
       h('div', { class: 'card' }, h('div', { class: 'form-grid' },
         mk('ngay', 'Tính theo bảng giá hiệu lực ngày', h('input', { type: 'date', value: today })),
         mk('gia_dau', 'Giá dầu áp dụng (đ/lít)', h('input', { inputmode: 'decimal' }), 'Bỏ trống = dùng bình quân khoảng ngày bên dưới / giá lưu sẵn'),
@@ -295,9 +295,9 @@
         App.clear(body).append(
           h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'Kỳ điều chỉnh giá theo dầu'), h('button', { class: 'btn', 'data-act': 'newperiod', onclick: newPeriod }, '+ Kỳ điều chỉnh mới')),
             table({ columns: [{ key: 'ma_ky', label: 'Mã kỳ', mono: true }, { key: 'tu_ngay_tham_chieu', label: 'Tham chiếu từ', fmt: 'date' }, { key: 'den_ngay_tham_chieu', label: 'đến', fmt: 'date' }, { key: 'gia_dau_binh_quan', label: 'Giá dầu BQ', fmt: 'money2' },
-              { key: 'ngay_ap_dung', label: 'Áp dụng từ', fmt: 'date' }, { key: 'trang_thai', label: 'Trạng thái', tag: true }, { key: '_a', label: '', render: (k) => h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost sm', onclick: () => preview(k) }, k.trang_thai === 'NHAP' ? 'Xem trước & duyệt' : 'Xem'), h('button', { class: 'btn ghost sm', 'data-act': 'delperiod', title: 'Xóa kỳ', onclick: async () => { if (await App.confirmBox('Xóa kỳ điều chỉnh', k.trang_thai === 'NHAP' ? `Xóa kỳ ${k.ma_ky}?` : `Xóa kỳ ${k.ma_ky}? Các bảng giá do kỳ này sinh ra sẽ được gỡ và bảng giá cũ mở lại. Phiếu đang dùng các bảng giá đó (chưa chốt kỳ) sẽ được tính lại giá.`, 'Xóa và tính lại', 'danger')) { if (await call('price.removeFuelPeriod', { id: k.id, recalc: true }, 'Đã xóa kỳ')) load(); } } }, '🗑')) }], rows: periods, empty: 'Chưa có kỳ điều chỉnh' })),
-          h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'Giá dầu theo ngày'), h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost', 'data-act': 'importfuel', onclick: importFuel }, '📂 Import từ file…'), h('button', { class: 'btn ghost', 'data-act': 'addfuel', 'data-table': 'gia_dau', onclick: () => editDialog('gia_dau', null, { onDone: load }) }, '+ Thêm giá'))),
-            table({ columns: [{ key: '_a', label: 'Xóa', render: (r) => h('button', { class: 'btn ghost sm', 'data-act': 'delfuel', 'data-table': 'gia_dau', title: 'Xóa giá dầu ghi nhầm', onclick: async (e) => { e.stopPropagation(); if (await App.confirmBox('Xóa giá dầu', `Xóa giá dầu ngày ${r.ngay}?`, 'Xóa', 'danger')) { if (await call('catalog.remove', { table: 'gia_dau', id: r.id }, 'Đã xóa')) load(); } } }, '🗑') }, ...pcols], rows: prices, onRow: (r) => editDialog('gia_dau', r, { onDone: load, onDelete: async () => { if (await App.confirmBox('Xóa giá dầu', `Xóa giá dầu ngày ${r.ngay}?`, 'Xóa', 'danger')) { if (await call('catalog.remove', { table: 'gia_dau', id: r.id }, 'Đã xóa')) load(); } } }), wrapClass: 'tall' })));
+              { key: 'ngay_ap_dung', label: 'Áp dụng từ', fmt: 'date' }, { key: 'trang_thai', label: 'Trạng thái', tag: true }, { key: '_a', label: '', render: (k) => h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost sm', onclick: () => preview(k) }, k.trang_thai === 'NHAP' ? 'Xem trước & duyệt' : 'Xem'), h('button', { class: 'btn ghost sm danger-t', 'data-act': 'delperiod', title: 'Xóa kỳ', onclick: async () => { if (await App.confirmBox('Xóa kỳ điều chỉnh', k.trang_thai === 'NHAP' ? `Xóa kỳ ${k.ma_ky}?` : `Xóa kỳ ${k.ma_ky}? Các bảng giá do kỳ này sinh ra sẽ được gỡ và bảng giá cũ mở lại. Phiếu đang dùng các bảng giá đó (chưa chốt kỳ) sẽ được tính lại giá.`, 'Xóa và tính lại', 'danger')) { if (await call('price.removeFuelPeriod', { id: k.id, recalc: true }, 'Đã xóa kỳ')) load(); } } }, 'Xóa')) }], rows: periods, empty: 'Chưa có kỳ điều chỉnh' })),
+          h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, 'Giá dầu theo ngày'), h('span', { class: 'row gap-s' }, h('button', { class: 'btn ghost', 'data-act': 'importfuel', onclick: importFuel }, 'Import từ file…'), h('button', { class: 'btn ghost', 'data-act': 'addfuel', 'data-table': 'gia_dau', onclick: () => editDialog('gia_dau', null, { onDone: load }) }, '+ Thêm giá'))),
+            table({ columns: [{ key: '_a', label: 'Xóa', render: (r) => h('button', { class: 'btn ghost sm danger-t', 'data-act': 'delfuel', 'data-table': 'gia_dau', title: 'Xóa giá dầu ghi nhầm', onclick: async (e) => { e.stopPropagation(); if (await App.confirmBox('Xóa giá dầu', `Xóa giá dầu ngày ${r.ngay}?`, 'Xóa', 'danger')) { if (await call('catalog.remove', { table: 'gia_dau', id: r.id }, 'Đã xóa')) load(); } } }, 'Xóa') }, ...pcols], rows: prices, onRow: (r) => editDialog('gia_dau', r, { onDone: load, onDelete: async () => { if (await App.confirmBox('Xóa giá dầu', `Xóa giá dầu ngày ${r.ngay}?`, 'Xóa', 'danger')) { if (await call('catalog.remove', { table: 'gia_dau', id: r.id }, 'Đã xóa')) load(); } } }), wrapClass: 'tall' })));
       });
       async function importFuel() {
         const f = await App.pickFile(); if (!f) return;

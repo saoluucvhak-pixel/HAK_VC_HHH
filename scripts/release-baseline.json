@@ -1,0 +1,14 @@
+{
+  "_ghi_chu": "Bản phát hành chính thức dùng làm mốc nâng cấp trong CI (Windows build, Release audit). Đổi mốc: sửa 'current' sang một tag còn trên GitHub Releases và khai SHA-256 lấy từ SHA256SUMS.txt của chính bản đó.",
+  "current": "v0.11.4",
+  "releases": {
+    "v0.11.4": {
+      "setup": { "name": "VC-Cost-0.11.4-Setup.exe", "sha256": "425c3c4ffd900d446ea2590aeee2dc26447f61be85e3ff99456abb85ad053976" },
+      "portable": { "name": "VC-Cost-0.11.4-Portable.exe", "sha256": "95583a4e438eb6889970e9ac2d8f00007b37b45200aa2b881a75da3b13832958" }
+    },
+    "v0.10.0": {
+      "setup": { "name": "VC-Cost-0.10.0-Setup.exe", "sha256": "8c0080bcf2dbe2414491f9fa5f8eb4f28b48e0069c0d205b194f6a11fca17f11" },
+      "portable": { "name": "VC-Cost-0.10.0-Portable.exe", "sha256": "06dabb2d40ea71abc59619b1ac9cbc29f2d9f87c5ebee8c7c74654a269e3b593" }
+    }
+  }
+}
