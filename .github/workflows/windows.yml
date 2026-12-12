@@ -199,7 +199,7 @@ jobs:
             }
           }
 
-      - name: Kiểm vòng đời từ bộ cài chính thức v0.10.0
+      - name: Kiểm vòng đời từ bộ cài chính thức (mốc trong scripts/release-baseline.json)
         if: env.BUILD_INSTALLERS == 'true'
         shell: pwsh
         env:
