@@ -44,7 +44,9 @@ class ChotKyService {
   }
 
   _ma() {
-    const ym = new Date().toISOString().slice(0, 7).replace('-', '');
+    // Tháng theo giờ máy (giờ Việt Nam), không theo UTC: chốt lúc 00:00–06:59 ngày 1 vẫn mang mã tháng mới
+    const now = new Date();
+    const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
     const c = this.db.get(`SELECT COUNT(*) n FROM chot_ky WHERE ma LIKE ?`, [`CK-${ym}-%`]).n;
     return `CK-${ym}-${String(c + 1).padStart(3, '0')}`;
   }

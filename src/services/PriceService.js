@@ -69,10 +69,22 @@ class PriceService {
     const next = this.db.get(`SELECT * FROM bang_gia_van_chuyen WHERE tuyen_id=? AND trang_thai='ACTIVE' AND IFNULL(don_vi_van_chuyen_id,0)=IFNULL(?,0)
       AND IFNULL(loai_hang,'')=IFNULL(?,'') AND tu_ngay > ? ORDER BY tu_ngay LIMIT 1`, [newRule.tuyen_id, newRule.don_vi_van_chuyen_id ?? null, newRule.loai_hang ?? null, newRule.tu_ngay]);
     if (next && (newRule.den_ngay === null || newRule.den_ngay === undefined || newRule.den_ngay >= next.tu_ngay)) newRule.den_ngay = dayBefore(next.tu_ngay);
+    // Sau khi đã đóng bảng cũ và chặn trước bảng sau, mọi bảng giá ACTIVE cùng tuyến/đơn vị/loại hàng còn trùng hiệu lực
+    // (thường là bảng bắt đầu ĐÚNG ngày áp dụng) sẽ làm mọi phiếu từ ngày đó thành MULTIPLE_PRICE → chặn, không lặng lẽ tạo chồng.
+    const clash = this._clashingRule(newRule);
+    if (clash) throw new ValidationError(`Đã có bảng giá ${clash.ma_bang_gia} hiệu lực từ ${clash.tu_ngay}${clash.den_ngay ? ` đến ${clash.den_ngay}` : ''} trùng với bảng giá mới từ ${newRule.tu_ngay}. Xóa bảng giá đó hoặc chọn ngày áp dụng khác.`);
     const cols = Object.keys(newRule);
     const id = this.db.run(`INSERT INTO bang_gia_van_chuyen(${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`, cols.map((k) => newRule[k])).id;
     this.audit.log('CREATE_PRICE', 'bang_gia_van_chuyen', id, null, newRule);
     return id;
+  }
+
+  /** Bảng giá ACTIVE cùng tuyến/đơn vị/loại hàng có hiệu lực chồng lên [tu_ngay, den_ngay] của bảng giá sắp tạo (null = không có). */
+  _clashingRule(rule, excludeId = null) {
+    return this.db.get(`SELECT id, ma_bang_gia, tu_ngay, den_ngay FROM bang_gia_van_chuyen WHERE trang_thai='ACTIVE' AND tuyen_id=?
+      AND IFNULL(don_vi_van_chuyen_id,0)=IFNULL(?,0) AND IFNULL(loai_hang,'')=IFNULL(?,'') AND id<>IFNULL(?,0)
+      AND tu_ngay <= ? AND IFNULL(den_ngay,'9999-12-31') >= ? ORDER BY tu_ngay LIMIT 1`,
+    [rule.tuyen_id, rule.don_vi_van_chuyen_id ?? null, rule.loai_hang ?? null, excludeId, rule.den_ngay || '9999-12-31', rule.tu_ngay]) || null;
   }
 
   /** Tạo phiên bản giá cố định mới cho 1 tuyến từ ngày X. */
@@ -223,6 +235,13 @@ class PriceService {
       for (const base of applicable) {
         const isSpecific = base && (base.don_vi_van_chuyen_id || base.loai_hang);
         const label = isSpecific ? `${t.ma_tuyen} [${[base.don_vi_van_chuyen_id ? this.db.get('SELECT ma FROM don_vi_van_chuyen WHERE id=?', [base.don_vi_van_chuyen_id])?.ma : '', base.loai_hang].filter(Boolean).join('/')}]` : t.ma_tuyen;
+        // Đã có bảng giá cùng tuyến/đơn vị/loại hàng bắt đầu ĐÚNG ngày áp dụng: duyệt sẽ tạo 2 bảng giá trùng ngày → bỏ qua, nêu rõ lý do.
+        const sameDay = this.db.get(`SELECT ma_bang_gia FROM bang_gia_van_chuyen WHERE trang_thai='ACTIVE' AND tuyen_id=? AND IFNULL(don_vi_van_chuyen_id,0)=IFNULL(?,0)
+          AND IFNULL(loai_hang,'')=IFNULL(?,'') AND tu_ngay=? LIMIT 1`, [t.id, base.don_vi_van_chuyen_id ?? null, base.loai_hang ?? null, ky.ngay_ap_dung]);
+        if (sameDay) {
+          items.push({ tuyen_id: t.id, ma_tuyen: label, skip: `Đã có bảng giá ${sameDay.ma_bang_gia} bắt đầu đúng ngày áp dụng ${ky.ngay_ap_dung}` });
+          continue;
+        }
         if (base.gia_dau_co_so === null || !(base.dinh_muc_dau && base.khoi_luong_binh_quan && (base.khoang_cach_km || t.khoang_cach_km))) {
           items.push({ tuyen_id: t.id, ma_tuyen: label, skip: 'Bảng giá không đủ tham số dầu (giá dầu cơ sở, định mức, tấn BQ, km)' });
           continue;

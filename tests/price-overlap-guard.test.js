@@ -1,0 +1,58 @@
+'use strict';
+// Giờ Việt Nam: mã kỳ chốt theo tháng của giờ máy, không theo UTC.
+process.env.TZ = 'Asia/Ho_Chi_Minh';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { createApp, SEED_DIR } = require('../src/app');
+
+const seed = JSON.parse(fs.readFileSync(path.join(SEED_DIR, 'sample-v47.json'), 'utf8'));
+
+function setup() {
+  const app = createApp({ dbFile: ':memory:', driver: 'node:sqlite' });
+  app.seed.load(seed);
+  return app;
+}
+
+const dhRoute = (app) => app.db.get("SELECT id FROM tuyen_van_chuyen WHERE ma_tuyen='DH-TIENSA'").id;
+const genericRulesOn = (app, tuyenId, day) => app.db.all(`SELECT ma_bang_gia FROM bang_gia_van_chuyen WHERE trang_thai='ACTIVE' AND tuyen_id=?
+  AND don_vi_van_chuyen_id IS NULL AND loai_hang IS NULL AND tu_ngay <= ? AND IFNULL(den_ngay,'9999-12-31') >= ?`, [tuyenId, day, day]).map((r) => r.ma_bang_gia);
+
+test('duyệt kỳ giá dầu không tạo bảng giá trùng ngày với bảng giá đã mở đúng ngày áp dụng', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const dh = dhRoute(app);
+  app.price.createVersion({ tuyen_id: dh, tu_ngay: '2026-10-01', ma_bang_gia: 'DH-THU-1001', gia_dau_ap_dung: 30000 });
+  const kyId = app.price.createFuelPeriod({ ma_ky: 'K-TRUNG-NGAY', loai_dau: seed.gia_dau.loai_dau,
+    tu_ngay_tham_chieu: '2026-09-18', den_ngay_tham_chieu: '2026-09-23', ngay_ap_dung: '2026-10-01' });
+
+  const item = app.price.previewFuelPeriod(kyId).items.find((i) => i.tuyen_id === dh);
+  assert.match(item.skip, /DH-THU-1001/);
+
+  app.price.approveFuelPeriod(kyId);
+  // Mỗi ngày từ 01/10 chỉ có MỘT bảng giá chung cho tuyến → phiếu không bị MULTIPLE_PRICE
+  assert.deepEqual(genericRulesOn(app, dh, '2026-10-05'), ['DH-THU-1001']);
+  // Các tuyến khác vẫn được điều chỉnh bình thường
+  const dn = app.db.get("SELECT id FROM tuyen_van_chuyen WHERE ma_tuyen='DN-TIENSA'").id;
+  assert.deepEqual(genericRulesOn(app, dn, '2026-10-05'), ['DN-TIENSA-2026-10-01']);
+});
+
+test('tạo phiên bản giá bị chặn khi còn bảng giá cùng tuyến chồng hiệu lực', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const dh = dhRoute(app);
+  app.price.createVersion({ tuyen_id: dh, tu_ngay: '2026-10-01', ma_bang_gia: 'DH-THU-1001', gia_dau_ap_dung: 30000 });
+  assert.throws(() => app.db.tx(() => app.price._insertVersion(null, {
+    ma_bang_gia: 'DH-CHONG', tuyen_id: dh, don_vi_van_chuyen_id: null, tu_ngay: '2026-10-15', den_ngay: null, phuong_thuc: 'CO_DINH',
+    don_gia_goc: 1000, don_gia_dieu_chinh: 0, don_gia_ap_dung: 1000, don_vi_tinh: 'DONG_TAN', vat_percent: 8, trang_thai: 'ACTIVE',
+  })), /DH-THU-1001/);
+  assert.equal(app.db.get("SELECT COUNT(*) n FROM bang_gia_van_chuyen WHERE ma_bang_gia='DH-CHONG'").n, 0);
+});
+
+test('mã kỳ chốt lấy tháng theo giờ Việt Nam (chốt lúc 00:30 ngày 01/12 mang mã tháng 12)', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T17:30:00Z') });
+  assert.equal(app.lock._ma(), 'CK-202612-001');
+});
