@@ -3,6 +3,7 @@
  * Kiểm tra hợp lý khối lượng (kg) — một nơi dùng chung cho import, sửa trực tiếp và duyệt từ import.
  * Chặn các lỗi đơn vị làm sai tiền (KL ghi theo tấn bị hiểu là kg → tiền nhỏ 1000 lần; thừa số 0 → lớn 10 lần).
  */
+const { fmtVN } = require('./numfmt');
 const KL_MIN_KG = 100;        // một chuyến xe tải dưới 100 kg gần như chắc chắn là số ghi theo tấn
 const KL_MAX_KG = 100000;     // trên 100 tấn/chuyến vượt mọi xe đầu kéo
 
@@ -18,8 +19,8 @@ function limitsFrom(settings) {
 function weightProblem(kg, limits = DEFAULT_LIMITS) {
   if (kg === null || kg === undefined || Number.isNaN(Number(kg))) return null;
   const x = Number(kg); const lo = limits.min_kg, hi = limits.max_kg;
-  if (x > 0 && x < lo) return `KL hàng ${x} kg quá nhỏ cho một chuyến (ngưỡng tối thiểu ${lo.toLocaleString('vi-VN')} kg) — có thể đang ghi theo TẤN. Ghép cột KL đúng đơn vị (tiêu đề có "(tấn)") hoặc sửa thành kg; ngưỡng chỉnh ở Cài đặt`;
-  if (x > hi) return `KL hàng ${x} kg vượt ${hi.toLocaleString('vi-VN')} kg/chuyến — kiểm tra lại đơn vị hoặc thừa chữ số; ngưỡng chỉnh ở Cài đặt`;
+  if (x > 0 && x < lo) return `KL hàng ${x} kg quá nhỏ cho một chuyến (ngưỡng tối thiểu ${fmtVN(lo)} kg) — có thể đang ghi theo TẤN. Ghép cột KL đúng đơn vị (tiêu đề có "(tấn)") hoặc sửa thành kg; ngưỡng chỉnh ở Cài đặt`;
+  if (x > hi) return `KL hàng ${x} kg vượt ${fmtVN(hi)} kg/chuyến — kiểm tra lại đơn vị hoặc thừa chữ số; ngưỡng chỉnh ở Cài đặt`;
   return null;
 }
 module.exports = { KL_MIN_KG, KL_MAX_KG, DEFAULT_LIMITS, limitsFrom, weightProblem };

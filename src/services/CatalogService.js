@@ -12,6 +12,7 @@ const { toDb, fromDb } = require('../utils/dbMoney');
 const { normalizePlate, displayPlate, isValidPlate } = require('../utils/plate');
 const { fold } = require('../excel/columnMapping');
 const { derivePrice } = require('./FuelAdjustmentService');
+const { parseNumber } = require('../utils/vnNumber');
 
 class ValidationError extends Error { constructor(msg) { super(msg); this.name = 'ValidationError'; } }
 
@@ -102,8 +103,8 @@ class CatalogService {
       let v = data[f.key];
       if (v === '' || v === undefined) v = null;
       if (v !== null && f.type === 'number') {
-        const n = Number(String(v).replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
-        if (!isFinite(n)) throw new ValidationError(`${f.label}: không phải số`);
+        const n = parseNumber(v);
+        if (!Number.isFinite(n)) throw new ValidationError(`${f.label}: không phải số`);
         v = n;
       }
       if (v !== null && f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new ValidationError(`${f.label}: ngày phải dạng YYYY-MM-DD`);

@@ -12,6 +12,7 @@ const { normalizePlate, displayPlate } = require('../utils/plate');
 const { parseDateTime, datePart } = require('../utils/datetime');
 const { toDb, fromDb } = require('../utils/dbMoney');
 const { ValidationError } = require('./CatalogService');
+const { setPreview, getPreview } = require('../utils/previewStore');
 const { unitFrom, headerUnit, parseWeightNumber, splitWeightValue } = require('../excel/weightUnit');
 
 const B_SYN = {
@@ -165,7 +166,7 @@ class ReconciliationService {
     const wb = await readWorkbook({ filePath, buffer, fileName });
     const sheets = wb.sheets.map((s) => ({ ...s, det: detectB(wb.aoa(s.name)) }));
     const best = sheets.reduce((a, s) => (!a || s.det.score > a.det.score ? s : a), null);
-    const token = crypto.randomUUID(); this.previews.set(token, { wb });
+    const token = crypto.randomUUID(); setPreview(this.previews, token, { wb });
     return { token, fileName: wb.fileName, sheets: sheets.map((s) => ({ name: s.name, rows: s.rows })), suggestedSheet: best.name };
   }
 
@@ -177,7 +178,7 @@ class ReconciliationService {
     return { sheetName, headerRow: hr, headers, mapping, sample: aoa.slice(hr + 1, hr + 6) };
   }
 
-  _p(token) { const p = this.previews.get(token); if (!p) throw new ValidationError('Phiên đối chiếu đã hết hạn — chọn lại file'); return p; }
+  _p(token) { const p = getPreview(this.previews, token); if (!p) throw new ValidationError('Phiên đối chiếu đã hết hạn — chọn lại file'); return p; }
 
   _loadA({ don_vi_id, dot_id, tu_ngay, den_ngay }) {
     const { sql, params } = this.reports.approvedWhere({ don_vi_id, dot_id, tu_ngay, den_ngay });
@@ -198,7 +199,7 @@ class ReconciliationService {
     // phiếu Nháp chưa duyệt không tham gia đối chiếu: báo số lượng để người dùng không hiểu nhầm là "thiếu bên mình"
     const nhapBoQua = this.reports.count({ don_vi_id, dot_id, tu_ngay, den_ngay, trang_thai_duyet: 'NHAP' }).kept;
     const res = matchRows(A, B, { tolKg: Number(tolKg), tolMoney: Number(tolMoney) });
-    return this.db.tx(() => {
+    const result = this.db.tx(() => {
       const batchId = this.db.run(`INSERT INTO doi_chieu_batch(ten, loai_chung_tu, don_vi_van_chuyen_id, dot_van_chuyen_id, tu_ngay, den_ngay, tham_so_json, trang_thai) VALUES (?,?,?,?,?,?,?, 'DA_CHAY')`,
         [ten, loai_chung_tu, don_vi_id || null, dot_id || null, tu_ngay || null, den_ngay || null, JSON.stringify({ tolKg: Number(tolKg), tolMoney: Number(tolMoney), file: p.wb.fileName, sheetName })]).id;
       const bId = new Map();
@@ -216,6 +217,8 @@ class ReconciliationService {
       this.audit.log('RECONCILE', 'doi_chieu_batch', batchId, null, { ten, counts, A: A.length, B: B.length });
       return { batchId, counts, soA: A.length, soB: B.length, nhapBoQua };
     });
+    this.previews.delete(token); // đã chạy xong: giải phóng bộ nhớ file; muốn chạy lại phải chọn lại file
+    return result;
   }
 
   counts(batchId) { return Object.fromEntries(this.db.all('SELECT ket_qua k, COUNT(*) n FROM doi_chieu_ket_qua WHERE batch_id=? GROUP BY ket_qua', [batchId]).map((r) => [r.k, r.n])); }

@@ -9,6 +9,7 @@ const { detectHeader, fold } = require('../excel/columnMapping');
 const { normalizePlate, displayPlate, isValidPlate } = require('../utils/plate');
 const { parseDateTime, datePart } = require('../utils/datetime');
 const { ValidationError } = require('./CatalogService');
+const { setPreview, getPreview } = require('../utils/previewStore');
 
 class VehicleImportService {
   constructor(db, { audit, catalog, cost }) { Object.assign(this, { db, audit, catalog, cost }); this.previews = new Map(); }
@@ -68,7 +69,7 @@ class VehicleImportService {
     const counts = rows.reduce((m, x) => ((m[x.status] = (m[x.status] || 0) + 1), m), {});
     const missingCarriers = [...new Set(rows.filter((x) => x.status === 'NEW_UNKNOWN_CARRIER' || x.status === 'UNKNOWN_CARRIER').map((x) => x.don_vi_ma).filter(Boolean))];
     const token = crypto.randomUUID();
-    this.previews.set(token, { rows, fileName: wb.fileName });
+    setPreview(this.previews, token, { rows, fileName: wb.fileName });
     return { token, sheet, headerRow: det.headerRow + 1, counts, missingCarriers, rows };
   }
 
@@ -76,7 +77,7 @@ class VehicleImportService {
    * @param {object} opts {createMissingCarriers: bool, changeFrom: 'YYYY-MM-DD' | null (null = không đổi xe khác đơn vị)}
    */
   commit(token, { createMissingCarriers = false, changeFrom = null } = {}) {
-    const p = this.previews.get(token);
+    const p = getPreview(this.previews, token);
     if (!p) throw new ValidationError('Phiên import đã hết hạn');
     const res = this.db.tx(() => {
       const stat = { created: 0, assigned: 0, changed: 0, skipped: 0, carriersCreated: 0 };
