@@ -114,14 +114,14 @@
           h('p', { class: 'muted' }, 'Mẫu mặc định ', h('strong', {}, defaultName())),
           h('p', { class: 'muted' }, 'File Excel cũ (.xls) cần mở bằng Excel rồi "Lưu thành" .xlsx. Import lại cùng file không tạo phiếu trùng: phiếu giống hệt được bỏ qua, phiếu cùng số phiếu + nơi xuất nhưng khác dữ liệu vào "Cần kiểm tra".'),
           dropzone,
-          h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => importVehicles() }, '🚛 Import danh mục xe (sheet "Số xe")…')),
+          h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => importVehicles() }, 'Import danh mục xe (sheet "Số xe")…')),
           h('div', { class: 'row', style: { marginTop: '12px', paddingTop: '12px', borderTop: '1px dashed var(--line)', flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
-            h('span', { class: 'muted', style: { fontWeight: '600' } }, '📥 Tải file mẫu chuẩn doanh nghiệp:'),
-            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-tickets', onclick: () => App.exportTemplate('template.tickets', {}) }, '⬇ Mẫu Phiếu cân (chuẩn)'),
-            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-vehicles', onclick: () => App.exportTemplate('template.vehicles', {}) }, '⬇ Mẫu Danh sách xe'),
-            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-partner', onclick: () => App.exportTemplate('template.partner', {}) }, '⬇ Mẫu Bảng kê đối tác'),
-            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-fuel', onclick: () => App.exportTemplate('template.fuel', {}) }, '⬇ Mẫu Giá dầu'),
-            h('button', { class: 'btn ghost sm', onclick: () => { App.state.settingsTab = 'excel'; App.go('settings'); } }, '⚙ Quản lý mẫu Excel…'))));
+            h('span', { class: 'muted', style: { fontWeight: '600' } }, 'Tải file mẫu chuẩn doanh nghiệp:'),
+            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-tickets', onclick: () => App.exportTemplate('template.tickets', {}) }, 'Tải mẫu Phiếu cân'),
+            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-vehicles', onclick: () => App.exportTemplate('template.vehicles', {}) }, 'Tải mẫu Danh sách xe'),
+            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-partner', onclick: () => App.exportTemplate('template.partner', {}) }, 'Tải mẫu Bảng kê đối tác'),
+            h('button', { class: 'btn ghost sm', 'data-act': 'tpl-fuel', onclick: () => App.exportTemplate('template.fuel', {}) }, 'Tải mẫu Giá dầu'),
+            h('button', { class: 'btn ghost sm', onclick: () => { App.state.settingsTab = 'excel'; App.go('settings'); } }, 'Quản lý mẫu Excel…'))));
       }
       const selectedTemplate = () => S.open?.templates.find((item) => item.id === S.templateId);
       const activeName = () => selectedTemplate()?.name || (S.strict ? 'Ghép thủ công' : 'Tự nhận diện');
@@ -366,7 +366,7 @@
           h('span', { class: 'muted', 'aria-live': 'polite' }, d.total ? `Dòng ${fmt.int(offset + 1)}–${fmt.int(offset + d.rows.length)} / ${fmt.int(d.total)}` : 'Không có dòng phù hợp'),
           h('button', { class: 'btn ghost sm', disabled: offset + PREVIEW_PAGE_SIZE >= d.total, onclick: () => { S.previewOffset = offset + PREVIEW_PAGE_SIZE; draw(); } }, 'Trang sau ›'))),
         h('div', { class: 'row end' }, h('button', { class: 'btn ghost', onclick: () => { S.step = 2; draw(); } }, '‹ Quay lại'),
-          (c.error + c.conflict + c.unknownVehicle + c.unknownLocation + c.noPrice + c.multiplePrice) > 0 ? h('button', { class: 'btn ghost', 'data-act': 'issues', title: 'Excel liệt kê từng dòng cần xử lý kèm lý do và cách xử lý — sửa rồi import lại, dòng đã đúng không bị trùng', onclick: () => App.exportXlsx('import.issuesXlsx', { token: S.open.token }) }, '⬇ Tải các dòng cần xử lý (Excel)') : null,
+          (c.error + c.conflict + c.unknownVehicle + c.unknownLocation + c.noPrice + c.multiplePrice) > 0 ? h('button', { class: 'btn ghost', 'data-act': 'issues', title: 'Excel liệt kê từng dòng cần xử lý kèm lý do và cách xử lý — sửa rồi import lại, dòng đã đúng không bị trùng', onclick: () => App.exportXlsx('import.issuesXlsx', { token: S.open.token }) }, 'Xuất Excel các dòng cần xử lý') : null,
           h('button', { class: 'btn', 'data-act': 'commit', disabled: c.new + c.conflict === 0, onclick: saveImport }, `Import ${c.new} phiếu mới`)));
       }
 
@@ -459,7 +459,7 @@
       rows.length ? h('div', { class: 'row gap-s', style: { marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center' } },
         h('b', {}, `${rows.length} phiếu cần kiểm tra`),
         h('span', { class: 'grow' }),
-        klConflictRows.length && klConflictRows.length !== rows.length ? h('button', { class: 'btn sm ghost amber-t', title: `Chỉ xử lý ${klConflictRows.length} phiếu có chênh lệch khối lượng cân`, onclick: () => bulk('UPDATE', `Chỉ cập nhật ${klConflictRows.length} phiếu lệch khối lượng`, klConflictRows) }, `⚡ Cập nhật ${klConflictRows.length} phiếu lệch KL`) : null,
+        klConflictRows.length && klConflictRows.length !== rows.length ? h('button', { class: 'btn sm ghost amber-t', title: `Chỉ xử lý ${klConflictRows.length} phiếu có chênh lệch khối lượng cân`, onclick: () => bulk('UPDATE', `Chỉ cập nhật ${klConflictRows.length} phiếu lệch khối lượng`, klConflictRows) }, `Cập nhật ${klConflictRows.length} phiếu lệch KL`) : null,
         timeOnlyConflictRows.length ? h('button', { class: 'btn sm ghost', title: `Bỏ qua ${timeOnlyConflictRows.length} phiếu chỉ lệch giờ/ngày cân (không đổi khối lượng)`, onclick: () => bulk('IGNORE', `Bỏ qua ${timeOnlyConflictRows.length} phiếu chỉ lệch giờ cân`, timeOnlyConflictRows) }, `Bỏ qua ${timeOnlyConflictRows.length} phiếu chỉ lệch giờ`) : null,
         h('button', { class: 'btn ghost sm', 'data-act': 'bulk-keep', onclick: () => bulk('KEEP_OLD', 'Giữ dữ liệu cũ cho tất cả') }, 'Giữ cũ tất cả'),
         h('button', { class: 'btn ghost sm', 'data-act': 'bulk-ignore', onclick: () => bulk('IGNORE', 'Bỏ qua tất cả dòng mới') }, 'Bỏ qua tất cả'),
@@ -507,7 +507,7 @@
               const file = await App.pickFile();
               if (!file) return;
               const result = await call('import.batchRead', { batchId: b.id, ...file });
-              if (result) App.modal({ title: `Đọc lại file của lô #${b.id}`, wide: true, body: trial(result), actions: [{ label: 'Đóng' }] });
+              if (result) App.modal({ title: `Đọc lại file của lô #${b.id}`, wide: true, body: trial(result), actions: [{ label: 'Đóng', primary: false }] });
             } finally { button.disabled = false; }
           } }, 'Đọc lại file nguồn theo cách đọc của lô…'));
         App.modal({ title: `Lô #${b.id} — ${b.file_name}`, wide: true, actions: [{ label: 'Đóng', primary: false }],

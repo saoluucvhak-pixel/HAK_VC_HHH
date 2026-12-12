@@ -108,7 +108,7 @@ await page.keyboard.press('Control+k');
 await page.getByPlaceholder(/Tìm phiếu cân, biển số xe/).fill('1688');
 await page.locator('.quick-results').getByText('#1688', { exact: true }).first().click();
 await page.getByRole('heading', { name: 'Vì sao phiếu 1688 có giá này?' }).waitFor();
-await page.locator('.modal').getByRole('button', { name: '✏ Sửa phiếu' }).click();
+await page.locator('.modal').getByRole('button', { name: 'Sửa phiếu', exact: true }).click();
 const ticketEditor = page.locator('.modal').filter({ has: page.getByRole('heading', { name: 'Sửa phiếu cân 1688' }) });
 await ticketEditor.getByLabel('Ghi chú', { exact: true }).fill('Ghi chú smoke test');
 await ticketEditor.getByRole('button', { name: 'Lưu thay đổi' }).click();
