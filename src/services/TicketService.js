@@ -8,7 +8,7 @@ const { normalizePlate, displayPlate, isValidPlate } = require('../utils/plate')
 const EDITABLE = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'dot_van_chuyen_id', 'xe_tra_ve', 'ghi_chu', 'loai_hang', 'tai_xe'];
 const FINANCIAL = EDITABLE.filter((k) => !['ghi_chu', 'tai_xe'].includes(k));
 /** Trường làm đổi kết quả đối chiếu với file nhà vận chuyển: sửa các trường này thì phiếu phải đối chiếu lại. */
-const RECON_FIELDS = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'xe_tra_ve'];
+const RECON_FIELDS = ['ngay_gio_can_1', 'ngay_gio_can_2', 'bien_so', 'can_lan_1', 'can_lan_2', 'kl_hang_kg', 'noi_den_id', 'xe_tra_ve', 'loai_hang'];
 const { parseDateTime } = require('../utils/datetime');
 const { weightProblem, limitsFrom } = require('../utils/weight');
 const { duyetBat, duyetTuDuyet, ticketVersionSql } = require('../utils/duyet');

@@ -1,3 +1,14 @@
+# VC Cost 0.11.8 — Đối chiếu lại khi tiền đổi, áp dụng bảng tính bỏ qua tuyến trùng ngày, số kiểu VN ở Bảng giá, ngày in theo giờ VN
+
+- Phiếu đã Khớp hoặc Lệch tự về "Chưa đối chiếu" khi tính lại làm đổi đơn vị vận chuyển, đơn giá hoặc số tiền, và khi sửa loại hàng; mỗi lần đưa về được ghi vào nhật ký.
+- "Áp dụng bảng tính đơn giá" bỏ qua tuyến đã có bảng giá bắt đầu đúng ngày áp dụng (xem trước báo rõ lý do) và vẫn tạo bảng giá cho các tuyến còn lại.
+- Bảng giá nhận số thập phân kiểu Việt Nam như "38,5" hoặc "19.250,5" ở định mức dầu, tấn bình quân và giá dầu áp dụng.
+- Ngày mặc định khi in hợp đồng, bảng tính đơn giá và ở màn "Bảng tính đơn giá" lấy theo giờ Việt Nam, không còn lùi một ngày vào sáng sớm.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.7 — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
 
 - Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước: parseNumber hiểu định dạng Việt Nam và giữ định dạng JS; Số hiển thị KL và trượt tara dùng định dạng Việt Nam; chặn trùng business_key khi sửa phiếu và phát hiện trùng khóa trong toàn vẹn; hoàn tác import khôi phục trạng thái đối chiếu và chặn khi đợt đã khóa; phiên xem trước TTL với giới hạn 10 phiên, tự xóa khi hết hạn và giải phóng sau khi chạy xong.

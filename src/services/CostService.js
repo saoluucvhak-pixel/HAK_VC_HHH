@@ -12,8 +12,13 @@ const { buildTimeline } = require('./TimeAnomalyService');
 const { toDb, fromDb } = require('../utils/dbMoney');
 const { fold } = require('../excel/columnMapping');
 
+/** Thứ tự cột trong mảng next/cur của recalc(); các cột đơn vị VC + tiền làm đổi kết quả đối chiếu. */
+const COST_COLS = ['xe_id', 'noi_xuat_id', 'noi_xuat', 'noi_den', 'tuyen_id', 'don_vi_van_chuyen_id', 'bang_gia_id',
+  'don_vi_tinh', 'don_gia', 'tien_truoc_vat', 'ty_le_vat', 'tien_vat', 'tong_tien', 'trang_thai_tinh_gia'];
+const RECON_COST_IDX = ['don_vi_van_chuyen_id', 'don_gia', 'tien_truoc_vat', 'tien_vat', 'tong_tien'].map((c) => COST_COLS.indexOf(c));
+
 class CostService {
-  constructor(db, alerts, settings) { this.db = db; this.alerts = alerts; this.settings = settings; }
+  constructor(db, alerts, settings, audit = null) { this.db = db; this.alerts = alerts; this.settings = settings; this.audit = audit; }
 
   loadContext() {
     const db = this.db;
@@ -90,9 +95,19 @@ class CostService {
           t.don_vi_tinh, t.don_gia, t.tien_truoc_vat, t.ty_le_vat, t.tien_vat, t.tong_tien, t.trang_thai_tinh_gia];
         // Chỉ ghi khi kết quả thật sự đổi: tính lại hàng loạt không đổi gì thì không ghi lại (nhanh hơn, và updated_at phản ánh đúng lần đổi thật)
         if (next.some((v, i) => (v ?? null) !== (cur[i] ?? null))) {
+          // Đã đối chiếu (Khớp/Lệch) mà tính lại làm đổi đơn vị VC hoặc tiền → kết quả đối chiếu cũ không còn đúng: đưa về Chưa đối chiếu
+          const reconChanged = RECON_COST_IDX.filter((i) => (next[i] ?? null) !== (cur[i] ?? null));
+          const resetDc = reconChanged.length > 0 && ['KHOP', 'LECH'].includes(t.trang_thai_doi_chieu);
           this.db.run(`UPDATE phieu_can SET xe_id=?, noi_xuat_id=?, noi_xuat=?, noi_den=?, tuyen_id=?, don_vi_van_chuyen_id=?, bang_gia_id=?,
                          don_vi_tinh=?, don_gia=?, tien_truoc_vat=?, ty_le_vat=?, tien_vat=?, tong_tien=?, trang_thai_tinh_gia=?,
-                         updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...next, t.id]);
+                         ${resetDc ? "trang_thai_doi_chieu='CHUA_DOI_CHIEU', " : ''}updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...next, t.id]);
+          if (resetDc && this.audit) {
+            const cols = reconChanged.map((i) => COST_COLS[i]);
+            this.audit.log('RESET_DOI_CHIEU', 'phieu_can', t.id,
+              { trang_thai_doi_chieu: t.trang_thai_doi_chieu, ...Object.fromEntries(reconChanged.map((i) => [COST_COLS[i], cur[i] ?? null])) },
+              { trang_thai_doi_chieu: 'CHUA_DOI_CHIEU', ...Object.fromEntries(reconChanged.map((i) => [COST_COLS[i], next[i] ?? null])) },
+              `Tính lại làm đổi ${[cols.includes('don_vi_van_chuyen_id') && 'đơn vị vận chuyển', cols.some((c) => c !== 'don_vi_van_chuyen_id') && 'đơn giá/số tiền'].filter(Boolean).join(' và ')} nên cần đối chiếu lại`);
+          }
         }
         this.alerts.syncTicket(t.id, r.warnings, { so_phieu: t.so_phieu, bien_so: t.bien_so, noi_xuat: t.noi_xuat_goc });
       }
