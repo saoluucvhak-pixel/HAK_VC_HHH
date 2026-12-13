@@ -157,7 +157,7 @@ class PriceService {
     for (const t of routes) {
       const r = this.activeRule(t.id, ngay);
       if (!r) { rows.push({ tuyen_id: t.id, ma_tuyen: t.ma_tuyen, noi_xuat: t.noi_xuat, noi_den: t.noi_den, thieu: 'Chưa có bảng giá hiệu lực' }); continue; }
-      const row = { tuyen_id: t.id, ma_tuyen: t.ma_tuyen, noi_xuat: t.noi_xuat, noi_den: t.noi_den, bang_gia: r.ma_bang_gia, phuong_thuc: r.phuong_thuc, vat_percent: r.vat_percent,
+      const row = { tuyen_id: t.id, ma_tuyen: t.ma_tuyen, noi_xuat: t.noi_xuat, noi_den: t.noi_den, bang_gia: r.ma_bang_gia, phuong_thuc: r.phuong_thuc, vat_percent: r.vat_percent, don_vi_tinh: r.don_vi_tinh,
         don_gia_goc: r.don_gia_goc, gia_hien_hanh: r.don_gia_ap_dung, km: r.khoang_cach_km };
       if (r.phuong_thuc !== 'DIEU_CHINH_DAU') { Object.assign(row, { gia_moi: r.don_gia_goc, dieu_chinh: 0 }); rows.push(row); continue; }
       try {

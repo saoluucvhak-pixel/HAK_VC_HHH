@@ -5,6 +5,7 @@
  */
 const ExcelJS = require('exceljs');
 const { fmtVN } = require('../utils/numfmt');
+const { sum: dsum } = require('../utils/money');
 
 const FONT = { name: 'Times New Roman', size: 11 };
 const FMT = { money: '#,##0;[Red]-#,##0;-', money2: '#,##0.00;[Red]-#,##0.00;-', kg: '#,##0', tan: '#,##0.000', date: 'dd/mm/yyyy hh:mm', day: 'dd/mm/yyyy', int: '#,##0', pct: '0.##' };
@@ -216,6 +217,10 @@ async function priceSheetWorkbook(sh, parties = null) {
 }
 
 /** Bảng tiêu đề + dữ liệu kiểu in (viền kẻ, đầu bảng xám nhạt, chữ đen). cols: [{header,w,fmt,align,get(row,i)}] */
+/** KL kg: lấy tong_kg (giữ phần lẻ), chỉ suy từ tấn khi thiếu. */
+const kgOf = (x) => (x && x.tong_kg != null && x.tong_kg !== '' ? Number(x.tong_kg) : Number(x && x.tong_tan) * 1000);
+/** Định dạng ô: kg có phần lẻ thì hiện tới 3 số lẻ thay vì làm tròn. */
+const numFmtOf = (fmt, v) => (fmt === 'kg' && typeof v === 'number' && !Number.isInteger(v) ? '#,##0.0##' : FMT[fmt]);
 function printTable(ws, r0, cols, rows, { totals = null } = {}) {
   cols.forEach((c, i) => { const cell = ws.getCell(r0, i + 1); cell.value = c.header; cell.fill = PRINT_HEAD; cell.border = BOX; cell.font = { ...FONT, bold: true }; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; if (c.w) ws.getColumn(i + 1).width = c.w; });
   ws.getRow(r0).height = 32;
@@ -223,12 +228,12 @@ function printTable(ws, r0, cols, rows, { totals = null } = {}) {
   rows.forEach((row, idx) => {
     r++;
     cols.forEach((c, i) => { const cell = ws.getCell(r, i + 1); const v = c.get(row, idx); cell.value = v == null ? null : c.text ? String(v) : v; cell.border = BOX; cell.font = FONT;
-      cell.alignment = { vertical: 'middle', wrapText: !!c.wrap, horizontal: c.align || (c.fmt ? 'right' : 'left') }; if (c.fmt) cell.numFmt = FMT[c.fmt]; if (c.text) cell.numFmt = '@'; });
+      cell.alignment = { vertical: 'middle', wrapText: !!c.wrap, horizontal: c.align || (c.fmt ? 'right' : 'left') }; if (c.fmt) cell.numFmt = numFmtOf(c.fmt, cell.value); if (c.text) cell.numFmt = '@'; });
   });
   if (totals) {
     r++;
     cols.forEach((c, i) => { const cell = ws.getCell(r, i + 1); cell.border = BOX; cell.font = { ...FONT, bold: true }; cell.fill = PRINT_HEAD;
-      const t = totals[i]; if (t !== undefined && t !== null) { cell.value = t; if (c.fmt) cell.numFmt = FMT[c.fmt]; cell.alignment = { horizontal: c.fmt ? 'right' : 'left' }; } });
+      const t = totals[i]; if (t !== undefined && t !== null) { cell.value = t; if (c.fmt) cell.numFmt = numFmtOf(c.fmt, t); cell.alignment = { horizontal: c.fmt ? 'right' : 'left' }; } });
   }
   return r;
 }
@@ -289,13 +294,13 @@ async function statementWorkbook(doc) {
     { header: 'Tuyến vận chuyển', w: 34, wrap: true, get: (l) => l.tuyen_ten },
     { header: 'Số xe', w: 8, fmt: 'int', get: (l) => l.so_xe },
     { header: 'Số chuyến', w: 10, fmt: 'int', get: (l) => l.so_chuyen },
-    { header: 'KL (kg)', w: 14, fmt: 'kg', get: (l) => Math.round(Number(l.tong_tan) * 1000) },
+    { header: 'KL (kg)', w: 14, fmt: 'kg', get: (l) => kgOf(l) },
     { header: 'KL (tấn)', w: 13, fmt: 'tan', get: (l) => l.tong_tan },
     { header: 'Đơn giá (đ/tấn)', w: 15, fmt: 'money', get: (l) => l.don_gia },
     { header: 'Thành tiền (đ)', w: 18, fmt: 'money', get: (l) => l.thanh_tien },
   ];
   const headRow = r;
-  r = printTable(ws, r, cols, st.lines, { totals: ['', 'CỘNG', null, st.so_chuyen, Math.round(st.tong_tan * 1000), st.tong_tan, null, st.tien_truoc_vat] });
+  r = printTable(ws, r, cols, st.lines, { totals: ['', 'CỘNG', null, st.so_chuyen, kgOf(st), st.tong_tan, null, st.tien_truoc_vat] });
   const lab = (text, value, bold) => { r++; ws.mergeCells(r, 1, r, 7); const a = ws.getCell(r, 1); a.value = text; a.font = { ...FONT, bold }; a.alignment = { horizontal: 'right' }; const b = ws.getCell(r, 8); b.value = value; b.numFmt = FMT.money; b.font = { ...FONT, bold }; b.border = BOX; };
   lab('Cộng tiền hàng (chưa VAT)', st.tien_truoc_vat, true);
   for (const v of st.vatLines) lab(`Thuế GTGT ${v.vat_percent}% (trên ${fmtVN(v.thanh_tien, 0, 3)})`, v.tien_vat, false);
@@ -324,7 +329,7 @@ async function statementWorkbook(doc) {
     { header: 'KL (tấn)', w: 13, fmt: 'tan', get: (x) => x.tong_tan },
     { header: 'Thành tiền (đ)', w: 18, fmt: 'money', get: (x) => x.thanh_tien },
   ];
-  const sv = (k) => st.vehicles.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  const sv = (k) => Number(dsum(st.vehicles.map((x) => Number(x[k]) || 0)));   // Decimal: không sai số float
   printTable(w2, 4, vc, st.vehicles, { totals: ['', 'CỘNG', '', '', sv('so_chuyen'), sv('tong_tan'), sv('thanh_tien')] });
   printSetup(w2, { titleRow: 4, footer: `Chi tiết theo xe — ${benB.ma}` });
 
@@ -379,7 +384,7 @@ async function statementWorkbook(doc) {
     { header: 'KL (tấn)', w: 11, fmt: 'tan', get: (x) => x.kl_hang_tan },
     { header: 'Đơn giá', w: 12, fmt: 'money', get: (x) => x.don_gia },
   ];
-  const kgSum = doc.tickets.reduce((a, x) => a + (Number(x.kl_hang_kg) || 0), 0);
+  const kgSum = Number(dsum(doc.tickets.map((x) => Number(x.kl_hang_kg) || 0)));
   const rEnd = printTable(w3, 4, tc, doc.tickets, { totals: ['', 'CỘNG', '', '', '', `${doc.tickets.length} phiếu`, kgSum, kgSum / 1000, null] });
   signParties(w3, rEnd + 3, benA, benB, [[1, 4], [6, 9]]);
   printSetup(w3, { landscape: true, titleRow: 4, footer: `Phụ lục phiếu cân — ${benB.ma} — ${doc.period}` });

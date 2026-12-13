@@ -5,6 +5,7 @@ const { pageNumber } = require('../utils/pagination');
  * Tiền theo phiếu/xe là giá trị chưa làm tròn (tham khảo); SỐ THANH TOÁN chính thức = bảng kê (StatementService).
  */
 const { fromDb, toDb } = require('../utils/dbMoney');
+const { D, sum } = require('../utils/money');
 const { buildTimeline, auditAnomalies } = require('./TimeAnomalyService');
 const { buildStatement } = require('./StatementService');
 const { ValidationError } = require('./CatalogService');
@@ -103,7 +104,7 @@ class ReportService {
     const pr = pricedSql('p');   // tiền chỉ cộng/hiển thị cho phiếu ĐÃ TÍNH GIÁ (khớp Dashboard và Bảng kê); phiếu xe lạ… có thể còn don_gia/tiền nhưng chưa hợp lệ
     const tot = this.db.get(`SELECT COUNT(*) n, SUM(p.kl_hang_kg) kg, SUM(CASE WHEN ${pr} THEN p.tien_truoc_vat END) tien_truoc_vat, SUM(CASE WHEN ${pr} THEN p.tien_vat END) tien_vat, SUM(CASE WHEN ${pr} THEN p.tong_tien END) tong_tien ${base}`, params);
     const rows = this.db.all(`SELECT p.id, p.so_phieu, p.ngay_can, p.ngay_gio_can_1, p.ngay_gio_can_2, p.bien_so, p.tai_xe, d.ma AS don_vi, p.noi_xuat, p.noi_xuat_goc, p.noi_den,
-        t.ma_tuyen AS tuyen, p.tuyen_id, p.don_vi_tinh, p.can_lan_1, p.can_lan_2, p.kl_hang_kg, p.kl_hang_tan, p.don_gia, (CASE WHEN ${pr} THEN p.tien_truoc_vat END) AS tien_truoc_vat, p.ty_le_vat, (CASE WHEN ${pr} THEN p.tien_vat END) AS tien_vat, (CASE WHEN ${pr} THEN p.tong_tien END) AS tong_tien,
+        t.ma_tuyen AS tuyen, p.tuyen_id, p.don_vi_tinh, p.can_lan_1, p.can_lan_2, p.kl_hang_kg, p.kl_hang_tan, (CASE WHEN ${pr} THEN p.don_gia END) AS don_gia, (CASE WHEN ${pr} THEN p.tien_truoc_vat END) AS tien_truoc_vat, p.ty_le_vat, (CASE WHEN ${pr} THEN p.tien_vat END) AS tien_vat, (CASE WHEN ${pr} THEN p.tong_tien END) AS tong_tien,
         dt.ma_dot AS dot, p.trang_thai_tinh_gia, p.trang_thai_doi_chieu, p.xe_tra_ve, (CASE WHEN p.duyet_boi IS NOT NULL AND p.duyet_boi = p.nhap_boi THEN 1 ELSE 0 END) AS tu_duyet, p.chot_ky_id, p.ghi_chu, p.bang_gia_id, p.trang_thai_duyet, ${ticketVersionSql('p')} AS ver
         ${base} ORDER BY ${col} ${dir === 'desc' ? 'DESC' : 'ASC'}, p.id LIMIT ? OFFSET ?`, [...params, pageNumber(limit, 100), pageNumber(offset)]).map(conv);
     return { total: tot.n, totals: { so_chuyen: tot.n, tong_kg: tot.kg || 0, tien_truoc_vat: fromDb(tot.tien_truoc_vat) || 0, tien_vat: fromDb(tot.tien_vat) || 0, tong_tien: fromDb(tot.tong_tien) || 0 }, rows };
@@ -112,9 +113,9 @@ class ReportService {
   _group(f, keySql, labelSql, extraJoin = '', groupSql = keySql) {
     const { sql, params } = this.approvedWhere(f); const pr = pricedSql('p');
     return this.db.all(`SELECT ${keySql} AS k, ${labelSql} AS label, COUNT(*) so_chuyen, COUNT(DISTINCT p.bien_so_chuan) so_xe,
-        SUM(p.kl_hang_kg) tong_kg, SUM(p.kl_hang_kg)/1000.0 tong_tan, group_concat(DISTINCT p.don_gia) don_gia_list,
-        SUM(CASE WHEN ${pr} THEN p.tien_truoc_vat END) tien_truoc_vat, SUM(CASE WHEN ${pr} THEN p.tien_vat END) tien_vat, SUM(CASE WHEN ${pr} THEN p.tong_tien END) tong_tien,
-        SUM(CASE WHEN p.trang_thai_tinh_gia NOT IN ('OK','LOCKED') THEN 1 ELSE 0 END) chua_tinh_gia
+        SUM(p.kl_hang_kg) tong_kg, SUM(p.kl_hang_kg)/1000.0 tong_tan, group_concat(DISTINCT CASE WHEN ${pr} THEN p.don_gia END) don_gia_list,
+        COALESCE(SUM(CASE WHEN ${pr} THEN p.tien_truoc_vat END), 0) tien_truoc_vat, COALESCE(SUM(CASE WHEN ${pr} THEN p.tien_vat END), 0) tien_vat, COALESCE(SUM(CASE WHEN ${pr} THEN p.tong_tien END), 0) tong_tien,
+        SUM(CASE WHEN NOT ${pr} THEN 1 ELSE 0 END) chua_tinh_gia
       FROM phieu_can p LEFT JOIN don_vi_van_chuyen d ON d.id=p.don_vi_van_chuyen_id ${extraJoin}
       WHERE ${sql} GROUP BY ${groupSql} ORDER BY label`, params)
       .map((r) => ({ ...conv(r), don_gia: (r.don_gia_list ? String(r.don_gia_list).split(',').map((x) => fromDb(Number(x))).sort((a, b) => a - b) : []) }));
@@ -123,9 +124,9 @@ class ReportService {
   byVehicle(f = {}) {
     const { sql, params } = this.approvedWhere(f); const pr = pricedSql('p');
     return this.db.all(`SELECT p.bien_so_chuan k, MIN(p.bien_so) label, group_concat(DISTINCT d.ma) don_vi, COUNT(*) so_chuyen,
-        SUM(p.kl_hang_kg) tong_kg, SUM(p.kl_hang_kg)/1000.0 tong_tan, group_concat(DISTINCT p.don_gia) don_gia_list,
-        SUM(CASE WHEN ${pr} THEN p.tien_truoc_vat END) tien_truoc_vat, SUM(CASE WHEN ${pr} THEN p.tien_vat END) tien_vat, SUM(CASE WHEN ${pr} THEN p.tong_tien END) tong_tien,
-        SUM(CASE WHEN p.trang_thai_tinh_gia NOT IN ('OK','LOCKED') THEN 1 ELSE 0 END) chua_tinh_gia
+        SUM(p.kl_hang_kg) tong_kg, SUM(p.kl_hang_kg)/1000.0 tong_tan, group_concat(DISTINCT CASE WHEN ${pr} THEN p.don_gia END) don_gia_list,
+        COALESCE(SUM(CASE WHEN ${pr} THEN p.tien_truoc_vat END), 0) tien_truoc_vat, COALESCE(SUM(CASE WHEN ${pr} THEN p.tien_vat END), 0) tien_vat, COALESCE(SUM(CASE WHEN ${pr} THEN p.tong_tien END), 0) tong_tien,
+        SUM(CASE WHEN NOT ${pr} THEN 1 ELSE 0 END) chua_tinh_gia
       FROM phieu_can p LEFT JOIN don_vi_van_chuyen d ON d.id=p.don_vi_van_chuyen_id WHERE ${sql}
       GROUP BY p.bien_so_chuan ORDER BY label`, params)
       .map((r) => ({ ...conv(r), don_gia: r.don_gia_list ? String(r.don_gia_list).split(',').map((x) => fromDb(Number(x))).sort((a, b) => a - b) : [] }));
@@ -208,7 +209,7 @@ class ReportService {
         ORDER BY s.id LIMIT 1`, [id]);
       const rounding = changed ? (JSON.parse(changed.old_value).rounding?.statement ?? {}) : this.settings.get('rounding')?.statement;
       statements = Array.from(carriers, ([carrier, rows]) => this._buildStatement(rows, carrier, rounding));
-      const sums = (key) => statements.reduce((total, st) => total + st[key], 0);
+      const sums = (key) => Number(sum(statements.map((st) => Number(st[key]) || 0)));   // Decimal
       const matches = sums('so_chuyen') === period.so_phieu && Math.abs(sums('tong_kg') - period.tong_kg) < 1e-6
         && ['tien_truoc_vat', 'tien_vat', 'tong_tien'].every((key) => toDb(sums(key)) === period[key]);
       if (!matches) throw new ValidationError('Kỳ chốt cũ: không dựng lại được chi tiết khớp tổng đã lưu. Dùng chứng từ gốc để đối chiếu.');
@@ -240,6 +241,8 @@ class ReportService {
     const o = this.db.get(`SELECT SUM(CASE WHEN trang_thai_doi_chieu IN ('CHUA_DOI_CHIEU','LECH') THEN 1 ELSE 0 END) can_doi_chieu FROM phieu_can p WHERE ${w.sql}`, w.params);
     k.can_doi_chieu = o.can_doi_chieu || 0;
     k.chua_tinh = { so_chuyen: un.so_chuyen, tong_kg: un.tong_kg, theo_trang_thai: unBy };
+    // KL cân của đợt = mọi phiếu đã duyệt (gồm cả phiếu chưa tính giá) — cùng cơ sở với Báo cáo theo đợt (byDot) khi so với KL giám định
+    k.tong_kg_can = Number(sum([k.tong_kg, un.tong_kg])); k.tong_tan_can = Number(D(k.tong_kg_can).div(1000));
     f = pf;
     const top = (order) => this.db.all(`SELECT MIN(p.bien_so) label, COUNT(*) so_chuyen, SUM(kl_hang_kg) tong_kg FROM phieu_can p WHERE ${sql}
                                         GROUP BY bien_so_chuan ORDER BY ${order} DESC LIMIT 10`, params);
@@ -248,7 +251,7 @@ class ReportService {
       byDate: this.byDate(f).map((r) => ({ label: r.label, so_chuyen: r.so_chuyen, tong_tan: r.tong_tan, tong_tien: r.tong_tien })),
       byOrigin: this.byOrigin(f).map((r) => ({ label: r.label, tong_tan: r.tong_tan, so_chuyen: r.so_chuyen })),
       byCarrier: this.byCarrier(f).map((r) => ({ label: r.label, tong_tien: r.tong_tien, so_chuyen: r.so_chuyen })),
-      giamDinh: oneId(f.dot_id) !== null ? this.giamDinh(oneId(f.dot_id), k.tong_kg / 1000) : null,
+      giamDinh: oneId(f.dot_id) !== null ? this.giamDinh(oneId(f.dot_id), k.tong_tan_can) : null,
       topTrips: top('so_chuyen'), topWeight: top('tong_kg'),
     };
   }

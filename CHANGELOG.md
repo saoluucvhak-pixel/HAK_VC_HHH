@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.11.9] — Quyền chỉ đọc, giám định theo KL cân, không lộ đơn giá phiếu chưa tính giá, KL kg lẻ, tính lại khi sửa danh mục
+
+- Kênh chỉ đọc recon.weight (KL đối chiếu theo xe) và price.previewFuel (xem trước kỳ giá dầu) hạ xuống mức Xem; recon.resolve, lock.create, price.approveFuel giữ mức Duyệt.
+- Dashboard so KL giám định với KL cân của mọi phiếu đã duyệt (gồm phiếu chưa tính giá), cùng cơ sở với Báo cáo theo đợt; thẻ KL cân ghi rõ số phiếu chưa tính giá được tính vào.
+- Báo cáo không hiện đơn giá của phiếu chưa tính giá (UNKNOWN_CARRIER, thiếu VAT…); nhóm chỉ có phiếu chưa tính giá có tiền 0; số "chưa tính giá" đếm theo đúng điều kiện ngược của "đã tính giá". Chi tiết phiếu trên Bảng kê lọc bằng StatementService.isPriced.
+- KL (kg) trên Bảng kê HTML/PDF, Excel và báo cáo lấy từ tong_kg, giữ phần lẻ (19.250,5) thay vì làm tròn từ tấn; tổng tiền/kg ở chốt kỳ, kỳ chốt cũ, báo cáo và phụ lục cộng bằng Decimal; kiểm tra toàn vẹn CHOT_LECH_SO_LIEU so kg với dung sai 1e-6.
+- Xác định đơn vị vận chuyển: phiếu thiếu hoặc sai ngày không còn bị tự gán đơn vị theo kiểu so chuỗi.
+- Sửa địa điểm/alias tính lại mọi phiếu chưa chốt; sửa hoặc xóa tuyến, bảng giá tính lại cả phiếu đã OK của tuyến (cũ và mới); phiếu đã chốt không đổi.
+- Giao diện: nút "+ Đối chiếu mới", "Lưu" cảnh báo thời gian và 4 nút xử lý dòng lệch ẩn khi vai trò không đủ quyền; "Import danh mục xe" chỉ hiện khi được vào trang Import.
+- Cài đặt sao lưu nhận số kiểu Việt Nam và kiểm khoảng hợp lệ; thời điểm xuất ổ khác và dung lượng hiển thị không phụ thuộc locale của máy; thông báo đổi đơn giá và ngưỡng KL dùng định dạng Việt Nam; bảng tính đơn giá ghi "đ/chuyến"/"đồng/chuyến" cho tuyến tính theo chuyến.
+- Kiểm thử: TC-38 bắt tay LOCKED_READY qua stdout thay cho chờ cố định; test sao lưu hẹn giờ chờ theo điều kiện; tests/v0119-regressions.test.js phủ 9 mục.
+
 ## [0.11.8] — Đối chiếu lại khi tiền đổi, áp dụng bảng tính bỏ qua tuyến trùng ngày, số kiểu VN ở Bảng giá, ngày in theo giờ VN
 
 - Phiếu đã Khớp/Lệch tự về "Chưa đối chiếu" khi tính lại làm đổi đơn vị vận chuyển, đơn giá hoặc số tiền (mở giá mới, duyệt kỳ giá dầu, sửa lịch sử xe–đơn vị); ghi RESET_DOI_CHIEU trong nhật ký. Sửa loại hàng cũng đưa phiếu về "Chưa đối chiếu".

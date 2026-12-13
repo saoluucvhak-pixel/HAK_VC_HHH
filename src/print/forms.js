@@ -106,7 +106,7 @@ function priceSteps(x, sh) {
   const n2 = (v) => fmtVN(v == null ? 0 : v, 2);
   if (fix) {
     H('A. ĐƠN GIÁ THEO BẢNG GIÁ (giá cố định, không điều chỉnh theo dầu)');
-    S(1, 'Đơn giá cước vận chuyển (chưa VAT)', 'Bảng giá', '', x.don_gia_goc, 'đ/tấn', { fmt: 'money', bold: true });
+    S(1, 'Đơn giá cước vận chuyển (chưa VAT)', 'Bảng giá', '', x.don_gia_goc, x.don_vi_tinh === 'DONG_CHUYEN' ? 'đ/chuyến' : 'đ/tấn', { fmt: 'money', bold: true });
     return steps;
   }
   H('A. THÔNG SỐ THEO BẢNG GIÁ HỢP ĐỒNG');
@@ -147,7 +147,7 @@ function priceDoc(app, { ngay, gia_dau = null, dau_tu = null, dau_den = null, do
           vatLabel, tong: st.tong_tien, bangChu: docTienBangChu(st.tong_tien) };
       }
     }
-    if (!x.thieu) sec.giaBangChu = docTienBangChu(x.gia_moi).replace(/ đồng\.?$/, ' đồng/tấn');
+    if (!x.thieu) sec.giaBangChu = docTienBangChu(x.gia_moi).replace(/ đồng\.?$/, x.don_vi_tinh === 'DONG_CHUYEN' ? ' đồng/chuyến' : ' đồng/tấn');
     return sec;
   });
   return { kind: 'price', sh, sections, benA: companyInfo(app), benB, tu_ngay, den_ngay, contract: benB && benB.so_hop_dong ? `Hợp đồng vận chuyển số ${benB.so_hop_dong}${benB.ngay_hop_dong ? ` ngày ${dmy(benB.ngay_hop_dong)}` : ''}` : '', file: `BangTinhDonGia_${sh.ngay}` };

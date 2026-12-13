@@ -10,6 +10,7 @@ const { computeTicket } = require('./TransportCostEngine');
 const { VehicleResolver } = require('./VehicleResolver');
 const { buildTimeline } = require('./TimeAnomalyService');
 const { toDb, fromDb } = require('../utils/dbMoney');
+const { fmtVN } = require('../utils/numfmt');
 const { fold } = require('../excel/columnMapping');
 
 /** Thứ tự cột trong mảng next/cur của recalc(); các cột đơn vị VC + tiền làm đổi kết quả đối chiếu. */
@@ -86,7 +87,7 @@ class CostService {
         const newGia = toDb(r.don_gia);
         if (t.don_gia !== null && newGia !== null && t.don_gia !== newGia) {
           changedPrice++;
-          this.alerts.open('PRICE_CHANGED', 'phieu_can', t.id, { cu: fromDb(t.don_gia), moi: r.don_gia }, `Đơn giá đổi ${fromDb(t.don_gia)} → ${r.don_gia}`);
+          this.alerts.open('PRICE_CHANGED', 'phieu_can', t.id, { cu: fromDb(t.don_gia), moi: r.don_gia }, `Đơn giá đổi ${fmtVN(fromDb(t.don_gia), 0, 3)} → ${fmtVN(r.don_gia, 0, 3)}`);
         }
         const next = [xeId.get(t.bien_so_chuan) || null, nx, nx ? locName.get(nx) : null, t.noi_den_id ? locName.get(t.noi_den_id) : null,
           r.tuyen_id, r.don_vi_van_chuyen_id, r.price_rule_id, r.don_vi_tinh, newGia, toDb(r.tien_truoc_vat), r.vat_percent,

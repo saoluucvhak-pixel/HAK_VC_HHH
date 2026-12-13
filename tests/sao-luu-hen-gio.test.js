@@ -10,6 +10,8 @@ const { SEED_DIR } = require('../src/app');
 
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Chờ tới khi điều kiện đúng (máy CI chậm vẫn đạt), quá hạn thì trả false để assert báo rõ — không đoán cứng thời gian.
+const waitFor = async (cond, ms = 10000) => { const end = Date.now() + ms; while (Date.now() < end) { if (cond()) return true; await sleep(20); } return cond(); };
 const autos = (rt) => fs.readdirSync(rt.dirs.backups).filter((f) => f.endsWith('_AUTO.db')).length;
 
 test('app mở qua đêm: hẹn giờ gọi autoDaily lặp lại (chu kỳ ngắn khi test); rt.close() dừng hẹn giờ', async () => {
@@ -17,7 +19,7 @@ test('app mở qua đêm: hẹn giờ gọi autoDaily lặp lại (chu kỳ ng�
   await rt.ready;
   let calls = 0; const orig = rt.backup.autoDaily.bind(rt.backup);
   rt.backup.autoDaily = () => { calls++; return orig(); };
-  await sleep(200);
+  await waitFor(() => calls >= 3);
   assert.ok(calls >= 3, `hẹn giờ phải gọi autoDaily lặp lại, thực tế ${calls}`);
   rt.close();
   const after = calls; await sleep(150);
@@ -29,7 +31,7 @@ test('qua đêm thật: đồng hồ nhảy >1 ngày thì hẹn giờ tạo thê
   await rt.ready;
   const before = autos(rt); assert.ok(before >= 1);
   const realNow = Date.now; Date.now = () => realNow() + 26 * 3600 * 1000;
-  try { await sleep(250); } finally { Date.now = realNow; }
+  try { await waitFor(() => autos(rt) > before); } finally { Date.now = realNow; }
   assert.ok(autos(rt) > before, 'đồng hồ qua đêm phải sinh thêm bản AUTO');
   const orig = rt.backup.autoDaily.bind(rt.backup); rt.backup.autoDaily = () => { throw new Error('lỗi thử'); };
   await sleep(120);                                   // không văng lỗi ra ngoài

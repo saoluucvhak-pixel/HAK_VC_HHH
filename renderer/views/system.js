@@ -54,12 +54,12 @@
           App.reload();
         } } }, 'Backup ngay'))),
         h('div', { class: 'card' + (ex.nhac ? ' warn' : ''), 'data-export-status': ex.nhac ? 'nhac' : 'ok', style: ex.nhac ? { borderColor: 'var(--warnBd)', background: 'var(--warnBg)' } : {} },
-          h('b', {}, 'Lần xuất ra ổ khác gần nhất: '), ex.last ? new Date(ex.last).toLocaleString('vi-VN', { hour12: false }) : 'chưa từng',
+          h('b', {}, 'Lần xuất ra ổ khác gần nhất: '), ex.last ? fmt.localDt(ex.last) : 'chưa từng',
           ex.nhac ? h('p', { class: 'tag amber', style: { display: 'block', marginTop: '6px' } }, `⚠ ${ex.last ? `Đã quá ${ex.remindDays} ngày` : 'Chưa xuất lần nào'} — hãy xuất một bản sao lưu ra ổ khác (USB/ổ mạng) bằng nút "Xuất ra…" bên dưới. Sao lưu cùng ổ đĩa không bảo vệ khi hỏng ổ.`) : h('span', { class: 'muted' }, ` — nhắc lại sau ${ex.remindDays} ngày`),
           h('div', { style: { marginTop: '10px' } },
             h('p', { class: 'muted sm' }, ex.secondaryDir || 'Chưa chọn thư mục sao lưu phụ'),
             ex.secondaryDir && h('p', { class: ex.secondary?.ok === false ? 'tag amber' : 'muted sm' }, ex.secondary
-              ? `${new Date(ex.secondary.at).toLocaleString('vi-VN')} · ${ex.secondary.ok ? 'Bản sao phụ đã khớp SHA-256' : ex.secondary.error}`
+              ? `${fmt.localDt(ex.secondary.at)} · ${ex.secondary.ok ? 'Bản sao phụ đã khớp SHA-256' : ex.secondary.error}`
               : 'Chưa có lần sao lưu tới thư mục này'),
             h('button', { class: 'btn ghost sm', onclick: async () => {
               const cur = ((await api('settings.all')).backup || {}).secondaryDir || '';
@@ -79,7 +79,7 @@
     },
   });
 
-  const mb = (n) => (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
+  const mb = (n) => fmt.dec1(n / 1048576) + ' MB';
   async function storageCard() {
     const api_ = window.vcApi;
     if (!api_ || !api_.storageInfo) return h('div', { class: 'card' }, h('h3', {}, 'Thư mục lưu trữ dữ liệu'), h('p', { class: 'muted' }, 'Chỉ đổi được trong ứng dụng cài trên máy (Windows).'));
@@ -180,7 +180,7 @@
           h('p', { class: 'muted' }, 'Mỗi lần mở phần mềm, nếu bản sao lưu tự động gần nhất đã quá số ngày này thì tự sao lưu lại. Nhập 0 để tắt.'),
           h('div', { class: 'row', style: { alignItems: 'flex-end' } }, h('label', { class: 'field' }, 'Định kỳ sao lưu (ngày / lần)', bk),
             h('label', { class: 'field' }, 'Nhắc xuất ra ổ khác sau (ngày)', rm),
-            h('button', { class: 'btn', 'data-act': 'save-backup', onclick: async () => { const n = Math.max(0, Math.floor(Number(bk.value) || 0)); const rd = Math.min(365, Math.max(1, Math.floor(Number(rm.value) || 7))); await call('settings.set', { key: 'backup', value: { ...bcfg, auto: n ? 'INTERVAL' : 'OFF', intervalDays: n, remindExportDays: rd } }, n ? `Đã lưu: sao lưu mỗi ${n} ngày` : 'Đã tắt sao lưu tự động'); } }, 'Lưu')));
+            h('button', { class: 'btn', 'data-act': 'save-backup', onclick: async () => { if (!validNumbers([[bk, 'Định kỳ sao lưu'], [rm, 'Nhắc xuất ra ổ khác']])) return; const bn = App.parseNum(bk.value), rn = App.parseNum(rm.value); if (bn < 0 || bn > 365 || rn < 1 || rn > 365) { App.toast('Định kỳ sao lưu phải từ 0 đến 365 ngày, nhắc xuất từ 1 đến 365 ngày.', true); return; } const n = Math.floor(bn); const rd = Math.floor(rn); await call('settings.set', { key: 'backup', value: { ...bcfg, auto: n ? 'INTERVAL' : 'OFF', intervalDays: n, remindExportDays: rd } }, n ? `Đã lưu: sao lưu mỗi ${n} ngày` : 'Đã tắt sao lưu tự động'); } }, 'Lưu')));
       const systemCard = h('div', { class: 'card' }, h('h3', {}, 'Thông tin hệ thống'), h('div', { class: 'muted' }, `Phiên bản ${info.version} · schema v${info.schema} · ${info.driver}`, h('br'), `Dữ liệu: ${info.dataDir || '(trình duyệt dev)'}`),
           h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn ghost', 'data-act': 'recalc', onclick: async () => { if (await App.confirmBox('Tính lại', 'Tính lại toàn bộ phiếu chưa chốt theo bảng giá hiện hành?')) { const x = await call('cost.recalc', { all: true }); if (x) App.toast(`Đã tính lại ${x.count ?? ''} phiếu`); } } }, 'Tính lại tất cả phiếu'),
             h('button', { class: 'btn ghost', 'data-act': 'initial', onclick: async () => { if (await App.confirmBox('Nạp dữ liệu ban đầu', 'Nạp danh mục, bảng giá, giá dầu, xe và phiếu cân từ file Excel V.47 đi kèm? Dữ liệu đã có không bị ghi đè, phiếu trùng được bỏ qua.')) { const r = await call('initial.load', {}); if (r) { App.toast(`Đã nạp: ${r.phieu.inserted} phiếu mới, ${r.phieu.duplicate} trùng bỏ qua`); App.reload(); } } } }, 'Nạp dữ liệu ban đầu (Excel V.47)'),
