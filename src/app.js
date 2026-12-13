@@ -34,8 +34,18 @@ function createApp({ dbFile = ':memory:', driver = null, backupFn = null, user =
       // Danh mục ảnh hưởng tính giá → tính lại phiếu CHƯA CHỐT liên quan (BR-XE-05)
       if (table === 'xe_don_vi_lich_su') cost.recalc({ xeId: (info.row || info.old).xe_id });
       else if (table === 'xe') cost.recalc({ unresolved: true });
-      else if (table === 'dia_diem_alias' || table === 'dia_diem' || table === 'tuyen_van_chuyen') cost.recalc({ unresolved: true });
-      else if (table === 'bang_gia_van_chuyen') { cost.recalc({ unresolved: true }); if (info.row && info.row.tuyen_id) cost.recalc({ tuyenId: info.row.tuyen_id }); }
+      // Địa điểm/alias đổi có thể đổi tuyến của cả phiếu đã OK → tính lại mọi phiếu chưa chốt (phiếu đã chốt không đụng tới).
+      else if (table === 'dia_diem_alias' || table === 'dia_diem') cost.recalc({ all: true });
+      else if (table === 'tuyen_van_chuyen') {
+        cost.recalc({ unresolved: true });
+        const id = (info.row || info.old || {}).id;   // sửa/xóa tuyến: phiếu OK đang dùng tuyến này cũng phải tính lại
+        if (id) cost.recalc({ tuyenId: id });
+      } else if (table === 'bang_gia_van_chuyen') {
+        cost.recalc({ unresolved: true });
+        // Xóa bảng giá chỉ có info.old; sửa đổi tuyến thì tính lại cả tuyến cũ lẫn tuyến mới.
+        const tids = new Set([info.row && info.row.tuyen_id, info.old && info.old.tuyen_id].filter(Boolean));
+        for (const tid of tids) cost.recalc({ tuyenId: tid });
+      }
     },
   });
   const price = new PriceService(db, audit, cost);

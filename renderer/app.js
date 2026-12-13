@@ -72,6 +72,10 @@ const App = (() => {
     money2: (v) => num(v, 2),
     kg: (v) => num(v, 0),
     kgDecimal: (v) => num(v, 0, 3),
+    dec1: (v) => num(v, 0, 1),
+    /** Mốc thời gian (ISO/Date) → dd/mm/yyyy HH:MM:SS giờ máy, không phụ thuộc locale của hệ điều hành. */
+    localDt: (v) => { if (!v) return ''; const d = new Date(v); if (Number.isNaN(d.getTime())) return String(v); const p = (x) => String(x).padStart(2, '0');
+      return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; },
     tan: (v) => num(v, 3),
     pct: (v) => (blank(v) ? '' : num(v, 0, 2) + '%'),
     date: (v) => (v ? `${String(v).slice(8, 10)}/${String(v).slice(5, 7)}/${String(v).slice(0, 4)}` : ''),
@@ -334,6 +338,8 @@ const App = (() => {
     run: 'recon.run', 'alert-set': 'alerts.setStatus', 'tpl-tickets': 'template.tickets', 'tpl-vehicles': 'template.vehicles',
     seed: 'seed.loadSample', initial: 'initial.load', 'add-user': 'auth.createUser', 'disable-auth': 'auth.disable', 'save-rounding': 'settings.set', 'save-kl': 'settings.set',
     'save-duyet': 'settings.set', 'save-ngay-can-cu': 'settings.set', 'save-company': 'settings.set', 'save-backup': 'settings.set',
+    // v0.11.9: các nút này trước không có trong bảng → vai trò Xem vẫn thấy nút rồi mới bị chặn khi bấm
+    new: 'recon.run', 'save-time-anomaly': 'settings.set', 'recon-resolve': 'recon.resolve',
   };
   const RANK = Object.fromEntries(PERMS.map((p, i) => [p, i]));
   /** Nút gọi catalog.* có thể khai data-table: quyền theo bảng (auth.tablePerm, vd gia_dau = duyet) được ưu tiên nếu cao hơn quyền kênh. */
@@ -608,5 +614,5 @@ const App = (() => {
   });
 
   const parseNum = (v) => window.VnNumber.parseNumber(v); // cùng quy tắc parseNumber của backend (renderer/vnNumber.js)
-  return { h, clear, bindNum, parseNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, printPreview, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
+  return { h, clear, bindNum, parseNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, navAllowed, saveExport, exportXlsx, exportTemplate, printPreview, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
 })();

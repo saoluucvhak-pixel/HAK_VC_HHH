@@ -8,6 +8,7 @@
  */
 const { statementParties } = require('../print/documents');
 const { toDb, fromDb } = require('../utils/dbMoney');
+const { sum: dsum } = require('../utils/money');
 const { ValidationError } = require('./CatalogService');
 
 class ChotKyService {
@@ -34,8 +35,8 @@ class ChotKyService {
                             FROM phieu_can p WHERE ${u.sql} GROUP BY 1 ORDER BY 2 DESC`, u.params);
     const statements = (savedStatements || this.reports.statements({ ...f, da_tinh_gia: true })).map((s) => ({
       don_vi: s.don_vi.ma, so_chuyen: s.so_chuyen, tong_kg: s.tong_kg, tien_truoc_vat: s.tien_truoc_vat, tien_vat: s.tien_vat, tong_tien: s.tong_tien }));
-    const tot = statements.reduce((a, s) => ({ so_chuyen: a.so_chuyen + s.so_chuyen, tong_kg: a.tong_kg + s.tong_kg, tien_truoc_vat: a.tien_truoc_vat + s.tien_truoc_vat, tien_vat: a.tien_vat + s.tien_vat, tong_tien: a.tong_tien + s.tong_tien }),
-      { so_chuyen: 0, tong_kg: 0, tien_truoc_vat: 0, tien_vat: 0, tong_tien: 0 });
+    const tsum = (k) => Number(dsum(statements.map((s) => Number(s[k]) || 0)));   // Decimal: kg lẻ/tiền không lệch float
+    const tot = { so_chuyen: tsum('so_chuyen'), tong_kg: tsum('tong_kg'), tien_truoc_vat: tsum('tien_truoc_vat'), tien_vat: tsum('tien_vat'), tong_tien: tsum('tong_tien') };
     const da = this.reports.where({ ...f, chua_chot: false });
     const daChot = this.db.get(`SELECT COUNT(*) n FROM phieu_can p WHERE ${da.sql} AND p.chot_ky_id IS NOT NULL`, da.params).n;
     const chuaDuyet = this.db.get(`SELECT COUNT(*) n FROM phieu_can p WHERE ${this.reports.where({ ...f, trang_thai_duyet: 'NHAP' }).sql}`, this.reports.where({ ...f, trang_thai_duyet: 'NHAP' }).params).n;

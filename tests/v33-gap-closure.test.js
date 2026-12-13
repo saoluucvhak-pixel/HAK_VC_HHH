@@ -35,13 +35,18 @@ test('TC-38: hai tiến trình truy cập cùng CSDL → chặn ghi đồng th�
     app.db.run(`INSERT INTO dia_diem(ten, ma) VALUES ('Kho Test', 'KT')`);
     app.db.close();
 
-    // Tiến trình 1 giữ khóa BEGIN IMMEDIATE trong 800ms, tiến trình 2 cố ghi cùng lúc với busy_timeout=50ms → phải bị chặn SQLITE_BUSY chứ không ghi đè/hỏng DB
+    // Tiến trình 1 giữ khóa BEGIN IMMEDIATE cho tới khi test đóng stdin (đồng bộ bằng thông điệp, không đoán thời gian khởi động);
+    // tiến trình 2 cố ghi cùng lúc với busy_timeout=50ms → phải bị chặn SQLITE_BUSY chứ không ghi đè/hỏng DB
     const p1Code = `
       const { DatabaseSync } = require('node:sqlite');
       const db = new DatabaseSync(${JSON.stringify(dbPath)});
       db.exec('BEGIN IMMEDIATE');
       db.prepare("INSERT INTO dia_diem(ten, ma) VALUES ('Proc1', 'P1')").run();
-      setTimeout(() => { db.exec('COMMIT'); db.close(); process.exit(0); }, 900);
+      let done = false;
+      const finish = () => { if (done) return; done = true; db.exec('COMMIT'); db.close(); process.exit(0); };
+      const guard = setTimeout(finish, 30000);   // an toàn: không treo nếu test không đóng stdin
+      process.stdin.on('data', () => {}); process.stdin.on('end', () => { clearTimeout(guard); finish(); });
+      process.stdout.write('LOCKED_READY\\n');
     `;
     const p2Code = `
       const { DatabaseSync } = require('node:sqlite');
@@ -57,23 +62,25 @@ test('TC-38: hai tiến trình truy cập cùng CSDL → chặn ghi đồng th�
       } finally { db.close(); }
     `;
     const { spawn } = require('node:child_process');
+    const child1 = spawn(process.execPath, ['-e', p1Code], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const closed = new Promise((resolve) => child1.once('close', (code) => resolve(code)));   // gắn trước, không lỡ sự kiện close
+    let err1 = ''; child1.stderr.on('data', (d) => { err1 += d; });
     await new Promise((resolve, reject) => {
-      const child1 = spawn(process.execPath, ['-e', p1Code], { stdio: 'pipe' });
-      setTimeout(() => {
-        const res2 = spawnSync(process.execPath, ['-e', p2Code], { encoding: 'utf8', timeout: 5000 });
-        child1.on('close', (code) => {
-          try {
-            assert.equal(code, 0);
-            assert.match(res2.stdout, /^LOCKED:/, 'tiến trình thứ hai phải bị chặn ghi khi tiến trình thứ nhất đang giữ khóa');
-            const verify = openDatabase(dbPath, { driver: 'node:sqlite' });
-            assert.equal(verify.get(`SELECT COUNT(*) n FROM dia_diem WHERE ma='P1'`).n, 1);
-            assert.equal(verify.get(`SELECT COUNT(*) n FROM dia_diem WHERE ma='P2'`).n, 0);
-            verify.close();
-            resolve();
-          } catch (err) { reject(err); }
-        });
-      }, 200);
+      let out = '';
+      const onData = (d) => { out += d; if (out.includes('LOCKED_READY')) { child1.stdout.off('data', onData); resolve(); } };
+      child1.stdout.on('data', onData);
+      closed.then((code) => reject(new Error(`tiến trình 1 thoát (${code}) trước khi giữ khóa: ${err1}`)));
     });
+    const res2 = spawnSync(process.execPath, ['-e', p2Code], { encoding: 'utf8', timeout: 15000 });
+    child1.stdin.end();   // cho tiến trình 1 COMMIT và thoát
+    const code1 = await closed;
+    assert.equal(code1, 0, err1);
+    assert.match(res2.stdout, /^LOCKED:/, 'tiến trình thứ hai phải bị chặn ghi khi tiến trình thứ nhất đang giữ khóa');
+    const verify = openDatabase(dbPath, { driver: 'node:sqlite' });
+    try {
+      assert.equal(verify.get(`SELECT COUNT(*) n FROM dia_diem WHERE ma='P1'`).n, 1);
+      assert.equal(verify.get(`SELECT COUNT(*) n FROM dia_diem WHERE ma='P2'`).n, 0);
+    } finally { verify.close(); }
   } finally {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
   }

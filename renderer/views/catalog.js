@@ -142,7 +142,7 @@
         draw();
       }
       v.append(App.pageHead(c.label, null,
-        arg === 'xe' ? h('button', { class: 'btn ghost', onclick: () => App.go('import') }, 'Import danh mục xe') : null,
+        arg === 'xe' && App.navAllowed('import') ? h('button', { class: 'btn ghost', onclick: () => App.go('import') }, 'Import danh mục xe') : null,
         h('input', { placeholder: 'Tìm…', onchange: (e) => { search = e.target.value.trim(); load(); } }), h('button', { class: 'btn', 'data-act': 'add', hidden: !App.canWrite(arg), onclick: () => editDialog(arg, null, { onDone: load }) }, '+ Thêm')), body);
       await load();
     },

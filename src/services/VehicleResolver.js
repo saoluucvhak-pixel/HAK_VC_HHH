@@ -25,7 +25,9 @@ class VehicleResolver {
     const k = normalizePlate(plateRaw);
     const list = this.byPlate.get(k);
     if (!list) return { status: this.known.has(k) ? 'UNKNOWN_CARRIER' : 'UNKNOWN_VEHICLE', carrierId: null };
-    const d = String(date).slice(0, 10);
+    // Thiếu/ sai ngày (null, '', 'abc') thì không so được với lịch sử: không tự gán đơn vị theo kiểu so chuỗi 'null' > '2026-…'.
+    const d = date == null ? '' : String(date).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { status: 'UNKNOWN_CARRIER', carrierId: null };
     const hit = list.filter((h) => (h.tu_ngay == null || h.tu_ngay <= d) && (h.den_ngay == null || d <= h.den_ngay));
     if (hit.length === 0) return { status: 'UNKNOWN_CARRIER', carrierId: null };
     if (hit.length > 1) return { status: 'AMBIGUOUS_VEHICLE', carrierId: null, candidates: hit };

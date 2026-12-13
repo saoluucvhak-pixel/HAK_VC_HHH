@@ -91,7 +91,7 @@
           h('div', { class: 'grid g4', style: { marginBottom: '14px' } },
             kpi('Cần đối chiếu', fmt.int(k.can_doi_chieu), 'phiếu'),
             kpi('Phiếu đã chốt kỳ', fmt.int(k.da_chot || 0), 'phiếu', { onClick: () => App.go('lock') })),
-          d.giamDinh && d.giamDinh.kl_giam_dinh_tan !== null ? h('div', { class: 'grid g3', style: { marginBottom: '14px' } }, kpi('KL cân (tấn)', fmt.tan(k.tong_kg / 1000)), kpi('KL giám định (tấn)', fmt.tan(d.giamDinh.kl_giam_dinh_tan)),
+          d.giamDinh && d.giamDinh.kl_giam_dinh_tan !== null ? h('div', { class: 'grid g3', style: { marginBottom: '14px' } }, kpi('KL cân (tấn)', fmt.tan(k.tong_tan_can ?? k.tong_kg / 1000), k.chua_tinh && k.chua_tinh.so_chuyen ? `gồm cả ${fmt.int(k.chua_tinh.so_chuyen)} phiếu chưa tính giá` : ''), kpi('KL giám định (tấn)', fmt.tan(d.giamDinh.kl_giam_dinh_tan)),
             kpi('Chênh giám định − cân', fmt.tan(d.giamDinh.chenh_giam_dinh_tan), `tấn (${d.giamDinh.chenh_giam_dinh_pct}%) — chỉ để đối chiếu, cước tính theo KL cân`)) : "",
           h('div', { class: 'grid g2' },
             h('div', { class: 'card' }, h('h3', {}, 'Khối lượng theo ngày (tấn)'), columns(d.byDate, 'tong_tan', 'label', fmt.tan)),

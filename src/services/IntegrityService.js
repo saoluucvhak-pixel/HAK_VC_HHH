@@ -1,4 +1,5 @@
 'use strict';
+const { fmtVN } = require('../utils/numfmt');
 /**
  * Kiểm tra toàn vẹn dữ liệu (CHỈ ĐỌC — không tự sửa/xóa/gộp gì): phát hiện phiếu trùng danh tính, liên kết mồ côi, lệch bộ đếm, lệch tiền.
  * Mỗi mục: {id, title, severity: 'LOI' | 'CANH_BAO', count, sample[]}. Dùng cho màn Backup/Hệ thống và script `npm run integrity`.
@@ -32,7 +33,7 @@ class IntegrityService {
       db.all(`SELECT business_key, COUNT(*) so_ban, group_concat(id) ids, group_concat(so_phieu) so_phieu FROM phieu_can
               WHERE trang_thai='ACTIVE' AND business_key IS NOT NULL GROUP BY business_key HAVING COUNT(*) > 1 ORDER BY business_key`),
       'Xem từng cặp, xóa mềm bản nhập sau nếu đúng là cùng một phiếu cân; hệ thống không tự xóa.');
-    add('KL_BAT_THUONG', `Phiếu có KL ngoài khoảng hợp lý (dưới ${lim.lo} kg hoặc trên ${lim.hi} kg/chuyến) — nghi sai đơn vị tấn/kg`, 'LOI',
+    add('KL_BAT_THUONG', `Phiếu có KL ngoài khoảng hợp lý (dưới ${fmtVN(lim.lo, 0, 3)} kg hoặc trên ${fmtVN(lim.hi, 0, 3)} kg/chuyến) — nghi sai đơn vị tấn/kg`, 'LOI',
       db.all(`SELECT id, so_phieu, kl_hang_kg FROM phieu_can WHERE trang_thai='ACTIVE' AND (kl_hang_kg < ? OR kl_hang_kg > ?)`, [lim.lo, lim.hi]),
       'Sửa KL của phiếu (kèm lý do) hoặc xóa mềm và nhập lại từ file đã sửa đơn vị.');
 
@@ -49,7 +50,7 @@ class IntegrityService {
               LEFT JOIN chot_ky_snapshot s ON s.chot_ky_id=p.chot_ky_id AND s.phieu_can_id=p.id WHERE s.id IS NULL`));
     add('CHOT_LECH_SO_LIEU', 'Kỳ đã chốt: tổng snapshot khác số đã ghi trên kỳ (số phiếu/kg)', 'LOI',
       db.all(`SELECT k.id, k.ma, k.so_phieu, COUNT(s.id) so_snapshot, k.tong_kg, SUM(s.kl_hang_kg) kg_snapshot FROM chot_ky k LEFT JOIN chot_ky_snapshot s ON s.chot_ky_id=k.id
-              WHERE k.trang_thai='DA_CHOT' GROUP BY k.id HAVING COUNT(s.id)<>k.so_phieu OR COALESCE(SUM(s.kl_hang_kg),0)<>k.tong_kg`));
+              WHERE k.trang_thai='DA_CHOT' GROUP BY k.id HAVING COUNT(s.id)<>k.so_phieu OR ABS(COALESCE(SUM(s.kl_hang_kg),0)-COALESCE(k.tong_kg,0))>1e-6`));
 
     // 3) nhập liệu
     add('BATCH_LECH_DEM', 'Lô import: số phiếu đã ghi khác bộ đếm của lô', 'CANH_BAO',

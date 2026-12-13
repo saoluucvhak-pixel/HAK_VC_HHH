@@ -98,8 +98,11 @@ test(`B01 nhiều tài khoản: 0.10.0 → ${currentVersion} → rollback 0.10.0
     assert.equal(after.installIdInDb, 0, 'nâng cấp không tự sinh installId trong DB');
     assert.deepEqual(newLogin, oldLogin, 'quyền thực tế từng vai trò không đổi so với 0.10.0');
     assert.deepEqual(NEW.perms.ROLE_PERMS, OLD.perms.ROLE_PERMS, 'bảng quyền theo vai trò không đổi');
+    // v0.11.9: hai kênh CHỈ ĐỌC được hạ xuống mức xem có chủ đích (không ghi DB); mọi kênh khác phải giữ nguyên.
+    const INTENDED = new Map([['recon.weight', 'xem'], ['price.previewFuel', 'xem']]);
     for (const [channel, permission] of OLD.perms.CHANNEL_PERM) {
       const current = NEW.perms.CHANNEL_PERM.get(channel);
+      if (INTENDED.has(channel)) { assert.equal(current, INTENDED.get(channel), channel); continue; }
       if (current === undefined) {
         // A retired endpoint must not silently reappear in the dispatcher.
         assert.equal(Object.hasOwn(rt.handlers, channel), false, channel);

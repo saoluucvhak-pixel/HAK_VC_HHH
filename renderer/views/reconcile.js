@@ -15,7 +15,7 @@
       const d = await api('recon.results', { batchId: batch.id, ket_qua: st.ket_qua || null, limit: 500 });
       const diffCls = (r, col) => (r.diffs.some((x) => x.cot === col) ? 'diff-old' : '');
       const cell = (key, f) => (r) => h('span', { class: key.diff ? diffCls(r, key.diff) : '' }, r[key.col] === null || r[key.col] === undefined ? '' : f(r[key.col]));
-      const resolve = (r) => App.modal({ title: 'Xử lý dòng lệch', actions: [{ label: 'Đóng', primary: false }, ...['CHAP_NHAN_A', 'CHAP_NHAN_B', 'DIEU_CHINH', 'BO_QUA'].map((x) => ({ label: XL[x], cls: x === 'BO_QUA' ? 'ghost' : '', onClick: async () => {
+      const resolve = (r) => App.modal({ title: 'Xử lý dòng lệch', actions: [{ label: 'Đóng', primary: false }, ...['CHAP_NHAN_A', 'CHAP_NHAN_B', 'DIEU_CHINH', 'BO_QUA'].map((x) => ({ label: XL[x], act: 'recon-resolve', cls: x === 'BO_QUA' ? 'ghost' : '', onClick: async () => {
         const ok = await call('recon.resolve', { id: r.id, xu_ly: x, note: note.value }, 'Đã ghi nhận'); if (!ok) return false; load();
       } }))], body: h('div', {}, h('p', {}, kq(r.ket_qua), ' ', h('b', {}, r.a_so_phieu || r.b_so_phieu || ''), ' — hiện: ', XL[r.xu_ly]),
         r.diffs.length ? table({ columns: [{ key: 'cot', label: 'Cột' }, { key: 'he_thong', label: 'Hệ thống', num: true, fmt: (x) => typeof x === 'number' ? fmt.money2(x) : x }, { key: 'doi_tac', label: 'Đối tác', num: true, fmt: (x) => typeof x === 'number' ? fmt.money2(x) : x }, { key: 'chenh', label: 'Chênh', num: true, fmt: (x) => (x === null ? '' : fmt.money2(x)) }], rows: r.diffs }) : null,

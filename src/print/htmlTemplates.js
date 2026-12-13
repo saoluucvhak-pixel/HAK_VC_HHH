@@ -4,6 +4,7 @@ const { dmy } = require('./documents');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nf = require('../utils/numfmt').fmtVN;   // không ra "-0"
+const { sum: dsum } = require('../utils/money');
 const money = (n) => nf(n, 0);
 const tan = (n) => nf(n, 3);
 
@@ -73,8 +74,10 @@ function reconHtml(doc) {
 
 function statementHtml(doc) {
   const { st, benA, benB } = doc;
-  const kg = (l) => Math.round(Number(l.tong_tan) * 1000);
-  const lines = st.lines.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${esc(l.tuyen_ten)}</td><td class="c">${nf(l.so_xe)}</td><td class="c">${nf(l.so_chuyen)}</td><td class="n">${nf(kg(l))}</td><td class="n">${tan(l.tong_tan)}</td><td class="n">${money(l.don_gia)}</td><td class="n">${money(l.thanh_tien)}</td></tr>`).join('');
+  // KL kg lấy thẳng tong_kg (giữ phần lẻ như 19.250,5); chỉ suy từ tấn khi thiếu.
+  const kgOf = (x) => (x && x.tong_kg != null && x.tong_kg !== '' ? Number(x.tong_kg) : Number(x && x.tong_tan) * 1000);
+  const kg = (l) => nf(kgOf(l), 0, 3);
+  const lines = st.lines.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${esc(l.tuyen_ten)}</td><td class="c">${nf(l.so_xe)}</td><td class="c">${nf(l.so_chuyen)}</td><td class="n">${kg(l)}</td><td class="n">${tan(l.tong_tan)}</td><td class="n">${money(l.don_gia)}</td><td class="n">${money(l.thanh_tien)}</td></tr>`).join('');
   const vat = st.vatLines.map((v) => `<tr><td class="l">Thuế GTGT ${v.vat_percent}% (trên ${money(v.thanh_tien)})</td><td class="v">${money(v.tien_vat)}</td></tr>`).join('');
   const p1 = `${national}<h1>${esc(doc.tieu_de || 'BẢNG KÊ CHI PHÍ VẬN CHUYỂN')}</h1><div class="center">${esc(doc.period)}</div>
     ${doc.notice ? `<div class="center"><b>${esc(doc.notice)}</b></div>` : ''}
@@ -83,36 +86,36 @@ function statementHtml(doc) {
     <div style="margin-top:4mm">${partyBlock('BÊN A (Bên thuê vận chuyển)', benA)}${partyBlock('BÊN B (Bên vận chuyển)', benB)}
     ${doc.extra ? `<div class="muted">Phạm vi lọc: ${esc(doc.extra)}</div>` : ''}</div>
     <table><thead><tr><th style="width:9mm">STT</th><th>Tuyến vận chuyển</th><th style="width:12mm">Số xe</th><th style="width:15mm">Số chuyến</th><th style="width:23mm">KL (kg)</th><th style="width:22mm">KL (tấn)</th><th style="width:22mm">Đơn giá (đ/tấn)</th><th style="width:28mm">Thành tiền (đ)</th></tr></thead>
-    <tbody>${lines}<tr class="tot"><td></td><td>CỘNG</td><td></td><td class="c">${nf(st.so_chuyen)}</td><td class="n">${nf(Math.round(st.tong_tan * 1000))}</td><td class="n">${tan(st.tong_tan)}</td><td></td><td class="n">${money(st.tien_truoc_vat)}</td></tr></tbody></table>
+    <tbody>${lines}<tr class="tot"><td></td><td>CỘNG</td><td></td><td class="c">${nf(st.so_chuyen)}</td><td class="n">${kg(st)}</td><td class="n">${tan(st.tong_tan)}</td><td></td><td class="n">${money(st.tien_truoc_vat)}</td></tr></tbody></table>
     <table class="sum"><tr><td class="l"><b>Cộng tiền hàng (chưa VAT)</b></td><td class="v"><b>${money(st.tien_truoc_vat)}</b></td></tr>${vat}<tr><td class="l"><b>TỔNG CỘNG THANH TOÁN</b></td><td class="v"><b>${money(st.tong_tien)}</b></td></tr></table>
     <div class="words">Bằng chữ: ${esc(doc.bangChu)}</div>
     <div class="note">Ghi chú: thành tiền từng dòng đơn giá làm tròn đến đồng; thuế GTGT tính một lần trên tổng thành tiền cùng thuế suất, làm tròn đến đồng. Cước tính theo khối lượng cân thực tế. Chi tiết theo xe và phiếu cân xem Phụ lục.</div>
     ${st.so_chuyen_chua_tinh_gia ? `<div class="warn">Lưu ý: còn ${st.so_chuyen_chua_tinh_gia} chuyến chưa tính được giá, chưa nằm trong bảng kê này.</div>` : ''}
     <div class="date">${dateLine(benB)}</div>${signParties(benA, benB)}`;
-  const vrows = st.vehicles.map((v, i) => `<tr><td class="c">${i + 1}</td><td>${esc(v.bien_so)}</td><td>${esc(v.tuyen)}</td><td class="c">${nf(v.so_chuyen)}</td><td class="n">${nf(Math.round(v.tong_tan * 1000))}</td><td class="n">${tan(v.tong_tan)}</td><td class="n">${typeof v.don_gia === 'number' ? money(v.don_gia) : esc(v.don_gia)}</td><td class="n">${money(v.thanh_tien)}</td></tr>`).join('');
-  const vs = (k) => st.vehicles.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  const vrows = st.vehicles.map((v, i) => `<tr><td class="c">${i + 1}</td><td>${esc(v.bien_so)}</td><td>${esc(v.tuyen)}</td><td class="c">${nf(v.so_chuyen)}</td><td class="n">${kg(v)}</td><td class="n">${tan(v.tong_tan)}</td><td class="n">${typeof v.don_gia === 'number' ? money(v.don_gia) : esc(v.don_gia)}</td><td class="n">${money(v.thanh_tien)}</td></tr>`).join('');
+  const vs = (k) => Number(dsum(st.vehicles.map((x) => Number(x[k]) || 0)));   // Decimal: không sai số float
   const pv = `<div class="pb"></div><h2>PHỤ LỤC 1 — BẢNG KÊ VẬN CHUYỂN THEO XE (${esc(benB.ma)})</h2><div class="muted">${esc(doc.period)} · số phân bổ theo xe, chưa làm tròn (tham khảo)</div>
     <table><thead><tr><th>STT</th><th>Biển số</th><th>Tuyến</th><th>Số chuyến</th><th>KL (kg)</th><th>KL (tấn)</th><th>Đơn giá</th><th>Thành tiền (đ)</th></tr></thead>
-    <tbody>${vrows}<tr class="tot"><td></td><td>CỘNG</td><td></td><td class="c">${nf(vs('so_chuyen'))}</td><td class="n">${nf(Math.round(vs('tong_tan') * 1000))}</td><td class="n">${tan(vs('tong_tan'))}</td><td></td><td class="n">${money(vs('thanh_tien'))}</td></tr></tbody></table>`;
-  const kgSum = doc.tickets.reduce((a, x) => a + (Number(x.kl_hang_kg) || 0), 0);
-  const trs = doc.tickets.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x.so_phieu)}</td><td class="c">${esc(dmy((x.ngay_gio_can_1 || '').slice(0, 10)))} ${esc((x.ngay_gio_can_1 || '').slice(11, 16))}</td><td>${esc(x.bien_so)}</td><td>${esc(x.noi_xuat || x.noi_xuat_goc)}</td><td>${esc(x.noi_den)}</td><td class="n">${nf(x.kl_hang_kg)}</td><td class="n">${tan(x.kl_hang_tan)}</td><td class="n">${money(x.don_gia)}</td></tr>`).join('');
+    <tbody>${vrows}<tr class="tot"><td></td><td>CỘNG</td><td></td><td class="c">${nf(vs('so_chuyen'))}</td><td class="n">${nf(st.vehicles.every((v) => v.tong_kg != null) ? vs('tong_kg') : Number(vs('tong_tan')) * 1000, 0, 3)}</td><td class="n">${tan(vs('tong_tan'))}</td><td></td><td class="n">${money(vs('thanh_tien'))}</td></tr></tbody></table>`;
+  const kgSum = Number(dsum(doc.tickets.map((x) => Number(x.kl_hang_kg) || 0)));
+  const trs = doc.tickets.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x.so_phieu)}</td><td class="c">${esc(dmy((x.ngay_gio_can_1 || '').slice(0, 10)))} ${esc((x.ngay_gio_can_1 || '').slice(11, 16))}</td><td>${esc(x.bien_so)}</td><td>${esc(x.noi_xuat || x.noi_xuat_goc)}</td><td>${esc(x.noi_den)}</td><td class="n">${nf(x.kl_hang_kg, 0, 3)}</td><td class="n">${tan(x.kl_hang_tan)}</td><td class="n">${money(x.don_gia)}</td></tr>`).join('');
   const p3 = `<div class="pb"></div><h2>PHỤ LỤC ${doc.recon ? 3 : 2} — DANH SÁCH PHIẾU CÂN (${esc(benB.ma)})</h2><div class="muted">${esc(doc.period)} · ${doc.tickets.length} phiếu nằm trong bảng kê</div>
     <table><thead><tr><th>STT</th><th>Số phiếu</th><th>Ngày giờ cân</th><th>Biển số</th><th>Nơi xuất</th><th>Nơi đến</th><th>KL (kg)</th><th>KL (tấn)</th><th>Đơn giá</th></tr></thead>
-    <tbody>${trs}<tr class="tot"><td></td><td>CỘNG</td><td></td><td></td><td></td><td class="c">${doc.tickets.length} phiếu</td><td class="n">${nf(kgSum)}</td><td class="n">${tan(kgSum / 1000)}</td><td></td></tr></tbody></table>`;
+    <tbody>${trs}<tr class="tot"><td></td><td>CỘNG</td><td></td><td></td><td></td><td class="c">${doc.tickets.length} phiếu</td><td class="n">${nf(kgSum, 0, 3)}</td><td class="n">${tan(kgSum / 1000)}</td><td></td></tr></tbody></table>`;
   return wrap(`Bảng kê ${benB.ma}`, p1 + pv + (doc.recon ? reconHtml(doc).replace('<div class="pb"></div>', '<div class="pb"></div>') : '') + p3);
 }
 
 function reportHtml(doc) {
   const { def, rows, tot } = doc;
   const head = ['STT', def.key, def.extra.header, 'Số chuyến', 'KL cân (kg)', 'KL cân (tấn)', ...(def.dot ? ['KL giám định (tấn)', 'Chênh (GĐ − cân)'] : []), 'Đơn giá (đ/tấn)', 'Thành tiền (đ)', 'VAT (đ)', 'Tổng tiền (đ)'];
-  const tr = rows.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x.label)}</td><td class="${def.extra.int ? 'c' : ''}">${esc(x[def.extra.key])}</td><td class="c">${nf(x.so_chuyen)}</td><td class="n">${nf(x.tong_kg)}</td><td class="n">${tan(x.tong_tan)}</td>
+  const tr = rows.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${esc(x.label)}</td><td class="${def.extra.int ? 'c' : ''}">${esc(x[def.extra.key])}</td><td class="c">${nf(x.so_chuyen)}</td><td class="n">${nf(x.tong_kg, 0, 3)}</td><td class="n">${tan(x.tong_tan)}</td>
     ${def.dot ? `<td class="n">${tan(x.kl_giam_dinh_tan)}</td><td class="n">${tan(x.chenh_giam_dinh_tan)}</td>` : ''}<td class="n">${esc((x.don_gia || []).map((g) => money(g)).join(' / '))}</td><td class="n">${money(x.tien_truoc_vat)}</td><td class="n">${money(x.tien_vat)}</td><td class="n">${money(x.tong_tien)}</td></tr>`).join('');
   const body = `<h1>${esc(doc.title)}</h1>${doc.benA.ten ? `<div class="center"><b>${esc(doc.benA.ten)}</b></div>` : ''}
     <div class="center muted">${doc.filters.length ? esc(doc.filters.map(([k, v]) => `${k}: ${v}`).join(' · ')) : 'Phạm vi: toàn bộ dữ liệu'}</div>
     <div class="center muted">Số tiền theo dòng là số phân bổ chưa làm tròn (tham khảo); số thanh toán chính thức theo "Bảng kê thanh toán".</div>
     ${doc.chuaTinh ? `<div class="warn center">Lưu ý: còn ${doc.chuaTinh} chuyến chưa tính được giá, chưa nằm trong số liệu tiền.</div>` : ''}
     <table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${tr}
-    <tr class="tot"><td></td><td>CỘNG</td><td></td><td class="c">${nf(tot.so_chuyen)}</td><td class="n">${nf(tot.tong_kg)}</td><td class="n">${tan(tot.tong_tan)}</td>${def.dot ? '<td></td><td></td>' : ''}<td></td><td class="n">${money(tot.tien_truoc_vat)}</td><td class="n">${money(tot.tien_vat)}</td><td class="n">${money(tot.tong_tien)}</td></tr></tbody></table>
+    <tr class="tot"><td></td><td>CỘNG</td><td></td><td class="c">${nf(tot.so_chuyen)}</td><td class="n">${nf(tot.tong_kg, 0, 3)}</td><td class="n">${tan(tot.tong_tan)}</td>${def.dot ? '<td></td><td></td>' : ''}<td></td><td class="n">${money(tot.tien_truoc_vat)}</td><td class="n">${money(tot.tien_vat)}</td><td class="n">${money(tot.tong_tien)}</td></tr></tbody></table>
     ${sign({ title: 'NGƯỜI LẬP BIỂU', name: doc.benA.nguoi_lap || '' }, { title: 'KẾ TOÁN TRƯỞNG / PHỤ TRÁCH', name: '' })}`;
   return wrap(doc.title, body, true);
 }

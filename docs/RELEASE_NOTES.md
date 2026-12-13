@@ -1,3 +1,17 @@
+# VC Cost 0.11.9 — Quyền chỉ đọc, giám định theo KL cân, không lộ đơn giá phiếu chưa tính giá, KL kg lẻ, tính lại khi sửa danh mục
+
+- Vai trò Xem và Nhập xem được KL đối chiếu theo xe và xem trước kỳ giá dầu; các thao tác xử lý đối chiếu, chốt kỳ và duyệt giá dầu vẫn cần quyền Duyệt.
+- Dashboard so KL giám định với KL cân của cả đợt (gồm phiếu chưa tính giá), khớp với Báo cáo theo đợt.
+- Báo cáo không còn hiện đơn giá của phiếu chưa tính giá; nhóm toàn phiếu chưa tính giá có tiền bằng 0.
+- KL (kg) trên Bảng kê, Excel và báo cáo giữ phần lẻ như 19.250,5; tổng tiền và kg cộng chính xác; kiểm tra toàn vẹn không còn báo lệch giả ở kỳ đã chốt có KL lẻ.
+- Phiếu thiếu ngày cân không còn bị tự gán đơn vị vận chuyển.
+- Sửa địa điểm, tuyến hoặc bảng giá thì các phiếu chưa chốt liên quan được tính lại ngay; phiếu đã chốt giữ nguyên.
+- Nút ghi dữ liệu ẩn đúng theo quyền; Cài đặt sao lưu nhận số kiểu Việt Nam; bảng tính đơn giá ghi "đ/chuyến" cho tuyến tính theo chuyến.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.8 — Đối chiếu lại khi tiền đổi, áp dụng bảng tính bỏ qua tuyến trùng ngày, số kiểu VN ở Bảng giá, ngày in theo giờ VN
 
 - Phiếu đã Khớp hoặc Lệch tự về "Chưa đối chiếu" khi tính lại làm đổi đơn vị vận chuyển, đơn giá hoặc số tiền, và khi sửa loại hàng; mỗi lần đưa về được ghi vào nhật ký.

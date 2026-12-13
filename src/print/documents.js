@@ -5,6 +5,8 @@
  *  - reportDoc: báo cáo tổng hợp theo xe / đơn vị / nơi xuất / ngày / đợt.
  */
 const { docTienBangChu } = require('../utils/vnNumber');
+const { isPriced } = require('../services/StatementService');
+const { sum: dsum } = require('../utils/money');
 const { asIds, oneId } = require('../utils/filterIds');
 
 const { dmy, dmyHm, todayLocal } = require('../utils/datetime');
@@ -76,7 +78,8 @@ function statementDoc(app, filter = {}, opt = {}) {
   const rn = routeNames(app);
   st.lines.forEach((l) => { l.tuyen_ten = st.ky_chot ? l.tuyen : (rn.get(l.tuyen_id) || l.tuyen); });
   const all = app.reports.tickets(filter, { offset: 0, limit: 10_000_000, sort: 'ngay_gio_can_1', dir: 'asc', approvedOnly: true }).rows;
-  const tickets = all.filter((t) => (t.trang_thai_tinh_gia === 'OK' || t.trang_thai_tinh_gia === 'LOCKED') && t.don_gia !== null);
+  // cùng điều kiện "đã tính giá" với StatementService.isPriced (OK/LOCKED, có đơn giá, có VAT, KL > 0) → chi tiết khớp đúng tổng bảng kê
+  const tickets = all.filter((t) => isPriced({ ...t, status: t.trang_thai_tinh_gia, vat_percent: t.ty_le_vat }));
   const period = dot ? `Đợt/Tàu: ${[dot.ten_tau, dot.voyage].filter(Boolean).join(' ')} (${dot.ma_dot})${dot.tu_ngay ? ` — ${dmy(dot.tu_ngay)} → ${dmy(dot.den_ngay)}` : ''}`
     : (() => {   // không lọc ngày → lấy khoảng ngày thực tế của các phiếu trong bảng kê
       const ds = tickets.map((t) => (t.ngay_can || '').slice(0, 10)).filter(Boolean).sort();
@@ -108,7 +111,7 @@ function reportDoc(app, kind, filter = {}) {
   const def = REPORTS[kind];
   if (!def) throw new Error(`Báo cáo không tồn tại: ${kind}`);
   const rows = app.reports[def.fn](filter).map((r) => ({ ...r, label: def.date ? dmy(r.label) : r.label }));
-  const sum = (k) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  const sum = (k) => Number(dsum(rows.map((r) => Number(r[k]) || 0)));   // cộng bằng Decimal: không sai số float ở tổng tiền/tấn
   const tot = { so_chuyen: sum('so_chuyen'), tong_kg: sum('tong_kg'), tong_tan: sum('tong_tan'), tien_truoc_vat: sum('tien_truoc_vat'), tien_vat: sum('tien_vat'), tong_tien: sum('tong_tien') };
   return {
     kind, def, title: def.title, rows, tot, chuaTinh: sum('chua_tinh_gia'), filters: filterLabels(app, filter), benA: companyInfo(app),
