@@ -2,6 +2,22 @@
 
 Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đợt/tàu, hợp đồng, giá và kỳ điều chỉnh dầu. Quy trình gồm nhập, sửa, xóa, duyệt phiếu cân, tính cước, tổng hợp, đối chiếu, xuất chứng từ, chốt kỳ và bảo vệ dữ liệu theo công ty. Bảng kê xác định giá trị thanh toán. Theo dõi số dư và thu chi công nợ nằm ngoài phạm vi.
 
+## Nghiệm thu thay đổi v0.11.8
+
+- Phiếu đã Khớp/Lệch về "Chưa đối chiếu" khi tính lại làm đổi đơn vị vận chuyển, đơn giá hoặc số tiền (ghi `RESET_DOI_CHIEU`), và khi sửa loại hàng. "Áp dụng bảng tính đơn giá" bỏ qua tuyến đã có bảng giá bắt đầu đúng ngày áp dụng, vẫn tạo cho các tuyến còn lại và trả `{created, skipped}`. Bảng giá nhận số kiểu Việt Nam như "38,5". Ngày mặc định khi in lấy theo giờ máy. [PR #71](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/71)
+- Đồng bộ giao diện: chữ trên nút thương hiệu và nút đỏ/vàng đọc rõ ở chế độ tối, bỏ biến màu không tồn tại và màu cứng chỉ hợp nền sáng, cửa sổ Kích hoạt và Chọn công ty dùng chung font, token màu, bo góc 8px và chế độ sáng/tối. Ô số ở Đối chiếu và Cài đặt đọc kiểu Việt Nam. [PR #72](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/72)
+- Commit nguồn trên main `6a031fd3bc8249186d46ede0aea6923c5595643e`. Linux đạt 396/397 ca, 1 ca DPAPI dành cho Windows. Windows đạt 397/397. Bộ tổng hợp 25/25, ma trận 0 dòng bị gắn cờ, Excel V.47 khớp mọi chỉ tiêu. B01 bốn vai trò đạt từ 0.10.0 lên 0.11.8 và rollback trên bản sao. [Linux PR #71 49053418339](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49053418339) · [Windows PR #71 49053418361](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49053418361) · [Linux PR #72 49055639152](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49055639152) · [Windows PR #72 49055639142](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49055639142) · [Linux main 49056699915](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49056699915) · [Windows main 49056699806](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49056699806)
+- Windows nghiệm thu `49057072372`, job `150899644714`, chạy tay với bộ cài trên đúng commit nguồn. [Windows build và nghiệm thu](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49057072372/job/150899644714)
+- Stable v0.11.8 được đăng từ artifact Windows trên. Đã tải lại bốn tệp và tính SHA-256 độc lập: hai EXE khớp SHA256SUMS.txt, tag và BUILD_INFO cùng trỏ đúng source SHA và Windows run. [Release 49059397883](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49059397883) · [Stable v0.11.8](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.8)
+- Hậu kiểm độc lập đạt 46/46 pha vòng đời trên đúng hai EXE đã đăng, 0 FAIL. ASAR khớp bản dựng đối chiếu sau khi loại tệp policy QA. NSIS Wizard, NSIS Edge và ACL/DPAPI đều đạt. Tài khoản Standard User cài và gỡ được, `QA_CHECK` trả mã 2, `GATE` trả mã 1 với `licenseRequired=true` và `appDbCreated=false`. [Release Audit 49059475757](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49059475757) · [Artifact hậu kiểm 16653371939](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49059475757/artifacts/16653371939)
+
+| Tệp Windows x64 | SHA-256 |
+|---|---|
+| [VC-Cost-0.11.8-Setup.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.8/VC-Cost-0.11.8-Setup.exe) | `4cc75bf955ef056226b8bcc7870d2a6eab772a6f9d3a6f7b802d1fc428ca463b` |
+| [VC-Cost-0.11.8-Portable.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.8/VC-Cost-0.11.8-Portable.exe) | `437250c6d36afb8d3d54c66ef20947624d8979abd388c18baf0727ac4feaf927` |
+| [SHA256SUMS.txt](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.8/SHA256SUMS.txt) | `8d30f04df784d8f01de73644a47e3b5bf9ee787752cf80edd2b7f67691c56e2e` |
+| [BUILD_INFO.json](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.8/BUILD_INFO.json) | `de436bfd6554917acbd0e01a72124d911d7f5545acbdf604731f268d936285e6` |
+
 ## Nghiệm thu thay đổi v0.11.6
 
 - Sửa chuyển đổi số thập phân trên Bảng giá và Bảng tính đơn giá, hiển thị số lít/chuyến trong kỳ điều chỉnh giá dầu, giới hạn IPC mở vị trí tệp và kiểm thao tác phiếu đã chốt. Tài xế hiện nhất quán trong danh sách, tìm kiếm và Excel. [PR #66](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/66)
