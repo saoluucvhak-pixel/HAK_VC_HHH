@@ -53,7 +53,7 @@
           if (r.secondary) App.toast(r.secondary.ok ? 'Bản sao phụ đã được kiểm tra SHA-256' : r.secondary.error, !r.secondary.ok);
           App.reload();
         } } }, 'Backup ngay'))),
-        h('div', { class: 'card' + (ex.nhac ? ' warn' : ''), 'data-export-status': ex.nhac ? 'nhac' : 'ok', style: ex.nhac ? { borderColor: 'var(--amber,#d4a017)', background: 'var(--amber-bg,#fff8e1)' } : {} },
+        h('div', { class: 'card' + (ex.nhac ? ' warn' : ''), 'data-export-status': ex.nhac ? 'nhac' : 'ok', style: ex.nhac ? { borderColor: 'var(--warnBd)', background: 'var(--warnBg)' } : {} },
           h('b', {}, 'Lần xuất ra ổ khác gần nhất: '), ex.last ? new Date(ex.last).toLocaleString('vi-VN', { hour12: false }) : 'chưa từng',
           ex.nhac ? h('p', { class: 'tag amber', style: { display: 'block', marginTop: '6px' } }, `⚠ ${ex.last ? `Đã quá ${ex.remindDays} ngày` : 'Chưa xuất lần nào'} — hãy xuất một bản sao lưu ra ổ khác (USB/ổ mạng) bằng nút "Xuất ra…" bên dưới. Sao lưu cùng ổ đĩa không bảo vệ khi hỏng ổ.`) : h('span', { class: 'muted' }, ` — nhắc lại sau ${ex.remindDays} ngày`),
           h('div', { style: { marginTop: '10px' } },
@@ -142,7 +142,7 @@
         h('div', { class: 'form-grid' }, ...editable.map(cmk)), saveCompany);
       const validNumbers = (fields) => {
         for (const [input, label] of fields) {
-          if (input.value !== '' && Number.isFinite(Number(input.value))) continue;
+          if (input.value !== '' && Number.isFinite(App.parseNum(input.value))) continue;
           App.toast(`${label}: nhập số hợp lệ.`, true);
           input.focus();
           return false;
@@ -151,7 +151,7 @@
       };
       const roundingCard = h('div', { class: 'card' }, h('h3', {}, 'Làm tròn theo bảng kê'), h('p', { class: 'muted' }, 'Số chữ số thập phân: 0 = đến đồng; −2 = đến trăm đồng.'),
           h('div', { class: 'form-grid' }, h('label', { class: 'field' }, 'Thành tiền mỗi dòng — số chữ số', f.la), h('label', { class: 'field' }, 'Kiểu', f.lm), h('label', { class: 'field' }, 'VAT — số chữ số', f.va), h('label', { class: 'field' }, 'Kiểu', f.vm)),
-          h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-rounding', onclick: async () => { if (!validNumbers([[f.la, 'Chữ số thành tiền'], [f.va, 'Chữ số VAT']])) return; await App.callConfirm('settings.set', { key: 'rounding', value: { level: 'STATEMENT', statement: { lineAmount: { digits: Number(f.la.value), mode: f.lm.value }, vat: { digits: Number(f.va.value), mode: f.vm.value } } } }, 'Đã lưu'); } }, 'Lưu')));
+          h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-rounding', onclick: async () => { if (!validNumbers([[f.la, 'Chữ số thành tiền'], [f.va, 'Chữ số VAT']])) return; await App.callConfirm('settings.set', { key: 'rounding', value: { level: 'STATEMENT', statement: { lineAmount: { digits: App.parseNum(f.la.value), mode: f.lm.value }, vat: { digits: App.parseNum(f.va.value), mode: f.vm.value } } } }, 'Đã lưu'); } }, 'Lưu')));
       const approvalCard = h('div', { class: 'card' }, h('h3', {}, 'Duyệt từng phiếu'), h('p', { class: 'muted' }, 'TẮT (mặc định): phiếu có hiệu lực ngay khi nhập. BẬT: phiếu mới nhập hoặc vừa sửa số liệu là "Nháp" — chưa vào Dashboard, Bảng kê, báo cáo, đối chiếu và chốt kỳ cho tới khi người có quyền Duyệt duyệt. Phiếu hiện có tính là Đã duyệt. Khi bật phân quyền, người nhập/sửa không tự duyệt phiếu của mình. Không tắt được khi còn phiếu Nháp.'),
           (() => { const on = !!(s.duyet_phieu && s.duyet_phieu.bat); const cb = h('input', { type: 'checkbox', checked: on, 'data-f': 'duyet-bat' });
             const tu = h('input', { type: 'checkbox', checked: !!(s.duyet_phieu && s.duyet_phieu.cho_tu_duyet), 'data-f': 'duyet-tu' });
@@ -173,9 +173,9 @@
       const weightCard = h('div', { class: 'card' }, h('h3', {}, 'Khối lượng hợp lý mỗi chuyến (kg)'), h('p', { class: 'muted' }, 'Phiếu có KL ngoài khoảng này bị chặn khi nhập/sửa (phát hiện KL ghi nhầm theo tấn hoặc thừa chữ số). Mặc định 100 – 100.000 kg.'),
           (() => { const k = s.kl_hop_ly || { min_kg: 100, max_kg: 100000 }; const lo = h('input', { type: 'number', min: 0, value: k.min_kg, 'data-f': 'kl-min' }), hi = h('input', { type: 'number', min: 1, value: k.max_kg, 'data-f': 'kl-max' });
             return h('div', {}, h('div', { class: 'form-grid' }, h('label', { class: 'field' }, 'Tối thiểu (kg)', lo), h('label', { class: 'field' }, 'Tối đa (kg)', hi)),
-              h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-kl', onclick: async () => { if (!validNumbers([[lo, 'Khối lượng tối thiểu'], [hi, 'Khối lượng tối đa']])) return; await call('settings.set', { key: 'kl_hop_ly', value: { min_kg: Number(lo.value), max_kg: Number(hi.value) } }, 'Đã lưu ngưỡng khối lượng'); } }, 'Lưu ngưỡng'))); })());
+              h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-kl', onclick: async () => { if (!validNumbers([[lo, 'Khối lượng tối thiểu'], [hi, 'Khối lượng tối đa']])) return; await call('settings.set', { key: 'kl_hop_ly', value: { min_kg: App.parseNum(lo.value), max_kg: App.parseNum(hi.value) } }, 'Đã lưu ngưỡng khối lượng'); } }, 'Lưu ngưỡng'))); })());
       const timeCard = h('div', { class: 'card' }, h('h3', {}, 'Ngưỡng cảnh báo thời gian'), h('div', { class: 'form-grid' }, h('label', { class: 'field' }, 'Hai chuyến liên tiếp cách nhau tối thiểu (phút)', f.gap), h('label', { class: 'field' }, 'Một lần cân kéo dài tối đa (phút)', f.dur)),
-          h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-time-anomaly', onclick: async () => { if (!validNumbers([[f.gap, 'Khoảng cách giữa hai chuyến'], [f.dur, 'Thời lượng một lần cân']])) return; await call('settings.set', { key: 'time_anomaly', value: { ...ta, minGapMinutes: Number(f.gap.value), maxWeighDurationMinutes: Number(f.dur.value) } }, 'Đã lưu & cập nhật cảnh báo'); } }, 'Lưu')));
+          h('div', { class: 'row end', style: { marginTop: '10px' } }, h('button', { class: 'btn', 'data-act': 'save-time-anomaly', onclick: async () => { if (!validNumbers([[f.gap, 'Khoảng cách giữa hai chuyến'], [f.dur, 'Thời lượng một lần cân']])) return; await call('settings.set', { key: 'time_anomaly', value: { ...ta, minGapMinutes: App.parseNum(f.gap.value), maxWeighDurationMinutes: App.parseNum(f.dur.value) } }, 'Đã lưu & cập nhật cảnh báo'); } }, 'Lưu')));
       const backupCard = h('div', { class: 'card' }, h('h3', {}, 'Sao lưu tự động khi mở phần mềm'),
           h('p', { class: 'muted' }, 'Mỗi lần mở phần mềm, nếu bản sao lưu tự động gần nhất đã quá số ngày này thì tự sao lưu lại. Nhập 0 để tắt.'),
           h('div', { class: 'row', style: { alignItems: 'flex-end' } }, h('label', { class: 'field' }, 'Định kỳ sao lưu (ngày / lần)', bk),

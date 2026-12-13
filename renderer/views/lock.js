@@ -35,9 +35,9 @@
 
       const preview = async () => {
         const d = await call('lock.preview', scope()); if (!d) return;
-        const nhap = d.chua_duyet ? h('div', { class: 'card', style: { borderColor: 'var(--red,#c0392b)' } }, h('b', {}, `⚠ Còn ${fmt.int(d.chua_duyet)} phiếu Nháp chưa duyệt trong phạm vi — duyệt xong mới chốt được`)) : null;
+        const nhap = d.chua_duyet ? h('div', { class: 'card', style: { borderColor: 'var(--red)' } }, h('b', {}, `⚠ Còn ${fmt.int(d.chua_duyet)} phiếu Nháp chưa duyệt trong phạm vi — duyệt xong mới chốt được`)) : null;
         const un = d.chua_tinh_gia
-          ? h('div', { class: 'card', style: { borderColor: 'var(--red,#c0392b)' } }, h('b', {}, `⚠ Còn ${fmt.int(d.chua_tinh_gia)} phiếu chưa tính giá — phải xử lý xong mới chốt được`),
+          ? h('div', { class: 'card', style: { borderColor: 'var(--red)' } }, h('b', {}, `⚠ Còn ${fmt.int(d.chua_tinh_gia)} phiếu chưa tính giá — phải xử lý xong mới chốt được`),
             table({ columns: [{ key: 'trang_thai', label: 'Lý do', tag: true }, { key: 'so_chuyen', label: 'Số chuyến', fmt: 'int' }], rows: d.chua_tinh_theo_ly_do }))
           : null;
         App.clear(pv).append(

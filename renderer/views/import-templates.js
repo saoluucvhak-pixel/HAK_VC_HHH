@@ -217,7 +217,7 @@
               .map((col) => option(col.index, `${col.index + 1}. ${col.text}`, mapping[key] === col.index)));
             return h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, select), chosen, sampleCell);
           }))));
-        const helpBox = h('div', { class: 'card-subtle', style: { padding: '10px 14px', marginBottom: '10px', background: 'var(--zebra)', borderLeft: '3px solid var(--brand)', fontSize: '13px' } },
+        const helpBox = h('div', { class: 'card-subtle', style: { padding: '10px 14px', marginBottom: '10px', background: 'var(--th)', borderLeft: '3px solid var(--brand)', fontSize: '13px' } },
           h('strong', { style: { color: 'var(--brand)' } }, '💡 Hướng dẫn ghép trường ngày giờ & khối lượng:'),
           h('ul', { style: { margin: '4px 0 0', paddingLeft: '18px', lineHeight: '1.5' } },
             h('li', {}, h('b', {}, 'Ngày giờ cân: '), 'Nếu file có cột chung ngày giờ (VD: 05/10/2026 08:30), chọn ở ', h('em', {}, 'Ngày giờ cân 1'), '. Nếu tách riêng 2 cột (ngày riêng, giờ riêng), hãy chọn cột ngày ở ', h('em', {}, 'Ngày giờ cân 1'), ' và cột giờ ở ', h('em', {}, 'Giờ cân 1 (cột riêng)'), '. Phần mềm tự động ghép chuẩn.'),

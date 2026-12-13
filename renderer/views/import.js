@@ -176,7 +176,7 @@
           r.problems.forEach((p) => kids.push(h('p', { class: 'chk ' + (p.level === 'error' ? 'bad' : 'warn') }, (p.level === 'error' ? '✗ ' : '⚠ ') + p.text)));
           const ignoredWarn = r.problems.find((x) => x.text && x.text.includes('DƯỚI dòng "Tổng cộng"'));
           if (ignoredWarn) {
-            kids.push(h('div', { class: 'card', style: { borderColor: 'var(--amber)', background: 'var(--warnBg, rgba(237,161,0,.1))', marginTop: '10px' } },
+            kids.push(h('div', { class: 'card', style: { borderColor: 'var(--amber)', background: 'var(--warnBg)', marginTop: '10px' } },
               h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center' } },
                 h('div', {},
                   h('b', { style: { color: 'var(--amber)' } }, '⚠ Phát hiện nhiều khối dữ liệu con trong file:'),
@@ -310,7 +310,7 @@
         const T = S.prev.totals || {}; const kgf = (v) => `${fmt.kg(v)} kg (${fmt.tan(v / 1000)} tấn)`;
         const klCls = (T.ignored_below_total > 0) || (T.lech_kg !== null && T.lech_kg !== undefined && T.lech_kg !== 0) ? 'bad' : 'ok';
         if (T.ignored_below_total > 0) {
-          root.append(h('div', { class: 'card', style: { borderColor: 'var(--amber)', background: 'var(--warnBg, rgba(237,161,0,.1))', marginBottom: '12px' } },
+          root.append(h('div', { class: 'card', style: { borderColor: 'var(--amber)', background: 'var(--warnBg)', marginBottom: '12px' } },
             h('div', { class: 'row', style: { justifyContent: 'space-between', alignItems: 'center' } },
               h('div', {},
                 h('b', { style: { color: 'var(--amber)' } }, `⚠ Còn ${fmt.int(T.ignored_below_total)} dòng dữ liệu nằm dưới dòng "Tổng cộng" (dòng ${T.ignored_first_row}). File có thể chứa nhiều khối dữ liệu con.`),

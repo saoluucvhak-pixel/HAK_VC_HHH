@@ -362,7 +362,7 @@ const App = (() => {
       type: 'text',
       class: 'search',
       placeholder: 'Tìm phiếu cân, biển số xe, mã đợt / tàu (Ctrl+K)...',
-      style: { width: '100%', fontSize: '16px', padding: '12px 14px', borderRadius: '8px', border: '2px solid var(--accent, #1F4E79)', outline: 'none' }
+      style: { width: '100%', fontSize: '16px', padding: '12px 14px', borderRadius: '8px', border: '2px solid var(--brand)', outline: 'none' }
     });
     const resultsBox = h('div', { class: 'quick-results', style: { maxHeight: '380px', overflowY: 'auto', marginTop: '12px' } });
 
@@ -402,7 +402,7 @@ const App = (() => {
           for (const t of res.tickets) {
             resultsBox.append(h('div', {
               class: 'row hoverable',
-              style: { padding: '8px', borderBottom: '1px solid var(--border, #eee)', cursor: 'pointer' },
+              style: { padding: '8px', borderBottom: '1px solid var(--line)', cursor: 'pointer' },
               onclick: () => { close(); App.explainTicket(t.id); }
             },
               h('div', { class: 'grow' },
@@ -420,10 +420,10 @@ const App = (() => {
           for (const v of res.vehicles) {
             resultsBox.append(h('div', {
               class: 'row hoverable',
-              style: { padding: '8px', borderBottom: '1px solid var(--border, #eee)', cursor: 'pointer' },
+              style: { padding: '8px', borderBottom: '1px solid var(--line)', cursor: 'pointer' },
               onclick: () => { close(); go('vehicle', { bien_so: v.bien_so }); }
             },
-              h('div', { class: 'grow' }, h('b', { style: { color: 'var(--green, #2e7d32)' } }, v.bien_so)),
+              h('div', { class: 'grow' }, h('b', { style: { color: 'var(--green)' } }, v.bien_so)),
               h('span', { class: 'tag' }, v.don_vi ? `${v.don_vi} - ${v.don_vi_ten || ''}` : 'Chưa gán nhà xe')
             ));
           }
@@ -435,7 +435,7 @@ const App = (() => {
           for (const d of res.dots) {
             resultsBox.append(h('div', {
               class: 'row hoverable',
-              style: { padding: '8px', borderBottom: '1px solid var(--border, #eee)', cursor: 'pointer' },
+              style: { padding: '8px', borderBottom: '1px solid var(--line)', cursor: 'pointer' },
               onclick: () => { close(); go('dashboard', { dot_id: d.id }); }
             },
               h('div', { class: 'grow' }, h('b', {}, d.ma_dot), ` · Tàu: ${d.ten_tau || '—'} (Voyage: ${d.voyage || '—'})`),
@@ -607,5 +607,6 @@ const App = (() => {
     }
   });
 
-  return { h, clear, bindNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, printPreview, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
+  const parseNum = (v) => window.VnNumber.parseNumber(v); // cùng quy tắc parseNumber của backend (renderer/vnNumber.js)
+  return { h, clear, bindNum, parseNum, fmt, tag, api, call, callConfirm, pickFile, fileToPayload, canWrite, applyPerms, actionAllowed, saveExport, exportXlsx, exportTemplate, printPreview, toast, modal, confirmBox, promptBox, passwordBox, companyDraft, table, register, latestRender, viewId: () => current, go, reload, start, refreshInfo, refreshAuth, can, get auth() { return auth; }, logout, state, pageHead, STATUS_TAG, get info() { return info; } };
 })();

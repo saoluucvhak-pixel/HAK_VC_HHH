@@ -4,6 +4,8 @@
 - "Áp dụng bảng tính đơn giá" bỏ qua tuyến đã có bảng giá bắt đầu đúng ngày áp dụng (xem trước báo rõ lý do) và vẫn tạo bảng giá cho các tuyến còn lại.
 - Bảng giá nhận số thập phân kiểu Việt Nam như "38,5" hoặc "19.250,5" ở định mức dầu, tấn bình quân và giá dầu áp dụng.
 - Ngày mặc định khi in hợp đồng, bảng tính đơn giá và ở màn "Bảng tính đơn giá" lấy theo giờ Việt Nam, không còn lùi một ngày vào sáng sớm.
+- Giao diện đồng bộ hơn: chữ trên nút đọc rõ ở chế độ tối, cửa sổ Kích hoạt và Chọn công ty cùng font, màu và chế độ sáng/tối với màn hình chính.
+- Dung sai ở Đối chiếu và các ô số trong Cài đặt nhận số kiểu Việt Nam như "0,5".
 
 Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
 
