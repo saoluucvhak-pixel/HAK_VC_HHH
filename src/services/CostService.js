@@ -12,8 +12,11 @@ const { buildTimeline } = require('./TimeAnomalyService');
 const { toDb, fromDb } = require('../utils/dbMoney');
 const { fold } = require('../excel/columnMapping');
 
+/** Vị trí trong mảng next/cur của recalc(): don_vi_van_chuyen_id, don_gia, tien_truoc_vat, tien_vat, tong_tien — đổi thì phải đối chiếu lại. */
+const RECON_RECALC_IDX = [5, 8, 9, 11, 12];
+
 class CostService {
-  constructor(db, alerts, settings) { this.db = db; this.alerts = alerts; this.settings = settings; }
+  constructor(db, alerts, settings, audit = null) { this.db = db; this.alerts = alerts; this.settings = settings; this.audit = audit; }
 
   loadContext() {
     const db = this.db;
@@ -90,9 +93,17 @@ class CostService {
           t.don_vi_tinh, t.don_gia, t.tien_truoc_vat, t.ty_le_vat, t.tien_vat, t.tong_tien, t.trang_thai_tinh_gia];
         // Chỉ ghi khi kết quả thật sự đổi: tính lại hàng loạt không đổi gì thì không ghi lại (nhanh hơn, và updated_at phản ánh đúng lần đổi thật)
         if (next.some((v, i) => (v ?? null) !== (cur[i] ?? null))) {
+          // Đã đối chiếu (Khớp/Lệch) mà tính lại làm đổi tiền/đơn giá/đơn vị vận chuyển → kết quả đối chiếu cũ không còn đúng
+          const moneyChanged = RECON_RECALC_IDX.some((i) => (next[i] ?? null) !== (cur[i] ?? null));
+          const resetDc = moneyChanged && ['KHOP', 'LECH'].includes(t.trang_thai_doi_chieu);
           this.db.run(`UPDATE phieu_can SET xe_id=?, noi_xuat_id=?, noi_xuat=?, noi_den=?, tuyen_id=?, don_vi_van_chuyen_id=?, bang_gia_id=?,
                          don_vi_tinh=?, don_gia=?, tien_truoc_vat=?, ty_le_vat=?, tien_vat=?, tong_tien=?, trang_thai_tinh_gia=?,
-                         updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...next, t.id]);
+                         ${resetDc ? "trang_thai_doi_chieu='CHUA_DOI_CHIEU', " : ''}updated_at=strftime('%Y-%m-%dT%H:%M:%S','now','localtime') WHERE id=?`, [...next, t.id]);
+          if (resetDc && this.audit) {
+            const why = next[5] !== t.don_vi_van_chuyen_id ? 'đơn vị vận chuyển' : 'số tiền/đơn giá';
+            this.audit.log('RESET_DOI_CHIEU', 'phieu_can', t.id, { trang_thai_doi_chieu: t.trang_thai_doi_chieu },
+              { trang_thai_doi_chieu: 'CHUA_DOI_CHIEU' }, `Tính lại làm đổi ${why} nên cần đối chiếu lại`);
+          }
         }
         this.alerts.syncTicket(t.id, r.warnings, { so_phieu: t.so_phieu, bien_so: t.bien_so, noi_xuat: t.noi_xuat_goc });
       }

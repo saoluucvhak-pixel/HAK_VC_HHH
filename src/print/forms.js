@@ -9,6 +9,7 @@ const { oneId } = require('../utils/filterIds');
  * Mỗi đơn vị vận chuyển (Bên B) có bộ ký riêng cùng Bên A.
  */
 const { docTienBangChu } = require('../utils/vnNumber');
+const { todayLocal } = require('../utils/datetime');
 const { companyInfo, carrierInfo, filterLabels, dmy, contractFor } = require('./documents');
 const withContract = (app, d, ngay) => { const info = carrierInfo(d), c = contractFor(app, d.id, ngay); if (c) { if (c.so_hop_dong) info.so_hop_dong = c.so_hop_dong; if (c.ngay_ky) info.ngay_hop_dong = c.ngay_ky; if (c.noi_ky) info.noi_ky = c.noi_ky; } return info; };
 
@@ -128,7 +129,7 @@ function priceSteps(x, sh) {
 }
 
 function priceDoc(app, { ngay, gia_dau = null, dau_tu = null, dau_den = null, don_vi_id = null, tu_ngay = null, den_ngay = null } = {}) {
-  const sh = app.price.priceSheet({ ngay: ngay || new Date().toISOString().slice(0, 10), gia_dau, dau_tu, dau_den });
+  const sh = app.price.priceSheet({ ngay: ngay || todayLocal(), gia_dau, dau_tu, dau_den });
   const row = don_vi_id ? app.db.get('SELECT * FROM don_vi_van_chuyen WHERE id=?', [don_vi_id]) : null;
   const benB = row ? withContract(app, row, den_ngay || ngay) : null;
   const sections = sh.rows.map((x) => {

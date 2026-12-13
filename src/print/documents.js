@@ -7,7 +7,7 @@
 const { docTienBangChu } = require('../utils/vnNumber');
 const { asIds, oneId } = require('../utils/filterIds');
 
-const { dmy, dmyHm } = require('../utils/datetime');
+const { dmy, dmyHm, todayLocal } = require('../utils/datetime');
 
 function companyInfo(app) {
   const c = app.settings.get('company') || {};
@@ -45,7 +45,7 @@ function carrierInfo(b) {
 
 /** Hợp đồng còn hiệu lực của đơn vị vận chuyển tại ngày chứng từ (rơi về thông tin cũ trong đơn vị nếu chưa có). */
 function contractFor(app, donViId, ngay) {
-  const d = (ngay || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const d = (ngay || '').slice(0, 10) || todayLocal();
   const row = app.db.get(`SELECT * FROM hop_dong WHERE don_vi_van_chuyen_id=? AND trang_thai='ACTIVE' AND (tu_ngay IS NULL OR tu_ngay<=?) AND (den_ngay IS NULL OR den_ngay>=?) ORDER BY COALESCE(tu_ngay,'') DESC LIMIT 1`, [donViId, d, d])
     || app.db.get(`SELECT * FROM hop_dong WHERE don_vi_van_chuyen_id=? AND trang_thai='ACTIVE' ORDER BY COALESCE(tu_ngay,'') DESC LIMIT 1`, [donViId]);
   return row || null;

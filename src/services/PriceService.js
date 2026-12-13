@@ -51,9 +51,19 @@ class PriceService {
     const sh = this.priceSheet({ ngay: dayBefore(ngay_ap_dung), gia_dau });
     const items = sh.rows.filter((r) => r.phuong_thuc === 'DIEU_CHINH_DAU').map((r) => {
       const base = this.activeRule(r.tuyen_id, ngay_ap_dung) || this.activeRule(r.tuyen_id, dayBefore(ngay_ap_dung));
-      return { tuyen_id: r.tuyen_id, ma_tuyen: r.ma_tuyen, gia_cu: r.gia_hien_hanh, gia_moi: r.thieu ? null : r.gia_moi, skip: r.thieu ? 'Thiếu thông số để tính giá' : undefined, ...this._impact(r.tuyen_id, ngay_ap_dung, base) };
+      // Đã có bảng giá chung bắt đầu ĐÚNG ngày áp dụng: tạo thêm sẽ bị chặn khi ghi → bỏ qua tuyến này (như duyệt kỳ giá dầu)
+      const sameDay = this._sameDayGeneralRule(r.tuyen_id, ngay_ap_dung);
+      const skip = r.thieu ? 'Thiếu thông số để tính giá'
+        : sameDay ? `Đã có bảng giá ${sameDay.ma_bang_gia} bắt đầu đúng ngày áp dụng ${ngay_ap_dung}` : undefined;
+      return { tuyen_id: r.tuyen_id, ma_tuyen: r.ma_tuyen, gia_cu: r.gia_hien_hanh, gia_moi: r.thieu ? null : r.gia_moi, skip, ...this._impact(r.tuyen_id, ngay_ap_dung, base) };
     });
     return { ngay_ap_dung, gia_dau: Number(gia_dau), items };
+  }
+
+  /** Bảng giá chung (mọi đơn vị, mọi loại hàng) ACTIVE của tuyến bắt đầu đúng ngày `ngay` (null = không có). */
+  _sameDayGeneralRule(tuyenId, ngay) {
+    return this.db.get(`SELECT id, ma_bang_gia FROM bang_gia_van_chuyen WHERE trang_thai='ACTIVE' AND tuyen_id=?
+      AND don_vi_van_chuyen_id IS NULL AND loai_hang IS NULL AND tu_ngay=? LIMIT 1`, [tuyenId, ngay]) || null;
   }
 
   /** Đóng bảng giá cũ (nếu mở/chồng) rồi tạo bảng giá mới. Dùng trong transaction của caller. */
@@ -166,14 +176,16 @@ class PriceService {
 
   /** Áp dụng bảng tính thành phiên bản bảng giá mới từ ngày X cho các tuyến điều chỉnh theo dầu. */
   applySheet({ ngay_ap_dung, gia_dau }) {
-    if (!ngay_ap_dung || !(Number(gia_dau) > 0)) throw new ValidationError('Cần ngày áp dụng và giá dầu áp dụng');
-    const sh = this.priceSheet({ ngay: dayBefore(ngay_ap_dung), gia_dau });
-    const items = sh.rows.filter((r) => r.phuong_thuc === 'DIEU_CHINH_DAU' && !r.thieu);
-    if (!items.length) throw new ValidationError('Không có tuyến nào điều chỉnh theo dầu để áp dụng');
+    const pv = this.previewApplySheet({ ngay_ap_dung, gia_dau });
+    if (!pv.items.length) throw new ValidationError('Không có tuyến nào điều chỉnh theo dầu để áp dụng');
+    // Dùng cùng kết quả lọc với màn xem trước: tuyến bị bỏ qua (thiếu thông số / đã có giá đúng ngày) không làm hỏng cả đợt
+    const items = pv.items.filter((i) => !i.skip);
+    const skipped = pv.items.filter((i) => i.skip).map((i) => ({ tuyen_id: i.tuyen_id, ma_tuyen: i.ma_tuyen, skip: i.skip }));
+    if (!items.length) throw new ValidationError(`Không có tuyến nào áp dụng được từ ngày ${ngay_ap_dung}: ${skipped.map((i) => `${i.ma_tuyen} — ${i.skip}`).join('; ')}`);
     return this.db.tx(() => {
       const ids = items.map((r) => this.createVersion({ tuyen_id: r.tuyen_id, tu_ngay: ngay_ap_dung, gia_dau_ap_dung: Number(gia_dau), ghi_chu: 'Từ bảng tính đơn giá' }, { skipRecalc: true }));
       this.cost?.recalc({ all: true });
-      return { created: ids.length };
+      return { created: ids.length, skipped };
     });
   }
 

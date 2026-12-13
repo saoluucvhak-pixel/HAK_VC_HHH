@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.11.8] — Đối chiếu lại khi tiền đổi, áp dụng bảng tính bỏ tuyến trùng ngày, số và ngày theo kiểu Việt Nam, đồng bộ giao diện
+
+- Tính lại làm đổi đơn giá, thành tiền, VAT, tổng tiền hoặc đơn vị vận chuyển (duyệt kỳ giá dầu, sửa bảng giá, sửa lịch sử xe–đơn vị) thì phiếu đã đối chiếu Khớp/Lệch tự về Chưa đối chiếu, ghi RESET_DOI_CHIEU vào nhật ký kèm lý do. Sửa loại hàng trên phiếu cũng đưa phiếu về Chưa đối chiếu.
+- "Áp dụng bảng tính đơn giá": màn xem trước đánh dấu bỏ qua tuyến đã có bảng giá chung bắt đầu đúng ngày áp dụng (như duyệt kỳ giá dầu); khi áp dụng, các tuyến còn lại vẫn được tạo thay vì hủy cả đợt. Kết quả trả thêm danh sách tuyến bị bỏ qua.
+- Giao diện đọc số cùng quy tắc với backend (renderer/vn-number.js): nhận 38,5 · 19.250,5 · 38.563 · 1.000.000 ở Bảng giá, xem trước đơn giá, dung sai đối chiếu và cấu hình hệ thống.
+- Ngày mặc định khi in chứng từ, bảng tính đơn giá và trên màn Bảng tính đơn giá lấy theo giờ Việt Nam (trước đây lúc 00:00–06:59 lấy nhầm ngày hôm trước).
+- Đồng bộ giao diện: chữ trên nút màu thương hiệu dùng token --onBrand (chế độ tối không còn chữ trắng trên nền vàng), nút đỏ/cam đủ tương phản ở chế độ tối; bỏ các biến màu không tồn tại (--border, --amber-bg, --zebra) và màu dự phòng cứng; cửa sổ Kích hoạt và Chọn công ty dùng cùng phông Be Vietnam Pro, token màu, bo góc 8px, kiểu nút và chế độ sáng/tối với cửa sổ chính (renderer/fonts.css, renderer/theme.js).
+
+
 ## [0.11.7] — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
 
 - Chuỗi số nhập theo định dạng Việt Nam ("1.234.567,89", "38,563") được chuyển đúng qua parseNumber; chuỗi kiểu JS ("38.563") giữ "." là thập phân.

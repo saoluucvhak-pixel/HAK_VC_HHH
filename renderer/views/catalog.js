@@ -1,7 +1,7 @@
 'use strict';
 /** Danh mục (config-driven CRUD) + Bảng giá + Giá dầu / kỳ điều chỉnh. */
 (() => {
-  const { h, fmt, api, call, table, tag } = App;
+  const { h, fmt, api, call, table, tag, parseNum } = App;
   let CFG = null;
   const cfg = async () => CFG || (CFG = await api('catalog.config'));
 
@@ -36,7 +36,7 @@
   function readNumber(input, { positive = false, required = false } = {}) {
     const raw = input.value;
     if (raw === '' && !required) return undefined;
-    const n = Number(raw);
+    const n = parseNum(raw);
     if (raw !== '' && Number.isFinite(n) && (!positive || n > 0)) return n;
     const label = input.closest('label').firstChild.textContent;
     App.toast(`${label}: ${positive ? 'nhập số lớn hơn 0' : 'nhập số hợp lệ'}.`, true);
@@ -51,7 +51,7 @@
       const o = {};
       if (all.phuong_thuc) o.phuong_thuc = all.phuong_thuc.value;
       for (const k of CALC_KEYS.slice(1)) {
-        if (all[k] && all[k].value !== '') o[k] = Number(all[k].value);
+        if (all[k] && all[k].value !== '') { const n = parseNum(all[k].value); if (Number.isFinite(n)) o[k] = n; }
       }
       if (!o.don_gia_goc) { msg.textContent = ''; if (computed.don_gia_ap_dung) computed.don_gia_ap_dung.value = ''; if (computed.don_gia_dieu_chinh) computed.don_gia_dieu_chinh.value = ''; return; }
       const r = await api('price.calc', o);
@@ -213,7 +213,7 @@
   // ------------------------------------------------------------ Bảng tính đơn giá (như sheet "Giá dầu + Giá VC")
   App.register('pricecalc', {
     async render(v) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = App.todayLocal();
       const f = {}; const mk = (k, label, el, hint) => { f[k] = el; return h('label', { class: 'field' }, label, el, hint ? h('span', { class: 'hint' }, hint) : null); };
       const out = h('div', {});
       const params = () => {
@@ -266,7 +266,7 @@
             App.modal({ title: `Xem trước: mở giá mới từ ${fmt.date(pv.ngay_ap_dung)}`, wide: true,
               body: h('div', {}, impactTable(pv.items), h('p', { class: 'muted' }, `${okItems.length} tuyến sẽ có bảng giá mới; ${fmt.int(tong)} phiếu chưa chốt từ ngày áp dụng sẽ được tính lại.`)),
               actions: [{ label: 'Quay lại', primary: false }, { label: `Xác nhận tạo ${okItems.length} bảng giá`, onClick: async () => {
-                const r = await call('price.applySheet', { ngay_ap_dung: f.ap.value, gia_dau: gd }, 'Đã tạo bảng giá mới và tính lại phiếu'); if (!r) return false; App.toast(`Đã tạo ${r.created} bảng giá`); calc();
+                const r = await call('price.applySheet', { ngay_ap_dung: f.ap.value, gia_dau: gd }, 'Đã tạo bảng giá mới và tính lại phiếu'); if (!r) return false; App.toast(`Đã tạo ${r.created} bảng giá${r.skipped && r.skipped.length ? `, bỏ qua ${r.skipped.length} tuyến` : ''}`); calc();
               } }] });
             return false;
           } }] });
