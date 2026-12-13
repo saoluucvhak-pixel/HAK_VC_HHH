@@ -2,6 +2,21 @@
 
 Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đợt/tàu, hợp đồng, giá và kỳ điều chỉnh dầu. Quy trình gồm nhập, sửa, xóa, duyệt phiếu cân, tính cước, tổng hợp, đối chiếu, xuất chứng từ, chốt kỳ và bảo vệ dữ liệu theo công ty. Bảng kê xác định giá trị thanh toán. Theo dõi số dư và thu chi công nợ nằm ngoài phạm vi.
 
+## Nghiệm thu thay đổi v0.11.9
+
+- Quyền: `recon.weight` và `price.previewFuel` (chỉ đọc) hạ xuống mức Xem; `recon.resolve`, `lock.create`, `price.approveFuel` giữ mức Duyệt. Dashboard so KL giám định với KL cân của mọi phiếu đã duyệt, cùng cơ sở với Báo cáo theo đợt. Báo cáo không hiện đơn giá/tiền của phiếu chưa tính giá; `chua_tinh_gia` đếm theo `NOT(pr)`. KL kg giữ phần lẻ trên Bảng kê HTML/PDF, Excel và báo cáo; tổng cộng bằng Decimal; `CHOT_LECH_SO_LIEU` dung sai 1e-6. Phiếu thiếu ngày là `UNKNOWN_CARRIER`. Sửa địa điểm, tuyến, bảng giá tính lại phiếu chưa chốt liên quan. Nút ghi ẩn theo quyền; sao lưu nhận số kiểu Việt Nam; "đ/chuyến" trên bảng tính đơn giá. TC-38 bắt tay `LOCKED_READY`; `tests/v0119-regressions.test.js` phủ 9 mục. [PR #74](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/74)
+- Commit nguồn trên main `8463a84bb59dffcf76b4596c4ce754d0c3680c07`. Linux đạt 405/406 ca ở mỗi driver SQLite, 1 ca DPAPI dành cho Windows. Windows đạt cả bước node:sqlite và bước driver bản đóng gói better-sqlite3. Bộ tổng hợp 25/25, ma trận 0 dòng bị gắn cờ, Excel V.47 khớp mọi chỉ tiêu. [Linux PR #74 49065106151](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49065106151) · [Windows PR #74 49065106162](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49065106162) · [Linux main 49066429332](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49066429332) · [Windows main 49066429301](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49066429301)
+- Windows nghiệm thu `49066440150`, job `150929764229`, chạy tay với bộ cài trên đúng commit nguồn. [Windows build và nghiệm thu](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49066440150/job/150929764229)
+- Stable v0.11.9 được đăng từ artifact Windows trên. Đã tải lại bốn tệp và tính SHA-256 độc lập: hai EXE khớp SHA256SUMS.txt, tag và BUILD_INFO cùng trỏ đúng source SHA và Windows run. [Release 49068639480](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49068639480) · [Stable v0.11.9](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.9)
+- Hậu kiểm độc lập đạt 46/46 pha vòng đời trên đúng hai EXE đã đăng, 0 FAIL. NSIS Wizard và NSIS Edge đều đạt. [Release Audit 49068716288](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49068716288) · [Artifact hậu kiểm 16656459092](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/49068716288/artifacts/16656459092)
+
+| Tệp Windows x64 | SHA-256 |
+|---|---|
+| [VC-Cost-0.11.9-Setup.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.9/VC-Cost-0.11.9-Setup.exe) | `7e3fff829488dcfc12512490d3bb10b35d521f835811523b2274e6ccaea69235` |
+| [VC-Cost-0.11.9-Portable.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.9/VC-Cost-0.11.9-Portable.exe) | `831c1913daad1cfe27d011e8c37162030025dfb61865f41475db0b02f188a057` |
+| [SHA256SUMS.txt](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.9/SHA256SUMS.txt) | `86423b9c2538249ab108214a2451abe828c2e0ec08ad3d70ae7f2620b8288711` |
+| [BUILD_INFO.json](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.9/BUILD_INFO.json) | `9b699f0dcc1cd8f9f4993e3337b1bffcb0d2fd89bff7095cdc31ddb16e4dcda3` |
+
 ## Nghiệm thu thay đổi v0.11.8
 
 - Phiếu đã Khớp/Lệch về "Chưa đối chiếu" khi tính lại làm đổi đơn vị vận chuyển, đơn giá hoặc số tiền (ghi `RESET_DOI_CHIEU`), và khi sửa loại hàng. "Áp dụng bảng tính đơn giá" bỏ qua tuyến đã có bảng giá bắt đầu đúng ngày áp dụng, vẫn tạo cho các tuyến còn lại và trả `{created, skipped}`. Bảng giá nhận số kiểu Việt Nam như "38,5". Ngày mặc định khi in lấy theo giờ máy. [PR #71](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/71)
