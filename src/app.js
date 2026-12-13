@@ -28,7 +28,7 @@ function createApp({ dbFile = ':memory:', driver = null, backupFn = null, user =
   const auth = new AuthService(db, audit);
   const integrity = new IntegrityService(db);
   const alerts = new AlertService(db);
-  const cost = new CostService(db, alerts, settings);
+  const cost = new CostService(db, alerts, settings, audit);
   const catalog = new CatalogService(db, audit, {
     onChange: (table, info) => {
       // Danh mục ảnh hưởng tính giá → tính lại phiếu CHƯA CHỐT liên quan (BR-XE-05)

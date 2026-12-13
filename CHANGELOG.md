@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.11.8] — Đối chiếu lại khi tiền đổi, áp dụng bảng tính bỏ qua tuyến trùng ngày, số kiểu VN ở Bảng giá, ngày in theo giờ VN
+
+- Phiếu đã Khớp/Lệch tự về "Chưa đối chiếu" khi tính lại làm đổi đơn vị vận chuyển, đơn giá hoặc số tiền (mở giá mới, duyệt kỳ giá dầu, sửa lịch sử xe–đơn vị); ghi RESET_DOI_CHIEU trong nhật ký. Sửa loại hàng cũng đưa phiếu về "Chưa đối chiếu".
+- "Áp dụng bảng tính đơn giá": xem trước báo bỏ qua tuyến đã có bảng giá bắt đầu đúng ngày áp dụng; khi áp dụng chỉ tạo cho các tuyến còn lại thay vì hủy cả đợt, trả về danh sách tuyến bỏ qua.
+- Bảng giá nhận số thập phân kiểu Việt Nam ("38,5", "19.250,5") ở định mức dầu, tấn bình quân và giá dầu áp dụng, cùng quy tắc với backend.
+- Ngày mặc định khi in hợp đồng/bảng tính đơn giá và ngày mặc định ở "Bảng tính đơn giá" lấy theo giờ Việt Nam, không còn lùi một ngày từ 00:00 đến 06:59.
+
 ## [0.11.7] — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
 
 - Chuỗi số nhập theo định dạng Việt Nam ("1.234.567,89", "38,563") được chuyển đúng qua parseNumber; chuỗi kiểu JS ("38.563") giữ "." là thập phân.
