@@ -6,6 +6,8 @@
 - "Áp dụng bảng tính đơn giá": xem trước báo bỏ qua tuyến đã có bảng giá bắt đầu đúng ngày áp dụng; khi áp dụng chỉ tạo cho các tuyến còn lại thay vì hủy cả đợt, trả về danh sách tuyến bỏ qua.
 - Bảng giá nhận số thập phân kiểu Việt Nam ("38,5", "19.250,5") ở định mức dầu, tấn bình quân và giá dầu áp dụng, cùng quy tắc với backend.
 - Ngày mặc định khi in hợp đồng/bảng tính đơn giá và ngày mặc định ở "Bảng tính đơn giá" lấy theo giờ Việt Nam, không còn lùi một ngày từ 00:00 đến 06:59.
+- Đồng bộ giao diện: chữ trên nút màu thương hiệu và nút đỏ/vàng đọc rõ ở chế độ tối; bỏ các biến màu không tồn tại (--border, --zebra, --accent, --amber-bg) và màu cứng chỉ hợp nền sáng; cửa sổ Kích hoạt và Chọn công ty dùng chung font Be Vietnam Pro, màu, bo góc 8px và theo chế độ sáng/tối của ứng dụng (renderer/fonts.css, renderer/theme.js).
+- Dung sai ở Đối chiếu và các ô số trong Cài đặt nhận số kiểu Việt Nam ("0,5") cùng quy tắc parseNumber.
 
 ## [0.11.7] — Sửa luồng dữ liệu số, khóa business_key, hoàn tác import và phiên xem trước
 

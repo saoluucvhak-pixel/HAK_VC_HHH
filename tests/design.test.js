@@ -102,3 +102,54 @@ test('không còn nền trắng cứng trong styles.css (mọi nền đi qua tok
   const app = fs.readFileSync(path.join(R, 'app.js'), 'utf8');
   assert.match(app, /vc\.theme/); assert.match(app, /data-act': 'theme'/); assert.match(app, /prefers-color-scheme: dark/);
 });
+
+// ---- v0.11.8: đồng bộ giao diện giữa cửa sổ chính và cửa sổ phụ, không dùng biến màu không tồn tại
+test('nút nền thương hiệu dùng chữ --onBrand (không cứng #fff: sáng/tối đều đạt AA); nút đỏ/cam ở chế độ tối đủ tương phản', () => {
+  for (const sel of ['.btn{', '.step.on{', '.fpop .btn.pri{']) {
+    const i = styles.indexOf(sel); assert.ok(i >= 0, sel);
+    const rule = styles.slice(i, styles.indexOf('}', i));
+    assert.match(rule, /color:var\(--onBrand\)/, `${sel} phải dùng --onBrand`);
+  }
+  assert.ok(ratio(T.onBrand, T.brand) >= 4.5 && ratio(D.onBrand, D.brand) >= 4.5);
+  assert.match(styles, /\[data-theme="dark"\] \.btn\.danger,\[data-theme="dark"\] \.btn\.amber[^{]*\{color:var\(--bg\)\}/);
+  for (const k of ['red', 'warn']) assert.ok(ratio(D.bg, D[k]) >= 4.5, `tối: chữ --bg trên --${k} = ${ratio(D.bg, D[k]).toFixed(2)}:1`);
+  for (const k of ['red', 'warn']) assert.ok(ratio('#ffffff', T[k]) >= 4.5, `sáng: chữ trắng trên --${k} = ${ratio('#ffffff', T[k]).toFixed(2)}:1`);
+});
+
+test('mọi biến màu var(--x) dùng trong giao diện đều có định nghĩa (không rơi về màu cứng chỉ hợp nền sáng)', () => {
+  const css = ['styles.css', 'fonts.css', 'activation.css', 'company.css'].map((f) => fs.readFileSync(path.join(R, f), 'utf8')).join('\n');
+  const defined = new Set([...(luxe + css).matchAll(/--([\w-]+)\s*:/g)].map((m) => m[1]));
+  const js = ['app.js', 'company.js', 'activation.js', 'filters.js', ...fs.readdirSync(path.join(R, 'views')).map((f) => path.join('views', f))]
+    .map((f) => [f, fs.readFileSync(path.join(R, f), 'utf8')]);
+  for (const [f, s] of [...js, ['css', css]]) {
+    for (const m of s.matchAll(/var\(--([\w-]+)/g)) assert.ok(defined.has(m[1]), `${f}: --${m[1]} chưa được định nghĩa`);
+  }
+  for (const [f, s] of js) assert.ok(!/var\(--[\w-]+,\s*#/.test(s), `${f}: còn màu dự phòng cứng trong var(--x, #...)`);
+});
+
+test('cửa sổ kích hoạt / chọn công ty: cùng phông, token màu và chế độ sáng/tối với cửa sổ chính', () => {
+  for (const page of ['index.html', 'activation.html', 'company.html']) {
+    const p = fs.readFileSync(path.join(R, page), 'utf8');
+    assert.ok(p.indexOf('href="fonts.css"') > p.indexOf('vendor/hak-design/luxe.css'), `${page}: nạp fonts.css sau luxe.css`);
+    if (page !== 'index.html') assert.ok(p.indexOf('src="theme.js"') >= 0 && p.indexOf('src="theme.js"') < p.search(/src="(activation|company)\.js"/), `${page}: nạp theme.js trước script của trang`);
+  }
+  assert.equal((styles.match(/@font-face/g) || []).length, 0, 'phông chữ khai báo một chỗ: fonts.css');
+  assert.ok((fs.readFileSync(path.join(R, 'fonts.css'), 'utf8').match(/font-family: 'Be Vietnam Pro'/g) || []).length >= 12);
+  for (const f of ['activation.css', 'company.css']) {
+    const s = fs.readFileSync(path.join(R, f), 'utf8');
+    assert.ok(!/#[0-9a-f]{3,6}\b/i.test(s), `${f}: còn màu cứng — dùng token luxe`);
+    assert.ok(!/Manrope/.test(s), `${f}: phông chữ phải là Be Vietnam Pro như cửa sổ chính`);
+    for (const r of s.matchAll(/border-radius:\s*([^;]+)/g)) assert.equal(r[1].trim(), '8px', `${f}: bo góc ô/nút 8px như cửa sổ chính`);
+  }
+});
+
+test('Ô số ở Đối chiếu và Cài đặt đọc kiểu VN ("0,5", "1.000.000") cùng quy tắc backend', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'renderer', f), 'utf8');
+  const reconcile = read('views/reconcile.js'); const system = read('views/system.js'); const app = read('app.js');
+  assert.match(app, /parseNum = \(v\) => window\.VnNumber\.parseNumber\(v\)/);
+  assert.ok(!/Number\(f\.(kg|tien)\.value\)/.test(reconcile), 'dung sai đối chiếu phải dùng App.parseNum');
+  assert.ok(!/Number\((f\.(la|va|gap|dur)|lo|hi|input)\.value\)/.test(system), 'cài đặt số phải dùng App.parseNum');
+  const { parseNumber } = require('../renderer/vnNumber.js');
+  assert.strictEqual(parseNumber('0,5'), 0.5); assert.strictEqual(parseNumber('1.000.000'), 1000000);
+});

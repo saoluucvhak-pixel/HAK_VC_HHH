@@ -64,8 +64,8 @@
           FIELDS.map(([k, l]) => h('label', { class: 'field' }, l, h('select', { 'data-map': k, onchange: (e) => { if (e.target.value === '') delete S.mapping[k]; else S.mapping[k] = Number(e.target.value); } }, h('option', { value: '' }, '— không có —'), S.info.headers.map((c) => h('option', { value: c.index, selected: S.mapping[k] === c.index }, `${c.index + 1}. ${c.text}`)))))),
         h('p', { class: 'muted' }, 'Khớp theo Số phiếu; nếu file không có số phiếu thì khớp theo Biển số + Ngày + KL. Chỉ so các cột mà file đối tác có.')) : null),
       h('div', { class: 'row end' }, h('button', { class: 'btn', 'data-act': 'run', disabled: !S.info, onclick: async () => {
-        const tolKg = Number(f.kg.value);
-        const tolMoney = Number(f.tien.value);
+        const tolKg = App.parseNum(f.kg.value);
+        const tolMoney = App.parseNum(f.tien.value);
         for (const [input, value, label] of [[f.kg, tolKg, 'Dung sai khối lượng'], [f.tien, tolMoney, 'Dung sai tiền']]) {
           if (!Number.isFinite(value) || value < 0) {
             App.toast(`${label} phải là số không âm.`, true);
