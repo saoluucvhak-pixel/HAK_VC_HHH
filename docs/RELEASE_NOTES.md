@@ -1,3 +1,14 @@
+# VC Cost 0.11.10 — Vá lỗ hổng thư viện, Electron 45.7.0, ngày tệp nhật ký theo giờ Việt Nam
+
+- Vá các lỗ hổng bảo mật trong thư viện, gồm lỗi Zip Slip của thư viện giải nén dùng khi đọc tệp Excel; kiểm tra bảo mật thư viện (npm audit) không còn lỗ hổng nào.
+- Nâng Electron lên 45.7.0.
+- Tệp nhật ký của ngày được đặt tên theo ngày giờ Việt Nam, không còn lùi một ngày khi mở app từ 0h đến 7h sáng.
+- Đọc và xuất Excel, bảng kê, báo cáo và số liệu giữ nguyên như bản 0.11.9.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.9 — Quyền chỉ đọc, giám định theo KL cân, không lộ đơn giá phiếu chưa tính giá, KL kg lẻ, tính lại khi sửa danh mục
 
 - Vai trò Xem và Nhập xem được KL đối chiếu theo xe và xem trước kỳ giá dầu; các thao tác xử lý đối chiếu, chốt kỳ và duyệt giá dầu vẫn cần quyền Duyệt.
