@@ -13,6 +13,7 @@ const { recoverRestore } = require('./database/backupRestoreJournal');
 const { BackupService } = require('./services/BackupService');
 const { permissionFor, roleAllows } = require('./utils/permissions');
 const { bindIfNeeded, ensureDatabaseId } = require('./licensing/binding');
+const { todayVN } = require('./utils/datetime');
 
 function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = false, firstRunSetup = false, allowEnvAuthReset = !process.versions.electron, licenseCompany = null, licenseInfo = null, renderPdf = null, idleMs = 30 * 60 * 1000, autoBackupMs = 60 * 60 * 1000 }) {
   const dirs = {
@@ -25,7 +26,7 @@ function createRuntime({ dataDir, version = 'dev', driver = null, autoInit = fal
   };
   recoverRestore(dirs.db, dirs.imports);
   for (const d of [path.dirname(dirs.db), dirs.backups, dirs.exports, dirs.imports, dirs.logs]) fs.mkdirSync(d, { recursive: true });
-  const logFile = path.join(dirs.logs, `app_${new Date().toISOString().slice(0, 10)}.log`);
+  const logFile = path.join(dirs.logs, `app_${todayVN()}.log`);   // ngày theo giờ VN: toISOString() là ngày UTC, 00:00–06:59 sáng sẽ lùi một ngày
   const log = (msg) => fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${msg}\n`);
 
   const rt = { dirs, log, activeTasks: new Set(), draining: false };
