@@ -4,7 +4,8 @@
  * dùng MÃ NGUỒN THẬT của v0.10.0 (git archive tag) để tạo dữ liệu nhiều tài khoản/vai trò, rồi mở bằng mã hiện tại,
  * rồi mở lại bằng mã v0.10.0 (rollback trên bản sao). Giấy phép (ngoài DB) và installId được kiểm ở mức mô hình dữ liệu:
  * 0.10.0 không có installId; bản nâng cấp không được tự sinh hay đổi nó.
- * Cần tag v0.10.0 (CI: checkout fetch-depth 0). Thiếu tag => FAIL, không skip.
+ * Cần tag v0.10.0 (CI: checkout fetch-depth 0). Trên CI (biến CI có giá trị) thiếu tag => FAIL, không skip.
+ * Chạy ở máy với bản clone nông (không có tag) => tự bỏ qua kèm thông báo cách lấy tag.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,6 +20,16 @@ const currentVersion = require('../package.json').version;
 const PW = 'matkhau-manh-1';
 const sha = (x) => crypto.createHash('sha256').update(x).digest('hex');
 const call = (rt, ch, a) => rt.dispatch(ch, a || {});
+
+const hasTag = (() => {
+  try { execFileSync('git', ['-C', ROOT, 'rev-parse', '-q', '--verify', 'refs/tags/v0.10.0'], { stdio: 'ignore' }); return true; } catch { return false; }
+})();
+if (!hasTag && !process.env.CI) {
+  const msg = 'Bỏ qua B01: không có tag v0.10.0 (bản clone nông). Chạy "git fetch --tags" hoặc clone đầy đủ để chạy bài này.';
+  console.log(`# ${msg}`);
+  test('B01: nâng cấp nhiều tài khoản từ v0.10.0', { skip: msg }, () => {});
+  return;   // CommonJS cho phép return ở cấp module: không giải nén mã cũ khi thiếu tag
+}
 
 // Giải nén mã nguồn v0.10.0 vào thư mục trong repo (để require tìm được node_modules)
 const OLD_DIR = fs.mkdtempSync(path.join(ROOT, '.b01-v0100-'));

@@ -50,8 +50,12 @@ function dayBefore(d) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.get
 function todayLocal(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
+/** Ngày theo giờ Việt Nam (Asia/Ho_Chi_Minh, UTC+7, không có giờ mùa hè) dạng 'YYYY-MM-DD', không phụ thuộc múi giờ của máy. */
+function todayVN(now = new Date()) {
+  return new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
 /** 'YYYY-MM-DD…' → 'dd/MM/yyyy' (không đúng dạng ISO thì trả nguyên văn). */
 const dmy = (iso) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso || '');
 const dmyHm = (iso) => (iso && iso.length >= 16 ? `${dmy(iso)} ${iso.slice(11, 16)}` : dmy(iso));
 
-module.exports = { parseDateTime, datePart, diffMinutes, fromExcelSerial, dayBefore, todayLocal, dmy, dmyHm };
+module.exports = { parseDateTime, datePart, diffMinutes, fromExcelSerial, dayBefore, todayLocal, todayVN, dmy, dmyHm };
