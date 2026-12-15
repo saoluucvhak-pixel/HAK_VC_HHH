@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.11.10] — Vá lỗ hổng thư viện, Electron 45.7.0, ngày tệp nhật ký theo giờ Việt Nam
+
+- Vá lỗ hổng thư viện bằng overrides trong package.json: unzipper 0.10.14 → 0.12.5 (Zip Slip, qua exceljs), glob 7.2.3 → 14.0.9, cross-spawn 7.0.6 → 7.1.2, tar 7.5.23 → 8.1.8, node-gyp 12.4.0 → 13.2.0 (để cài được better-sqlite3 với tar 8), minimatch 11.0.9 → 11.0.13. npm audit: 18 lỗ hổng (1 nghiêm trọng, 3 cao) → 0; phần chạy thật 7 → 0.
+- Electron 45.3.3 → 45.7.0.
+- Tên tệp nhật ký logs/app_YYYY-MM-DD.log lấy ngày theo giờ Việt Nam (todayVN), không còn lùi một ngày từ 0h đến 7h sáng; có test chạy với TZ=UTC.
+- Test B01 tự bỏ qua kèm thông báo khi chạy trên bản clone không có tag v0.10.0; trên CI vẫn báo lỗi nếu thiếu tag.
+
 ## [0.11.9] — Quyền chỉ đọc, giám định theo KL cân, không lộ đơn giá phiếu chưa tính giá, KL kg lẻ, tính lại khi sửa danh mục
 
 - Kênh chỉ đọc recon.weight (KL đối chiếu theo xe) và price.previewFuel (xem trước kỳ giá dầu) hạ xuống mức Xem; recon.resolve, lock.create, price.approveFuel giữ mức Duyệt.
