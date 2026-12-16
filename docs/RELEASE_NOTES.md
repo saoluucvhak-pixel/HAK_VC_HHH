@@ -1,3 +1,13 @@
+# VC Cost 0.11.11 — Tên tệp sao lưu và tháng giữ bản sao lưu theo giờ Việt Nam
+
+- Tệp sao lưu được đặt tên theo ngày giờ Việt Nam; bản sao lưu lúc 0h đến 7h sáng không còn mang ngày hôm trước.
+- Khi dọn bản sao lưu cũ, bản giữ lại cho mỗi tháng được tính theo tháng Việt Nam, nên bản tự sao lưu lúc rạng sáng ngày 1 thuộc đúng tháng mới.
+- Các bản sao lưu đã có giữ nguyên tên cũ. Đọc và xuất Excel, bảng kê, báo cáo và số liệu giữ nguyên như bản 0.11.10.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.10 — Vá lỗ hổng thư viện, Electron 45.7.0, ngày tệp nhật ký theo giờ Việt Nam
 
 - Vá các lỗ hổng bảo mật trong thư viện, gồm lỗi Zip Slip của thư viện giải nén dùng khi đọc tệp Excel; kiểm tra bảo mật thư viện (npm audit) không còn lỗ hổng nào.
