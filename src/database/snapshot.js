@@ -9,7 +9,8 @@ const path = require('path');
 const { listMigrations } = require('./migrator');
 
 const REQUIRED_TABLES = ['schema_version', 'phieu_can', 'import_batch', 'chot_ky', 'audit_log', 'backup_log'];
-const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+// Giờ trong tên tệp theo giờ Việt Nam (UTC+7): sao lưu lúc 0h–7h sáng không còn mang ngày hôm trước
+const stamp = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().replace(/[:.]/g, '-').slice(0, 19);
 
 /** Đường dẫn chưa tồn tại: app_<giờ>_<KIND>.db, trùng giây thì app_<giờ>-2_<KIND>.db ... */
 const issued = new Set();   // tên đã cấp trong tiến trình: không dùng lại tên của bản vừa bị quy tắc lưu giữ dọn
