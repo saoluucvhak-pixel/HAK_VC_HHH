@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.11.11] — Tên tệp sao lưu và tháng giữ bản sao lưu theo giờ Việt Nam
+
+- Tên tệp sao lưu (snapshot.js) lấy ngày giờ Việt Nam (UTC+7), ví dụ app_2026-12-15T00-30-00_AUTO.db cho bản lúc 0h30 ngày 15/12; không còn mang ngày hôm trước khi sao lưu từ 0h đến 7h sáng.
+- Dọn bản sao lưu cũ (BackupService) nhóm bản giữ hằng tháng theo tháng Việt Nam (todayVN), nên bản tự sao lưu lúc 0h–7h sáng ngày 1 thuộc đúng tháng mới; có test tests/sao-luu-gio-vn.test.js.
+- Bản sao lưu đã có giữ nguyên tên cũ; danh sách sao lưu vẫn sắp theo thời gian sửa tệp.
+
 ## [0.11.10] — Vá lỗ hổng thư viện, Electron 45.7.0, ngày tệp nhật ký theo giờ Việt Nam
 
 - Vá lỗ hổng thư viện bằng overrides trong package.json: unzipper 0.10.14 → 0.12.5 (Zip Slip, qua exceljs), glob 7.2.3 → 14.0.9, cross-spawn 7.0.6 → 7.1.2, tar 7.5.23 → 8.1.8, node-gyp 12.4.0 → 13.2.0 (để cài được better-sqlite3 với tar 8), minimatch 11.0.9 → 11.0.13. npm audit: 18 lỗ hổng (1 nghiêm trọng, 3 cao) → 0; phần chạy thật 7 → 0.
