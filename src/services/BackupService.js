@@ -17,6 +17,7 @@ const { readDataIdentity, canonicalMstKey } = require('../licensing/binding');
 const { sidecar, makeManifest, verifyManifest } = require('../database/backupManifest');
 const { journalPath, recoverRestore, saveRestorePhase } = require('../database/backupRestoreJournal');
 const { ConfirmRequired } = require('../utils/duyet');
+const { todayVN } = require('../utils/datetime');
 
 const PROTECTED_SETTINGS = "key IN ('company_binding', 'database_id', 'phan_quyen', 'auth_lockout') OR key GLOB 'qa_recovery_*'";
 const USER_COLUMNS = 'id, ten_dang_nhap, ho_ten, vai_tro, mat_khau_hash, trang_thai, dang_nhap_cuoi, created_at, updated_at';
@@ -169,7 +170,7 @@ class BackupService {
     const auto = all.filter((b) => b.kind === 'AUTO');
     auto.slice(0, keepDaily).forEach((b) => keep.add(b.file));
     const months = new Map();
-    for (const b of auto) { const m = b.time.slice(0, 7); if (!months.has(m)) months.set(m, b.file); }
+    for (const b of auto) { const m = todayVN(new Date(b.time)).slice(0, 7); if (!months.has(m)) months.set(m, b.file); }   // tháng theo giờ Việt Nam (b.time là giờ UTC)
     [...months.values()].slice(0, keepMonthly).forEach((f) => keep.add(f));
     for (const kind of ['MANUAL', 'PRE_RESTORE', 'PRE_MIGRATION', 'PRE_IMPORT', 'KHAC']) all.filter((b) => b.kind === kind).slice(0, 20).forEach((b) => keep.add(b.file));
     for (const b of all) if (!keep.has(b.file)) {
