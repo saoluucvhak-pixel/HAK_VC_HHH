@@ -1,4 +1,4 @@
-// Kiểm thử HTML cấp phép CHUẨN (docs/hak-capphep/HAK-CapPhep-MoiApp.html) trong Chromium thật với KHÓA THỬ → bộ xác minh của app.
+// Kiểm thử HTML cấp phép CHUẨN (docs/hak-capphep/HAK-CapPhep-MoiApp.html, bản sao ghim của bản gốc trong HAK_BAOCAONGAY) trong Chromium thật với KHÓA THỬ → bộ xác minh của app.
 //   node tests/capphep-html.mjs      (cần Chromium: CHROMIUM_PATH hoặc /opt/pw-browsers/chromium)
 import { createRequire } from 'module';
 import path from 'path';
