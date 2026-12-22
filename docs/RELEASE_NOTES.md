@@ -1,3 +1,13 @@
+# VC Cost 0.11.12 — Sửa tạo phiên bản giá, VAT và áp dụng giá dầu
+
+- Khi đổi tuyến hoặc đơn vị, form phiên bản giá tải lại thông số theo tuyến, đơn vị và ngày hiệu lực.
+- Bảng giá đầu tiên yêu cầu VAT. Thuế suất hợp lệ từ 0% đến 100%, gồm cả 0%.
+- Xem trước và áp dụng giá dầu dùng bảng giá hiệu lực của ngày liền trước. Khi xóa phiên bản giá, ứng dụng mở lại bảng giá mà phiên bản đó đã đóng.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.11 — Tên tệp sao lưu và tháng giữ bản sao lưu theo giờ Việt Nam
 
 - Tệp sao lưu được đặt tên theo ngày giờ Việt Nam; bản sao lưu lúc 0h đến 7h sáng không còn mang ngày hôm trước.

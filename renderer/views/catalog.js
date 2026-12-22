@@ -49,7 +49,9 @@
   /** Gắn tính nhanh: đổi thông số → gọi price.calc → điền ô tự tính + thông báo thiếu thông số. */
   function wirePriceCalc(all, computed, out) {
     const msg = h('div', { class: 'muted', style: 'grid-column:1/-1' });
+    let request = 0;
     const run = async () => {
+      const current = ++request;
       const o = {};
       if (all.phuong_thuc) o.phuong_thuc = all.phuong_thuc.value;
       for (const k of CALC_KEYS.slice(1)) {
@@ -57,6 +59,7 @@
       }
       if (!o.don_gia_goc) { msg.textContent = ''; if (computed.don_gia_ap_dung) computed.don_gia_ap_dung.value = ''; if (computed.don_gia_dieu_chinh) computed.don_gia_dieu_chinh.value = ''; return; }
       const r = await api('price.calc', o);
+      if (current !== request) return;
       if (r && r.ok) {
         if (computed.don_gia_ap_dung) computed.don_gia_ap_dung.value = String(r.gia);
         if (computed.don_gia_dieu_chinh) computed.don_gia_dieu_chinh.value = String(r.dieu_chinh);
@@ -181,19 +184,31 @@
           mk('khoi_luong_binh_quan', 'KL bình quân (tấn/chuyến)', inp()),
           mk('don_gia_ap_dung', 'Đơn giá áp dụng (tự tính)', inp({ disabled: true })),
           mk('ghi_chu', 'Ghi chú', h('input', {})));
-        // chọn tuyến/đơn vị → nạp sẵn thông số của bảng giá đang hiệu lực (chỉ cần sửa thông số thay đổi)
-        const prefill = () => {
-          const t = Number(f.tuyen_id.value), d = f.don_vi_van_chuyen_id.value ? Number(f.don_vi_van_chuyen_id.value) : null;
-          const cur = rules.filter((r) => r.tuyen_id === t && (r.don_vi_van_chuyen_id || null) === d && r.trang_thai === 'ACTIVE' && !r.den_ngay).sort((x, y) => (y.tu_ngay > x.tu_ngay ? 1 : -1))[0];
-          const set = (k, v) => { f[k].value = v === null || v === undefined ? '' : String(v); };
-          if (cur) { f.phuong_thuc.value = cur.phuong_thuc; for (const k of ['don_gia_goc', 'vat_percent', 'gia_dau_co_so', 'gia_dau_ap_dung', 'khoang_cach_km', 'dinh_muc_dau', 'khoi_luong_binh_quan']) set(k, cur[k]); }
+        const priceFields = [...CALC_KEYS, 'vat_percent'];
+        const defaults = {};
+        const prefill = (reset) => {
+          const route = Number(f.tuyen_id.value);
+          const carrier = Number(f.don_vi_van_chuyen_id.value) || null;
+          const date = f.tu_ngay.value;
+          const current = date ? rules.filter((r) => r.tuyen_id === route && (r.don_vi_van_chuyen_id || null) === carrier
+            && !r.loai_hang && r.trang_thai === 'ACTIVE' && r.tu_ngay <= date && (!r.den_ngay || r.den_ngay >= date))
+            .sort((a, b) => b.tu_ngay.localeCompare(a.tu_ngay))[0] : undefined;
+          for (const key of priceFields) {
+            if (!reset && f[key].value !== defaults[key]) continue;
+            f[key].value = String(current?.[key] ?? (key === 'phuong_thuc' ? 'CO_DINH' : ''));
+            defaults[key] = f[key].value;
+          }
           f.don_gia_goc.dispatchEvent(new Event('input'));
+          return current;
         };
-        f.tuyen_id.addEventListener('change', prefill); f.don_vi_van_chuyen_id.addEventListener('change', prefill);
+        f.tuyen_id.addEventListener('change', () => prefill(true));
+        f.don_vi_van_chuyen_id.addEventListener('change', () => prefill(true));
+        f.tu_ngay.addEventListener('change', () => prefill(false));
         wirePriceCalc(f, { don_gia_ap_dung: f.don_gia_ap_dung }, body);
-        prefill();
+        prefill(true);
         App.modal({ title: 'Phiên bản giá mới (chỉ nhập thông số — đơn giá tự tính)', body, wide: true,
         actions: [{ label: 'Hủy', primary: false }, { label: 'Tạo', onClick: async () => {
+          const base = prefill(false);
           if (!f.tu_ngay.value || !f.don_gia_goc.value) { App.toast('Cần ngày áp dụng và đơn giá gốc', true); return false; }
           const o = { tuyen_id: Number(f.tuyen_id.value), don_vi_van_chuyen_id: f.don_vi_van_chuyen_id.value ? Number(f.don_vi_van_chuyen_id.value) : null, tu_ngay: f.tu_ngay.value, ghi_chu: f.ghi_chu.value || undefined };
           o.phuong_thuc = f.phuong_thuc.value;
@@ -201,6 +216,11 @@
             const value = readNumber(f[k]);
             if (value === null) return false;
             if (value !== undefined) o[k] = value;
+          }
+          if ((o.vat_percent === undefined && !base) || o.vat_percent < 0 || o.vat_percent > 100) {
+            App.toast(o.vat_percent === undefined ? 'Cần nhập VAT cho bảng giá đầu tiên.' : 'VAT phải trong khoảng 0–100%.', true);
+            f.vat_percent.focus();
+            return false;
           }
           const r = await call('price.createVersion', o, 'Đã tạo bảng giá mới (đơn giá tự tính) và tính lại phiếu');
           if (!r) return false; load();
