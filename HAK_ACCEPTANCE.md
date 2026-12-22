@@ -2,6 +2,21 @@
 
 Phạm vi gồm danh mục xe, nhà vận chuyển, địa điểm, tuyến, đợt/tàu, hợp đồng, giá và kỳ điều chỉnh dầu. Quy trình gồm nhập, sửa, xóa, duyệt phiếu cân, tính cước, tổng hợp, đối chiếu, xuất chứng từ, chốt kỳ và bảo vệ dữ liệu theo công ty. Bảng kê xác định giá trị thanh toán. Theo dõi số dư và thu chi công nợ nằm ngoài phạm vi.
 
+## Nghiệm thu thay đổi v0.11.12
+
+- Bảng giá nạp thông số theo tuyến, đơn vị và ngày hiệu lực. Backend kiểm VAT từ 0% đến 100%. Xem trước và áp dụng giá dầu dùng cùng bảng giá gốc của ngày liền trước. [PR #84](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/84)
+- Commit nguồn trên `main` là `9f71cfecaacad4a6557038f7a37bea5903a79a06`. CI Linux và Windows xanh trên PR và main. V.47 khớp 2.035 phiếu, 38.563.700 kg và 5.512.904.418,24 đ. [Linux PR 51070827715](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51070827715) · [Windows PR 51070827759](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51070827759) · [Linux main 51074150920](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51074150920) · [Windows main 51074150826](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51074150826)
+- Setup và Portable đã qua cài đặt, nâng cấp, kiểm thư mục dữ liệu, cổng giấy phép và vòng đời từ mốc v0.11.4. Windows chạy tay với `installers=true` trên đúng commit nguồn. [Windows build và nghiệm thu 51074157786](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51074157786/job/157702148963)
+- Stable v0.11.12 đã đăng từ artifact Windows đã nghiệm thu. Đã tải lại bốn tệp, tính SHA-256 độc lập và đối chiếu `BUILD_INFO.json` với tag và commit nguồn. [Release 51080250528](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51080250528) · [Stable v0.11.12](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/tag/v0.11.12)
+- Hậu kiểm trên đúng hai EXE đã đăng đạt 46/46 pha, gồm nâng cấp và rollback. Hai EXE khớp từng byte với artifact Windows, ASAR khớp bản dựng đối chiếu sau khi loại tệp cấu hình QA khỏi phép so sánh, và NSIS Wizard, NSIS Edge, ACL/DPAPI đều đạt. Standard User nhận mã 2 ở `QA_CHECK` và mã 1 ở `GATE`. Cổng giấy phép chặn mở cơ sở dữ liệu. [Release Audit 51080657843](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51080657843) · [Artifact hậu kiểm 17555364808](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/actions/runs/51080657843/artifacts/17555364808)
+
+| Tệp Windows x64 | SHA-256 |
+|---|---|
+| [VC-Cost-0.11.12-Setup.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.12/VC-Cost-0.11.12-Setup.exe) | `cf323145c68e76f461d0838787707af171ab1b6900de132fb9a3fb123e234001` |
+| [VC-Cost-0.11.12-Portable.exe](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.12/VC-Cost-0.11.12-Portable.exe) | `5b3d735769572dc85cd2ed6c0dd02a6695786b43cecb6c9844194dcc5de08fc7` |
+| [SHA256SUMS.txt](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.12/SHA256SUMS.txt) | `5c5b1d97473f8c128143842f9983ed1be81e4c7a3e6ecb7940f3ae82e4e2207e` |
+| [BUILD_INFO.json](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/releases/download/v0.11.12/BUILD_INFO.json) | `476d9ed738e41de9870b068297dac3ad4b66630d34a96bc85dafa6cf2be81afc` |
+
 ## Nghiệm thu thay đổi v0.11.11
 
 - Tên tệp sao lưu lấy ngày giờ Việt Nam: `stamp` trong `src/database/snapshot.js` cộng 7 giờ trước khi định dạng. Dọn bản sao lưu cũ nhóm bản giữ hằng tháng theo tháng Việt Nam (`todayVN` trong `src/services/BackupService.js`). Có `tests/sao-luu-gio-vn.test.js`. Bản sao lưu đã có giữ tên cũ; danh sách vẫn sắp theo thời gian sửa tệp. Không đổi Product ID hay khóa giấy phép. [PR #79](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/79) · [PR #80](https://github.com/saoluucvhak-pixel/HAK_VC_HHH/pull/80)
