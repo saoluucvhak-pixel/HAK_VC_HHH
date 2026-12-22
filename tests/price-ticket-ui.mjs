@@ -10,6 +10,8 @@ try {
   const from = app.db.run("INSERT INTO dia_diem(ma, ten) VALUES ('X-UI', 'Kho QA')").id;
   const to = app.db.run("INSERT INTO dia_diem(ma, ten) VALUES ('D-UI', 'Bến QA')").id;
   const route = app.db.run("INSERT INTO tuyen_van_chuyen(ma_tuyen, noi_xuat_id, noi_den_id) VALUES ('QA-UI', ?, ?)", [from, to]).id;
+  const unpricedRoute = app.db.run("INSERT INTO tuyen_van_chuyen(ma_tuyen, noi_xuat_id, noi_den_id) VALUES ('QA-NO-PRICE', ?, ?)", [to, from]).id;
+  const carrier = app.db.run("INSERT INTO don_vi_van_chuyen(ma, ten) VALUES ('QA', 'Nhà xe QA')").id;
   app.price.createVersion({
     tuyen_id: route, tu_ngay: '2026-01-01', phuong_thuc: 'DIEU_CHINH_DAU', don_gia_goc: 116700, vat_percent: 8,
     gia_dau_co_so: 21345.55, gia_dau_ap_dung: 21345.55, khoang_cach_km: 100,
@@ -44,11 +46,38 @@ try {
   await navigate('prices');
   await page.getByRole('button', { name: '+ Phiên bản giá mới', exact: true }).click();
   const average = modal.getByLabel('KL bình quân (tấn/chuyến)');
+  const routeSelect = modal.locator('select').first();
+  const carrierSelect = modal.locator('select').nth(1);
+  const basePrice = modal.getByLabel('Đơn giá gốc (đ/tấn)');
+  const vat = modal.getByLabel('VAT (%)');
+  const effective = modal.getByLabel('Áp dụng từ ngày');
+  await routeSelect.selectOption(String(route));
+  await effective.fill('2026-01-04');
   assert.equal(await nativeValue(average), '19,25');
   assert.equal(await nativeValue(modal.getByLabel('Định mức dầu (L/100km)')), '35,5');
   assert.equal(await nativeValue(modal.getByLabel('Giá dầu áp dụng (đ/lít)')), '21.345,55');
   await page.waitForFunction(() => [...document.querySelectorAll('.modal input:disabled')].some((el) => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(el) === '116.700'));
-  await modal.getByLabel('Áp dụng từ ngày').fill('2026-01-04');
+  await routeSelect.selectOption(String(unpricedRoute));
+  assert.equal(await nativeValue(basePrice), '');
+  assert.equal(await nativeValue(vat), '');
+  assert.equal(await nativeValue(average), '');
+  assert.equal(await nativeValue(modal.getByLabel('Đơn giá áp dụng (tự tính)')), '');
+  await fillDecimal(basePrice, '100.000');
+  await modal.getByRole('button', { name: 'Tạo', exact: true }).click();
+  await page.getByText('Cần nhập VAT cho bảng giá đầu tiên.', { exact: true }).waitFor();
+  await routeSelect.selectOption(String(route));
+  await carrierSelect.selectOption(String(carrier));
+  assert.equal(await nativeValue(basePrice), '');
+  assert.equal(await nativeValue(vat), '');
+  await carrierSelect.selectOption('');
+  await effective.fill('2025-12-31');
+  assert.equal(await nativeValue(basePrice), '');
+  await effective.fill('2026-01-04');
+  assert.equal(await nativeValue(basePrice), '116.700');
+  await fillDecimal(vat, '120');
+  await modal.getByRole('button', { name: 'Tạo', exact: true }).click();
+  await page.getByText('VAT phải trong khoảng 0–100%.', { exact: true }).waitFor();
+  await fillDecimal(vat, '8');
   await fillDecimal(average, '-');
   await modal.getByRole('button', { name: 'Tạo', exact: true }).click();
   await page.getByText('KL bình quân (tấn/chuyến): nhập số hợp lệ.', { exact: true }).waitFor();

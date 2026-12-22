@@ -56,3 +56,42 @@ test('mã kỳ chốt lấy tháng theo giờ Việt Nam (chốt lúc 00:30 ngà
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T17:30:00Z') });
   assert.equal(app.lock._ma(), 'CK-202612-001');
 });
+
+
+test('tạo bảng giá kiểm VAT bắt buộc, giới hạn 0–100% và giữ thuế suất 0 khi kế thừa', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const route = dhRoute(app);
+  const first = { tuyen_id: route, tu_ngay: '2020-01-01', don_gia_goc: 100000 };
+  assert.throws(() => app.price.createVersion(first), /Cần nhập VAT/);
+  for (const vat of [-5, 120, NaN, 'không hợp lệ']) {
+    assert.throws(() => app.price.createVersion({ ...first, vat_percent: vat }), /VAT phải trong khoảng 0–100%/);
+  }
+  assert.deepEqual(genericRulesOn(app, route, first.tu_ngay), []);
+  app.price.createVersion({ ...first, vat_percent: 0 });
+  app.price.createVersion({ ...first, tu_ngay: '2020-02-01', vat_percent: '' });
+  assert.equal(app.price.activeRule(route, '2020-02-01').vat_percent, 0);
+});
+
+test('áp dụng giá dầu ngày sau khi giá cũ hết hạn cho kết quả như xem trước', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const route = dhRoute(app);
+  const args = { ngay_ap_dung: '2026-11-01', gia_dau: 22500.5 };
+  const previous = app.price.activeRule(route, '2026-10-31');
+  app.db.run("UPDATE bang_gia_van_chuyen SET den_ngay='2026-10-31', khoang_cach_km=NULL WHERE id=?", [previous.id]);
+  assert.equal(app.price.activeRule(route, args.ngay_ap_dung) ?? null, null);
+  const planned = app.price.previewApplySheet(args).items.find((r) => r.tuyen_id === route);
+  assert.equal(planned.skip, undefined);
+  assert.ok(planned.gia_moi > 0);
+
+  app.price.applySheet(args);
+  const created = app.price.activeRule(route, args.ngay_ap_dung);
+  assert.equal(created.don_gia_ap_dung, planned.gia_moi);
+  assert.equal(created.vat_percent, previous.vat_percent);
+  assert.equal(created.bang_gia_goc_id, null);
+
+  assert.equal(app.price.removeRule(created.id).mo_lai, null);
+  assert.equal(app.price.activeRule(route, '2026-10-31').den_ngay, '2026-10-31');
+  assert.equal(app.price.activeRule(route, args.ngay_ap_dung) ?? null, null);
+});
