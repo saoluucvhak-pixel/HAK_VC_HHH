@@ -1,3 +1,12 @@
+# VC Cost 0.11.13 — Đối chiếu đối tác không phụ thuộc thứ tự dòng, báo phiếu bỏ qua khi tính lại
+
+- Khi bảng kê đối tác có hai dòng cùng số phiếu nhưng khác biển số, dòng khớp đủ số phiếu và biển số được ghép trước. Kết quả đối chiếu không còn phụ thuộc thứ tự dòng trong tệp.
+- "Tính lại tất cả phiếu" báo số phiếu bị bỏ qua vì đơn vị vận chuyển mới thuộc kỳ đã chốt.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.12 — Sửa tạo phiên bản giá, VAT và áp dụng giá dầu
 
 - Khi đổi tuyến hoặc đơn vị, form phiên bản giá tải lại thông số theo tuyến, đơn vị và ngày hiệu lực.

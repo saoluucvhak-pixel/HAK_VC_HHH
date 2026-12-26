@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Chưa phát hành]
+## [0.11.13] — Đối chiếu đối tác không phụ thuộc thứ tự dòng, báo phiếu bỏ qua khi tính lại
 
 - Đối chiếu bảng kê đối tác: kết quả không còn phụ thuộc thứ tự dòng khi hai dòng cùng số phiếu nhưng khác biển số. Dòng khớp đủ số phiếu và biển số được ghép trước; dòng còn lại báo thiếu bên mình.
 - "Tính lại tất cả phiếu" báo số phiếu bị bỏ qua vì đơn vị vận chuyển mới thuộc kỳ đã chốt.
