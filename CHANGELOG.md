@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [Chưa phát hành]
+
+- Đối chiếu bảng kê đối tác: kết quả không còn phụ thuộc thứ tự dòng khi hai dòng cùng số phiếu nhưng khác biển số. Dòng khớp đủ số phiếu và biển số được ghép trước; dòng còn lại báo thiếu bên mình.
+- "Tính lại tất cả phiếu" báo số phiếu bị bỏ qua vì đơn vị vận chuyển mới thuộc kỳ đã chốt.
+
 ## [0.11.12] — Sửa tạo phiên bản giá, VAT và áp dụng giá dầu
 
 - Khi đổi tuyến hoặc đơn vị, form phiên bản giá tải lại thông số theo tuyến, đơn vị và ngày hiệu lực.

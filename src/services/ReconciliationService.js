@@ -123,8 +123,16 @@ function matchRows(A, B, opt = {}) {
   // Trùng dữ liệu chỉ khi cùng số phiếu VÀ cùng biển số (số phiếu có thể lặp hợp lệ giữa các xe)
   const bKey = (b) => `${b.so_phieu}|${b.bien_so_chuan || ''}`;
   for (const b of B) if (b.so_phieu) bCount.set(bKey(b), (bCount.get(bKey(b)) || 0) + 1);
+  // Giữ chỗ trước cho cặp khớp ĐỦ số phiếu + biển số, để dòng đối tác sai biển số đứng trước trong file không chiếm mất phiếu của dòng đúng
+  const exact = new Map();
+  for (const b of B) {
+    if (!b.so_phieu || !b.bien_so_chuan || bCount.get(bKey(b)) > 1) continue;
+    const same = (bySo.get(b.so_phieu) || []).filter((a) => a.bien_so_chuan === b.bien_so_chuan);
+    if (same.length === 1) { exact.set(b, same[0]); usedA.add(same[0].id); }
+  }
   const pending = [];
   for (const b of B) {
+    if (exact.has(b)) { const a = exact.get(b); out.push({ a, b, khoa_khop: 'SO_PHIEU', ...compare(a, b, opt) }); continue; }
     if (b.so_phieu) {
       if (bCount.get(bKey(b)) > 1) { out.push({ a: null, b, khoa_khop: 'SO_PHIEU', ket_qua: 'TRUNG_DU_LIEU', diffs: [{ cot: 'so_phieu', he_thong: null, doi_tac: b.so_phieu, chenh: null }] }); continue; }
       let cands = (bySo.get(b.so_phieu) || []).filter((a) => !usedA.has(a.id));

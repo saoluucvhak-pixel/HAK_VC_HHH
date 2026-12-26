@@ -67,7 +67,7 @@ class CostService {
     if (filter.batchId) { w.push('p.import_batch_id = ?'); params.push(filter.batchId); }
     if (filter.unresolved) w.push(`p.trang_thai_tinh_gia <> 'OK'`);
     const tickets = this.db.all(`SELECT p.* FROM phieu_can p WHERE ${w.join(' AND ')}`, params);
-    if (!tickets.length) return { count: 0, changedPrice: 0 };
+    if (!tickets.length) return { count: 0, changedPrice: 0, skippedClosed: 0 };
     const { ctx, xeId, alias, locName } = this.loadContext();
     let changedPrice = 0;
     let skippedClosed = 0;
@@ -114,7 +114,7 @@ class CostService {
       }
       this.syncTimeAlerts([...new Set(tickets.map((t) => t.bien_so_chuan))]);
     });
-    return { count: tickets.length - skippedClosed, changedPrice };
+    return { count: tickets.length - skippedClosed, changedPrice, skippedClosed };
   }
 
   /** Cảnh báo thời gian theo timeline từng xe (cần toàn bộ chuyến của xe, kể cả đã chốt). */

@@ -37,6 +37,20 @@ test('matchRows: B không có số phiếu → khớp biển số + ngày + KL; 
   assert.equal(r.find((x) => x.b.idx === 1).ket_qua, 'CAN_KIEM_TRA');
 });
 
+test('matchRows: cùng số phiếu khác biển số — dòng khớp đủ số phiếu + biển số được ghép dù đứng sau trong file', () => {
+  const a = [A(1, '573', '43H01080', '2026-09-29', 20000, 206500, 4130000)];
+  const dung = { idx: 0, so_phieu: '573', bien_so_chuan: '43H01080', ngay: '2026-09-29', kl_hang_kg: 20000 };
+  const sai = { idx: 1, so_phieu: '573', bien_so_chuan: '43H09999', ngay: '2026-09-29', kl_hang_kg: 18000 };
+  const tom = (b) => matchRows(a, b, {}).map((r) => [r.b.idx, r.a ? r.a.id : null, r.ket_qua]).sort((x, y) => x[0] - y[0]);
+  assert.deepEqual(tom([dung, sai]), [[0, 1, 'KHOP'], [1, null, 'THIEU_BEN_A']]);
+  assert.deepEqual(tom([sai, dung]), tom([dung, sai]));
+  // dòng đối tác không ghi biển số cũng không được chiếm phiếu của dòng ghi đúng biển số
+  const trong = { idx: 1, so_phieu: '573', bien_so_chuan: null, kl_hang_kg: 18000 };
+  assert.deepEqual(tom([trong, dung]), tom([dung, trong]));
+  // chỉ có dòng sai biển số: vẫn ghép theo số phiếu và báo cần kiểm tra như trước
+  assert.deepEqual(tom([sai]), [[1, 1, 'CAN_KIEM_TRA']]);
+});
+
 test('đối chiếu end-to-end: bảng kê đối tác tạo từ hệ thống + 4 lỗi cài sẵn', async () => {
   const seed = JSON.parse(fs.readFileSync(path.join(SEED_DIR, 'sample-v47.json'), 'utf8'));
   const app = createApp({ dbFile: ':memory:', driver: 'node:sqlite' });
