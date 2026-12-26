@@ -107,7 +107,8 @@ test('gán xe sau khi chốt kỳ theo đơn vị không đưa phiếu thiếu x
     assert.equal(after.chot_ky_id, null);
     assert.equal(after.tong_tien, before.tong_tien);
     assert.notEqual(after.trang_thai_tinh_gia, 'OK');
-    assert.equal(app.cost.recalc({ ids: [before.id] }).count, 0);
+    const kq = app.cost.recalc({ ids: [before.id] });
+    assert.equal(kq.count, 0); assert.equal(kq.skippedClosed, 1, 'phiếu bỏ qua vì kỳ đã chốt phải được báo ra');
 
     app.lock.unlock(period.id, 'Mở lại kỳ sau kiểm thử');
     assert.equal(app.cost.recalc({ ids: [before.id] }).count, 1);
