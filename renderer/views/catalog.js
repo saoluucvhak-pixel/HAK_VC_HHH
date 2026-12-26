@@ -278,7 +278,7 @@
       const apply = async () => {
         const gd = readNumber(f.gia_dau, { positive: true, required: true });
         if (gd === null) return;
-        App.modal({ title: 'Áp dụng thành bảng giá mới', body: h('div', {}, h('p', {}, 'Tạo phiên bản bảng giá mới cho các tuyến điều chỉnh theo dầu, hiệu lực từ ngày: '), mk('ap', '', h('input', { type: 'date', value: f.ngay.value || today }))),
+        App.modal({ title: 'Áp dụng thành bảng giá mới', body: h('div', {}, h('p', {}, 'Tạo phiên bản bảng giá mới cho các bảng giá điều chỉnh theo dầu (giá chung và giá riêng theo đơn vị vận chuyển/loại hàng), hiệu lực từ ngày: '), mk('ap', '', h('input', { type: 'date', value: f.ngay.value || today }))),
           actions: [{ label: 'Hủy', primary: false }, { label: 'Áp dụng', onClick: async () => {
             // Bước xem trước bắt buộc: tuyến nào đóng giá cũ ngày nào, mở giá mới bao nhiêu, bao nhiêu phiếu được tính lại
             const pv = await call('price.previewApply', { ngay_ap_dung: f.ap.value, gia_dau: gd }); if (!pv) return false;
@@ -286,9 +286,9 @@
             if (!okItems.length) { App.toast('Không có tuyến nào áp dụng được', true); return false; }
             const tong = okItems.reduce((s, i) => s + i.so_phieu_tinh_lai, 0);
             App.modal({ title: `Xem trước: mở giá mới từ ${fmt.date(pv.ngay_ap_dung)}`, wide: true,
-              body: h('div', {}, impactTable(pv.items), h('p', { class: 'muted' }, `${okItems.length} tuyến sẽ có bảng giá mới; ${fmt.int(tong)} phiếu chưa chốt từ ngày áp dụng sẽ được tính lại.`)),
+              body: h('div', {}, impactTable(pv.items), h('p', { class: 'muted' }, `${okItems.length} bảng giá sẽ có phiên bản mới (gồm giá riêng theo đơn vị vận chuyển/loại hàng, ghi trong [ ]); ${fmt.int(tong)} phiếu chưa chốt sẽ chuyển sang giá mới.`)),
               actions: [{ label: 'Quay lại', primary: false }, { label: `Xác nhận tạo ${okItems.length} bảng giá`, onClick: async () => {
-                const r = await call('price.applySheet', { ngay_ap_dung: f.ap.value, gia_dau: gd }, 'Đã tạo bảng giá mới và tính lại phiếu'); if (!r) return false; App.toast(`Đã tạo ${r.created} bảng giá${r.skipped && r.skipped.length ? `, bỏ qua ${r.skipped.length} tuyến đã có giá từ ngày này` : ''}`); calc();
+                const r = await call('price.applySheet', { ngay_ap_dung: f.ap.value, gia_dau: gd }, 'Đã tạo bảng giá mới và tính lại phiếu'); if (!r) return false; App.toast(`Đã tạo ${r.created} bảng giá${r.skipped && r.skipped.length ? `, bỏ qua ${r.skipped.length} bảng giá (xem lý do ở bước xem trước)` : ''}`); calc();
               } }] });
             return false;
           } }] });

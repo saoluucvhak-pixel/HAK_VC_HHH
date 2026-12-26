@@ -117,6 +117,27 @@ class CostService {
     return { count: tickets.length - skippedClosed, changedPrice };
   }
 
+  /**
+   * Mô phỏng (KHÔNG ghi): sửa tạm bộ bảng giá bằng `edit(rules)` (trả về mảng bảng giá mới) rồi tính trong bộ nhớ các phiếu ACTIVE chưa chốt
+   * có ngày cân từ `fromDate`, cùng logic với recalc (kể cả bỏ qua phiếu đổi đơn vị vào kỳ đã chốt).
+   * @returns {Map} bang_gia_id → số phiếu sẽ dùng bảng giá đó
+   */
+  simulateRules(edit, { fromDate = null } = {}) {
+    const { ctx, alias } = this.loadContext();
+    ctx.priceRules = edit(ctx.priceRules.map((r) => ({ ...r })));
+    const w = [`trang_thai='ACTIVE'`, 'chot_ky_id IS NULL']; const params = [];
+    if (fromDate) { w.push('(ngay_can >= ? OR substr(ngay_gio_can_2,1,10) >= ?)'); params.push(fromDate, fromDate); }
+    const periods = closedDatePeriods(this.db);
+    const used = new Map();
+    for (const t of this.db.all(`SELECT * FROM phieu_can WHERE ${w.join(' AND ')}`, params)) {
+      const nx = t.noi_xuat_id || alias.get(fold(t.noi_xuat_goc)) || null;
+      const r = computeTicket({ ...t, noi_xuat_id: nx, noi_den_id: t.noi_den_id }, ctx);
+      if (r.don_vi_van_chuyen_id != null && r.don_vi_van_chuyen_id !== t.don_vi_van_chuyen_id && closedPeriodForTicket(periods, t.ngay_can, r.don_vi_van_chuyen_id)) continue;
+      if (r.price_rule_id != null) used.set(r.price_rule_id, (used.get(r.price_rule_id) || 0) + 1);
+    }
+    return used;
+  }
+
   /** Cảnh báo thời gian theo timeline từng xe (cần toàn bộ chuyến của xe, kể cả đã chốt). */
   syncTimeAlerts(plates) {
     const th = this.settings.get('time_anomaly');
