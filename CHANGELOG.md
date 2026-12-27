@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## [0.11.15] — Vá thư viện công cụ dựng bộ cài
+
+- semver trong app-builder-lib lên 7.8.6, vá lỗi ReDoS GHSA-rfgr-cjwv-66j6. `npm audit` theo package-lock: 0 lỗ hổng. Chỉ đổi công cụ dựng, chức năng và dữ liệu không đổi.
+
 ## [0.11.14] — Áp dụng giá dầu cho cả bảng giá riêng
 
 - "Áp dụng thành bảng giá mới" trong bảng tính đơn giá mở phiên bản mới cho cả bảng giá riêng theo đơn vị vận chuyển hoặc loại hàng thuộc loại điều chỉnh theo dầu. Trước đây chỉ giá chung của tuyến được đổi, phiếu dùng giá riêng (ví dụ HHH) giữ giá cũ.
