@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.11.14] — Áp dụng giá dầu cho cả bảng giá riêng
+
+- "Áp dụng thành bảng giá mới" trong bảng tính đơn giá mở phiên bản mới cho cả bảng giá riêng theo đơn vị vận chuyển hoặc loại hàng thuộc loại điều chỉnh theo dầu. Trước đây chỉ giá chung của tuyến được đổi, phiếu dùng giá riêng (ví dụ HHH) giữ giá cũ.
+- Bảng giá thiếu thông số hoặc đã có phiên bản bắt đầu đúng ngày áp dụng được bỏ qua và nêu lý do.
+- Số phiếu tính lại ở bước xem trước (cả kỳ giá dầu) đếm theo đúng bảng giá mà phiếu sẽ dùng.
+
 ## [0.11.13] — Đối chiếu đối tác không phụ thuộc thứ tự dòng, báo phiếu bỏ qua khi tính lại
 
 - Đối chiếu bảng kê đối tác: kết quả không còn phụ thuộc thứ tự dòng khi hai dòng cùng số phiếu nhưng khác biển số. Dòng khớp đủ số phiếu và biển số được ghép trước; dòng còn lại báo thiếu bên mình.
