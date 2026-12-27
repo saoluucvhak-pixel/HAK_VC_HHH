@@ -32,38 +32,105 @@ class PriceService {
   }
 
   /**
-   * Tác động của việc mở giá mới từ `ngay_ap_dung` trên một bảng giá gốc: giá cũ đóng đến ngày nào, giá mới mở từ ngày nào,
-   * bao nhiêu phiếu CHƯA CHỐT (từ ngày áp dụng trở đi, cùng tuyến/đơn vị/loại hàng) sẽ được tính lại, và bao nhiêu phiếu đã chốt (sẽ chặn).
+   * Tác động của việc mở các bảng giá mới từ `ngay` — mỗi kế hoạch {item, base}: item có tuyen_id/gia_moi/skip, base là bảng giá gốc (chung hoặc riêng
+   * đơn vị/loại hàng). Ghi vào item: giá cũ đóng đến ngày nào, giá mới mở từ ngày nào, bao nhiêu phiếu CHƯA CHỐT sẽ dùng bảng giá mới, bao nhiêu phiếu
+   * ĐÃ CHỐT đang dùng giá cũ từ ngày đó (sẽ chặn). Số phiếu tính lại được mô phỏng cùng lúc mọi bảng giá mới của đợt bằng đúng logic tra giá:
+   * phiếu HHH dùng bảng giá riêng HHH chỉ được tính vào bảng giá đó, phiếu từ phiên bản giá kế tiếp trở đi không được tính.
    */
-  _impact(tuyenId, ngayApDung, base) {
-    const w = ['tuyen_id = ?', "trang_thai = 'ACTIVE'", 'ngay_can >= ?']; const p = [tuyenId, ngayApDung];
-    if (base && base.don_vi_van_chuyen_id) { w.push('don_vi_van_chuyen_id = ?'); p.push(base.don_vi_van_chuyen_id); }
-    if (base && base.loai_hang) { w.push('loai_hang = ?'); p.push(base.loai_hang); }
-    const cnt = (extra) => this.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE ${w.join(' AND ')} AND ${extra}`, p).n;
-    return {
-      dong_gia_cu_den: base ? dayBefore(ngayApDung) : null, ma_gia_cu: base ? base.ma_bang_gia : null, mo_gia_moi_tu: ngayApDung,
-      so_phieu_tinh_lai: cnt('chot_ky_id IS NULL'), so_phieu_da_chot: cnt('chot_ky_id IS NOT NULL'),
-    };
+  _impactAll(ngay, plans) {
+    const sameKey = (r, k) => r.tuyen_id === k.tuyen_id && (r.don_vi_van_chuyen_id ?? null) === k.don_vi_van_chuyen_id && (r.loai_hang ?? null) === k.loai_hang;
+    const live = plans.filter((pl) => !pl.item.skip);
+    const tmpId = new Map(live.map((pl, i) => [pl, `moi-${i}`]));
+    const used = this.cost && live.length ? this.cost.simulateRules((rules) => {
+      const added = [];
+      for (const pl of live) {
+        const k = { tuyen_id: pl.item.tuyen_id, don_vi_van_chuyen_id: pl.base?.don_vi_van_chuyen_id ?? null, loai_hang: pl.base?.loai_hang ?? null };
+        const b = pl.base && rules.find((r) => r.id === pl.base.id);
+        if (b && (b.den_ngay === null || b.den_ngay >= ngay)) b.den_ngay = dayBefore(ngay);
+        // như _insertVersion: bảng giá mới dừng ngay trước phiên bản kế tiếp cùng tuyến/đơn vị/loại hàng
+        const next = rules.filter((r) => sameKey(r, k) && r.tu_ngay > ngay).sort((x, y) => x.tu_ngay.localeCompare(y.tu_ngay))[0];
+        added.push({ ...k, id: tmpId.get(pl), trang_thai: 'ACTIVE', tu_ngay: ngay, den_ngay: next ? dayBefore(next.tu_ngay) : null,
+          don_gia_ap_dung: pl.item.gia_moi, don_vi_tinh: pl.base?.don_vi_tinh ?? 'DONG_TAN', vat_percent: pl.base?.vat_percent ?? null });
+      }
+      return rules.concat(added);
+    }, { fromDate: ngay }) : null;
+    for (const pl of plans) {
+      const { item, base } = pl;
+      let tinhLai = 0;
+      if (!item.skip && used) tinhLai = used.get(tmpId.get(pl)) || 0;
+      else if (!item.skip) {   // không có CostService: đếm thô theo tuyến/đơn vị/loại hàng
+        const w = ['tuyen_id = ?', "trang_thai = 'ACTIVE'", 'ngay_can >= ?', 'chot_ky_id IS NULL']; const p = [item.tuyen_id, ngay];
+        if (base?.don_vi_van_chuyen_id) { w.push('don_vi_van_chuyen_id = ?'); p.push(base.don_vi_van_chuyen_id); }
+        if (base?.loai_hang) { w.push('loai_hang = ?'); p.push(base.loai_hang); }
+        tinhLai = this.db.get(`SELECT COUNT(*) n FROM phieu_can WHERE ${w.join(' AND ')}`, p).n;
+      }
+      Object.assign(item, {
+        dong_gia_cu_den: base && !item.skip ? dayBefore(ngay) : null, ma_gia_cu: base ? base.ma_bang_gia : null, mo_gia_moi_tu: item.skip ? null : ngay,
+        so_phieu_tinh_lai: tinhLai,
+        // cùng điều kiện chặn của _insertVersion: phiếu đã chốt đang dùng giá cũ từ ngày áp dụng
+        so_phieu_da_chot: base && !item.skip ? this.db.get('SELECT COUNT(*) n FROM phieu_can WHERE bang_gia_id=? AND chot_ky_id IS NOT NULL AND ngay_can >= ?', [base.id, ngay]).n : 0,
+      });
+    }
+    return plans.map((pl) => pl.item);
   }
 
-  /** Lý do bỏ qua khi tuyến đã có bảng giá chung (ACTIVE) bắt đầu đúng ngày áp dụng — mở thêm sẽ trùng ngày; không có thì undefined. */
-  _sameDaySkip(tuyenId, ngay) {
-    const r = this.db.get(`SELECT ma_bang_gia FROM bang_gia_van_chuyen WHERE trang_thai='ACTIVE' AND tuyen_id=? AND don_vi_van_chuyen_id IS NULL
-      AND loai_hang IS NULL AND tu_ngay=? LIMIT 1`, [tuyenId, ngay]);
+  /** Lý do bỏ qua khi đã có bảng giá ACTIVE cùng tuyến/đơn vị/loại hàng với `base` (mặc định: giá chung) bắt đầu đúng ngày áp dụng — mở thêm sẽ trùng ngày; không có thì undefined. */
+  _sameDaySkip(tuyenId, ngay, base = null) {
+    const r = this.db.get(`SELECT ma_bang_gia FROM bang_gia_van_chuyen WHERE trang_thai='ACTIVE' AND tuyen_id=? AND IFNULL(don_vi_van_chuyen_id,0)=IFNULL(?,0)
+      AND IFNULL(loai_hang,'')=IFNULL(?,'') AND tu_ngay=? LIMIT 1`, [tuyenId, base?.don_vi_van_chuyen_id ?? null, base?.loai_hang ?? null, ngay]);
     return r ? `Đã có bảng giá ${r.ma_bang_gia} bắt đầu đúng ngày áp dụng ${ngay}` : undefined;
   }
 
-  /** Xem trước "Áp dụng bảng tính đơn giá": từng tuyến điều chỉnh theo dầu → giá cũ/mới + tác động. KHÔNG ghi dữ liệu. */
-  previewApplySheet({ ngay_ap_dung, gia_dau }) {
+  /** Bảng giá riêng (gắn đơn vị VC và/hoặc loại hàng) ACTIVE của tuyến hiệu lực tại ngày. */
+  _specificRules(tuyenId, date) {
+    return this.db.all(`SELECT * FROM bang_gia_van_chuyen WHERE tuyen_id=? AND trang_thai='ACTIVE'
+      AND (don_vi_van_chuyen_id IS NOT NULL OR loai_hang IS NOT NULL) AND tu_ngay <= ? AND (den_ngay IS NULL OR den_ngay >= ?) ORDER BY id`, [tuyenId, date, date]).map((x) => this._rule(x));
+  }
+
+  /** Nhãn tuyến cho bảng giá riêng: "DH-TIENSA [HHH/DAM_KEO]". */
+  _ruleLabel(maTuyen, base) {
+    if (!base || !(base.don_vi_van_chuyen_id || base.loai_hang)) return maTuyen;
+    const dv = base.don_vi_van_chuyen_id ? this.db.get('SELECT ma FROM don_vi_van_chuyen WHERE id=?', [base.don_vi_van_chuyen_id])?.ma : '';
+    return `${maTuyen} [${[dv, base.loai_hang].filter(Boolean).join('/')}]`;
+  }
+
+  /**
+   * Kế hoạch "Áp dụng bảng tính đơn giá": mọi bảng giá điều chỉnh theo dầu hiệu lực ngay trước ngày áp dụng — giá chung của tuyến
+   * VÀ giá riêng theo đơn vị VC / loại hàng (PriceResolver ưu tiên giá riêng, bỏ sót thì phiếu HHH giữ giá cũ) — kèm giá mới hoặc lý do bỏ qua.
+   */
+  _sheetPlan({ ngay_ap_dung, gia_dau }, { impact = true } = {}) {
     if (!ngay_ap_dung || !(Number(gia_dau) > 0)) throw new ValidationError('Cần ngày áp dụng và giá dầu áp dụng');
     const baseDate = dayBefore(ngay_ap_dung);
     const sh = this.priceSheet({ ngay: baseDate, gia_dau });
-    const items = sh.rows.filter((r) => r.phuong_thuc === 'DIEU_CHINH_DAU').map((r) => {
-      const base = this.activeRule(r.tuyen_id, baseDate);
-      const skip = r.thieu ? 'Thiếu thông số để tính giá' : this._sameDaySkip(r.tuyen_id, ngay_ap_dung);
-      return { tuyen_id: r.tuyen_id, ma_tuyen: r.ma_tuyen, gia_cu: r.gia_hien_hanh, gia_moi: r.thieu ? null : r.gia_moi, skip, ...this._impact(r.tuyen_id, ngay_ap_dung, base) };
-    });
-    return { ngay_ap_dung, gia_dau: Number(gia_dau), items };
+    const plans = [];
+    for (const r of sh.rows) {
+      if (r.phuong_thuc === 'DIEU_CHINH_DAU') {
+        const skip = r.thieu ? 'Thiếu thông số để tính giá' : this._sameDaySkip(r.tuyen_id, ngay_ap_dung);
+        plans.push({ base: this.activeRule(r.tuyen_id, baseDate), thieu: !!r.thieu,
+          item: { tuyen_id: r.tuyen_id, ma_tuyen: r.ma_tuyen, gia_cu: r.gia_hien_hanh, gia_moi: r.thieu ? null : r.gia_moi, skip } });
+      }
+      const km = this.db.get('SELECT khoang_cach_km FROM tuyen_van_chuyen WHERE id=?', [r.tuyen_id])?.khoang_cach_km;
+      for (const base of this._specificRules(r.tuyen_id, baseDate).filter((b) => b.phuong_thuc === 'DIEU_CHINH_DAU')) {
+        let d = null, thieu = null;
+        try {
+          d = derivePrice({ phuong_thuc: 'DIEU_CHINH_DAU', don_gia_goc: base.don_gia_goc, gia_dau_co_so: base.gia_dau_co_so, gia_dau_ap_dung: Number(gia_dau),
+            khoang_cach_km: base.khoang_cach_km ?? km, dinh_muc_dau: base.dinh_muc_dau, khoi_luong_binh_quan: base.khoi_luong_binh_quan,
+            rounding: base.quy_tac_lam_tron_json ? JSON.parse(base.quy_tac_lam_tron_json) : undefined });
+        } catch (e) { thieu = e.message; }
+        plans.push({ base, thieu: !!thieu, derived: d,
+          item: { tuyen_id: r.tuyen_id, ma_tuyen: this._ruleLabel(r.ma_tuyen, base), ma_tuyen_goc: r.ma_tuyen, base_rule_id: base.id, base_ma: base.ma_bang_gia,
+            don_vi_van_chuyen_id: base.don_vi_van_chuyen_id ?? null, loai_hang: base.loai_hang ?? null,
+            gia_cu: base.don_gia_ap_dung, gia_moi: d ? d.appliedPrice : null, skip: thieu || this._sameDaySkip(r.tuyen_id, ngay_ap_dung, base) } });
+      }
+    }
+    if (impact) this._impactAll(ngay_ap_dung, plans);
+    return { baseDate, plans };
+  }
+
+  /** Xem trước "Áp dụng bảng tính đơn giá": từng bảng giá điều chỉnh theo dầu (chung và riêng đơn vị/loại hàng) → giá cũ/mới + tác động. KHÔNG ghi dữ liệu. */
+  previewApplySheet({ ngay_ap_dung, gia_dau }) {
+    const { plans } = this._sheetPlan({ ngay_ap_dung, gia_dau });
+    return { ngay_ap_dung, gia_dau: Number(gia_dau), items: plans.map((pl) => pl.item) };
   }
 
   /** Đóng bảng giá cũ (nếu mở/chồng) rồi tạo bảng giá mới. Dùng trong transaction của caller. */
@@ -181,25 +248,40 @@ class PriceService {
     return { ngay, gia_dau_ap_dung: dauSo, so_ngay_gia: soNgay, rows };
   }
 
-  /** Áp dụng bảng tính thành phiên bản bảng giá mới từ ngày X cho các tuyến điều chỉnh theo dầu. */
+  /**
+   * Áp dụng bảng tính thành phiên bản bảng giá mới từ ngày X cho mọi bảng giá điều chỉnh theo dầu: giá chung của tuyến và giá riêng
+   * theo đơn vị VC / loại hàng (cùng kế hoạch với previewApplySheet).
+   */
   applySheet({ ngay_ap_dung, gia_dau }) {
-    if (!ngay_ap_dung || !(Number(gia_dau) > 0)) throw new ValidationError('Cần ngày áp dụng và giá dầu áp dụng');
-    const baseDate = dayBefore(ngay_ap_dung);
-    const sh = this.priceSheet({ ngay: baseDate, gia_dau });
-    const candidates = sh.rows.filter((r) => r.phuong_thuc === 'DIEU_CHINH_DAU' && !r.thieu);
-    if (!candidates.length) throw new ValidationError('Không có tuyến nào điều chỉnh theo dầu để áp dụng');
-    // Tuyến đã có bảng giá bắt đầu đúng ngày áp dụng: bỏ qua (như duyệt kỳ giá dầu) thay vì để cả đợt hỏng vì trùng ngày
-    const skipped = [];
-    const items = candidates.filter((r) => {
-      const skip = this._sameDaySkip(r.tuyen_id, ngay_ap_dung);
-      if (skip) skipped.push({ tuyen_id: r.tuyen_id, ma_tuyen: r.ma_tuyen, skip });
-      return !skip;
-    });
-    if (!items.length) throw new ValidationError(`Tất cả ${candidates.length} tuyến điều chỉnh theo dầu đã có bảng giá bắt đầu đúng ngày ${ngay_ap_dung} — không có gì để áp dụng`);
     return this.db.tx(() => {
-      const ids = items.map((r) => this.createVersion({ tuyen_id: r.tuyen_id, tu_ngay: ngay_ap_dung, gia_dau_ap_dung: Number(gia_dau), ghi_chu: 'Từ bảng tính đơn giá' }, { skipRecalc: true, baseDate }));
+      const { baseDate, plans } = this._sheetPlan({ ngay_ap_dung, gia_dau }, { impact: false });
+      const candidates = plans.filter((pl) => !pl.thieu);
+      if (!candidates.length) throw new ValidationError('Không có tuyến nào điều chỉnh theo dầu để áp dụng');
+      // Bảng giá đã có phiên bản bắt đầu đúng ngày áp dụng: bỏ qua (như duyệt kỳ giá dầu) thay vì để cả đợt hỏng vì trùng ngày
+      const skipped = plans.filter((pl) => pl.item.skip).map(({ item }) => ({ tuyen_id: item.tuyen_id, ma_tuyen: item.ma_tuyen, skip: item.skip }));
+      const todo = candidates.filter((pl) => !pl.item.skip);
+      if (!todo.length) throw new ValidationError(`Tất cả ${candidates.length} bảng giá điều chỉnh theo dầu đã có bảng giá bắt đầu đúng ngày ${ngay_ap_dung} — không có gì để áp dụng`);
+      const ids = todo.map((pl) => (pl.base && (pl.base.don_vi_van_chuyen_id || pl.base.loai_hang)
+        ? this._insertSpecificVersion(pl, ngay_ap_dung, Number(gia_dau))
+        : this.createVersion({ tuyen_id: pl.item.tuyen_id, tu_ngay: ngay_ap_dung, gia_dau_ap_dung: Number(gia_dau), ghi_chu: 'Từ bảng tính đơn giá' }, { skipRecalc: true, baseDate })));
       this.cost?.recalc({ all: true });
       return { created: ids.length, skipped };
+    });
+  }
+
+  /** Phiên bản mới cho bảng giá riêng (đơn vị VC / loại hàng) từ bảng tính: giữ nguyên thông số của bảng gốc, chỉ đổi giá dầu áp dụng. */
+  _insertSpecificVersion({ base, item, derived }, ngay, giaDau) {
+    const prefix = `${item.ma_tuyen_goc}-${base.id}-${ngay}`;
+    let code = prefix;
+    for (let suffix = 2; this.db.get('SELECT id FROM bang_gia_van_chuyen WHERE ma_bang_gia=?', [code]); suffix++) code = `${prefix}-${suffix}`;
+    return this._insertVersion(base, {
+      ma_bang_gia: code, tuyen_id: item.tuyen_id, don_vi_van_chuyen_id: base.don_vi_van_chuyen_id ?? null, loai_hang: base.loai_hang ?? null,
+      tu_ngay: ngay, den_ngay: null, phuong_thuc: 'DIEU_CHINH_DAU',
+      don_gia_goc: toDb(base.don_gia_goc), don_gia_dieu_chinh: toDb(derived.adjustment), don_gia_ap_dung: toDb(derived.appliedPrice),
+      don_vi_tinh: base.don_vi_tinh, vat_percent: base.vat_percent, gia_dau_co_so: toDb(base.gia_dau_co_so), gia_dau_ap_dung: toDb(giaDau),
+      dinh_muc_dau: base.dinh_muc_dau, khoi_luong_binh_quan: base.khoi_luong_binh_quan, khoang_cach_km: derived.breakdown.distanceKm,
+      quy_tac_lam_tron_json: base.quy_tac_lam_tron_json ?? null, cong_thuc: JSON.stringify(derived.breakdown),
+      ghi_chu: 'Từ bảng tính đơn giá', trang_thai: 'ACTIVE',
     });
   }
 
@@ -250,7 +332,7 @@ class PriceService {
     const prices = this.db.all('SELECT gia FROM gia_dau WHERE loai_dau=? AND ngay BETWEEN ? AND ? ORDER BY ngay', [ky.loai_dau, ky.tu_ngay_tham_chieu, ky.den_ngay_tham_chieu]).map((p) => fromDb(p.gia));
     const before = dayBefore(ky.ngay_ap_dung);
     const routes = this.db.all(`SELECT t.*, dx.ten noi_xuat, dd.ten noi_den FROM tuyen_van_chuyen t JOIN dia_diem dx ON dx.id=t.noi_xuat_id JOIN dia_diem dd ON dd.id=t.noi_den_id WHERE t.trang_thai='ACTIVE' ORDER BY t.ma_tuyen`);
-    const items = [];
+    const items = []; const plans = [];
     for (const t of routes) {
       const generic = this.activeRule(t.id, before) || this.activeRule(t.id, ky.ngay_ap_dung);
       const specific = this.db.all(`SELECT * FROM bang_gia_van_chuyen WHERE tuyen_id=? AND trang_thai='ACTIVE'
@@ -277,10 +359,12 @@ class PriceService {
           distanceKm: base.khoang_cach_km || t.khoang_cach_km, fuelNormPer100km: base.dinh_muc_dau, avgTonPerTrip: base.khoi_luong_binh_quan,
           rounding: base.quy_tac_lam_tron_json ? JSON.parse(base.quy_tac_lam_tron_json) : undefined,
         });
-        items.push({ tuyen_id: t.id, ma_tuyen: label, ma_tuyen_goc: t.ma_tuyen, noi_xuat: t.noi_xuat, noi_den: t.noi_den, base_rule_id: base.id, base_ma: base.ma_bang_gia,
-          gia_cu: base.don_gia_ap_dung, gia_moi: b.appliedPrice, vat_percent: base.vat_percent, breakdown: b, ...this._impact(t.id, ky.ngay_ap_dung, base) });
+        const item = { tuyen_id: t.id, ma_tuyen: label, ma_tuyen_goc: t.ma_tuyen, noi_xuat: t.noi_xuat, noi_den: t.noi_den, base_rule_id: base.id, base_ma: base.ma_bang_gia,
+          gia_cu: base.don_gia_ap_dung, gia_moi: b.appliedPrice, vat_percent: base.vat_percent, breakdown: b };
+        items.push(item); plans.push({ item, base });
       }
     }
+    this._impactAll(ky.ngay_ap_dung, plans);
     return { ky: { ...ky, gia_dau_binh_quan: fromDb(ky.gia_dau_binh_quan) }, so_ngay_gia: prices.length, items };
   }
 
