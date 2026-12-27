@@ -116,7 +116,8 @@
       "minimatch": "^11.0.11",
       "@electron/asar": {
         "minimatch": "^3.1.2"
-      }
+      },
+      "semver@7": "7.8.6"
     },
     "@electron/universal": {
       "minimatch": "^11.0.11"
