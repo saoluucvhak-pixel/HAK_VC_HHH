@@ -1,3 +1,15 @@
+# VC Cost 0.11.14 — Áp dụng giá dầu cho cả bảng giá riêng
+
+- "Áp dụng thành bảng giá mới" trong bảng tính đơn giá mở phiên bản mới cho cả bảng giá riêng theo đơn vị vận chuyển hoặc loại hàng thuộc loại điều chỉnh theo dầu. Trước đây chỉ giá chung của tuyến được đổi, phiếu dùng giá riêng (ví dụ HHH) giữ giá cũ.
+- Bảng giá thiếu thông số hoặc đã có phiên bản bắt đầu đúng ngày áp dụng được bỏ qua và nêu lý do.
+- Số phiếu tính lại ở bước xem trước (cả kỳ giá dầu) đếm theo đúng bảng giá mà phiếu sẽ dùng.
+
+Sau khi nâng cấp, giá và phiếu đã có không tự đổi; chỉ lần áp dụng giá dầu tiếp theo mới tác động tới bảng giá riêng. Kiểm danh sách bảng giá ở bước xem trước rồi mới áp dụng.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.13 — Đối chiếu đối tác không phụ thuộc thứ tự dòng, báo phiếu bỏ qua khi tính lại
 
 - Khi bảng kê đối tác có hai dòng cùng số phiếu nhưng khác biển số, dòng khớp đủ số phiếu và biển số được ghép trước. Kết quả đối chiếu không còn phụ thuộc thứ tự dòng trong tệp.
