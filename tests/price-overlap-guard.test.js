@@ -113,3 +113,41 @@ test('phiên bản giá mới: chặn đơn giá gốc ≤ 0, km/định mức d
   // Giá hợp lệ vẫn tạo bình thường
   assert.ok(app.price.createVersion({ tuyen_id: dh, tu_ngay: '2026-12-01', don_gia_goc: 100000, gia_dau_ap_dung: 30000 }) > 0);
 });
+
+test('kỳ giá dầu: giá dầu kỳ tham chiếu đổi sau khi tạo kỳ → xem trước báo bình quân thực dùng, duyệt bị chặn; tạo lại kỳ thì duyệt được', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const mk = (ma_ky) => app.price.createFuelPeriod({ ma_ky, loai_dau: seed.gia_dau.loai_dau,
+    tu_ngay_tham_chieu: '2026-09-18', den_ngay_tham_chieu: '2026-09-23', ngay_ap_dung: '2026-10-01' });
+  const kyId = mk('K-DAU-DOI');
+  const pv0 = app.price.previewFuelPeriod(kyId);
+  assert.equal(pv0.gia_dau_doi, false);
+  assert.equal(pv0.canh_bao, null);
+  assert.equal(pv0.gia_dau_binh_quan, pv0.ky.gia_dau_binh_quan);
+
+  // Ghi đè giá dầu 1 ngày trong kỳ tham chiếu: 31.640 → 32.240 (bình quân 6 ngày 31.640 → 31.740)
+  const row = app.db.get("SELECT id FROM gia_dau WHERE ngay='2026-09-20' AND loai_dau=?", [seed.gia_dau.loai_dau]);
+  app.catalog.update('gia_dau', row.id, { gia: 32240 });
+  const pv = app.price.previewFuelPeriod(kyId);
+  assert.equal(pv.ky.gia_dau_binh_quan, 31640);
+  assert.equal(pv.gia_dau_binh_quan, 31740);
+  assert.equal(pv.gia_dau_doi, true);
+  assert.match(pv.canh_bao, /lúc tạo 31640 .* nay 31740/);
+  // Bảng giá xem trước tính theo bình quân thực dùng (khớp số hiển thị)
+  assert.ok(pv.items.filter((i) => !i.skip).every((i) => i.breakdown.currentFuelPrice === 31740));
+
+  const rules = () => app.db.get('SELECT COUNT(*) n FROM bang_gia_van_chuyen').n;
+  const n0 = rules();
+  assert.throws(() => app.price.approveFuelPeriod(kyId), (e) => e.name === 'ValidationError' && /tạo lại kỳ/.test(e.message));
+  assert.equal(rules(), n0, 'duyệt bị chặn thì không sinh bảng giá');
+  assert.equal(app.db.get('SELECT trang_thai FROM ky_dieu_chinh_gia_dau WHERE id=?', [kyId]).trang_thai, 'NHAP');
+
+  // Xóa kỳ nháp, tạo lại: bình quân lưu = bình quân dùng để tính bảng giá
+  app.price.removeFuelPeriod(kyId);
+  const ky2 = mk('K-DAU-DOI-2');
+  const { created } = app.price.approveFuelPeriod(ky2);
+  assert.ok(created.length > 0);
+  const stored = app.price.listFuelPeriods().find((k) => k.id === ky2).gia_dau_binh_quan;
+  assert.equal(stored, 31740);
+  for (const id of created) assert.equal(JSON.parse(app.db.get('SELECT cong_thuc FROM bang_gia_van_chuyen WHERE id=?', [id]).cong_thuc).currentFuelPrice, stored);
+});
