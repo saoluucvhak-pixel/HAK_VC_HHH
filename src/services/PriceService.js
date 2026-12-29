@@ -133,8 +133,22 @@ class PriceService {
     return { ngay_ap_dung, gia_dau: Number(gia_dau), items: plans.map((pl) => pl.item) };
   }
 
+  /** Thông số phiên bản giá: đơn giá gốc > 0; khoảng cách km, định mức dầu không âm (như đường danh mục chặn đơn giá ≤ 0). */
+  _assertVersionParams({ don_gia_goc, khoang_cach_km, dinh_muc_dau }) {
+    const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
+    const goc = num(don_gia_goc);
+    if (goc !== null && !(goc > 0)) throw new ValidationError('Đơn giá gốc phải > 0');
+    for (const [v, label] of [[khoang_cach_km, 'Khoảng cách (km)'], [dinh_muc_dau, 'Định mức dầu']]) {
+      const n = num(v);
+      if (n !== null && !(n >= 0)) throw new ValidationError(`${label} không được âm`);
+    }
+  }
+
   /** Đóng bảng giá cũ (nếu mở/chồng) rồi tạo bảng giá mới. Dùng trong transaction của caller. */
   _insertVersion(base, newRule) {
+    // Mọi đường tạo giá (phiên bản mới, bảng tính, kỳ giá dầu) đều qua đây: không để bảng giá ACTIVE có đơn giá ≤ 0 (phiếu ra 0 đ hoặc âm mà vẫn OK).
+    this._assertVersionParams({ don_gia_goc: newRule.don_gia_goc, khoang_cach_km: newRule.khoang_cach_km, dinh_muc_dau: newRule.dinh_muc_dau });
+    if (!(Number(newRule.don_gia_ap_dung) > 0)) throw new ValidationError(`Đơn giá áp dụng của bảng giá ${newRule.ma_bang_gia} phải > 0 (tính ra ${fromDb(newRule.don_gia_ap_dung)} đ)`);
     // Chỉ mở lại giá cũ khi xóa phiên bản đã thực sự rút ngắn hiệu lực của nó.
     newRule.bang_gia_goc_id = null;
     if (base && (base.den_ngay === null || base.den_ngay >= newRule.tu_ngay)) {
@@ -192,6 +206,7 @@ class PriceService {
         dinh_muc_dau: pick(dinh_muc_dau, base?.dinh_muc_dau ?? null),
         khoi_luong_binh_quan: pick(khoi_luong_binh_quan, base?.khoi_luong_binh_quan ?? null),
       };
+      this._assertVersionParams(p);
       let r;
       try { r = derivePrice({ ...p, rounding: base?.quy_tac_lam_tron_json ? JSON.parse(base.quy_tac_lam_tron_json) : undefined }); }
       catch (e) { throw new ValidationError(e.message); }

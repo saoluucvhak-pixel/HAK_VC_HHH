@@ -213,7 +213,7 @@
           const o = { tuyen_id: Number(f.tuyen_id.value), don_vi_van_chuyen_id: f.don_vi_van_chuyen_id.value ? Number(f.don_vi_van_chuyen_id.value) : null, tu_ngay: f.tu_ngay.value, ghi_chu: f.ghi_chu.value || undefined };
           o.phuong_thuc = f.phuong_thuc.value;
           for (const k of [...CALC_KEYS.slice(1), 'vat_percent']) {
-            const value = readNumber(f[k]);
+            const value = readNumber(f[k], { positive: k === 'don_gia_goc' });
             if (value === null) return false;
             if (value !== undefined) o[k] = value;
           }

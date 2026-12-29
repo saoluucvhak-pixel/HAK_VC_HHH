@@ -95,3 +95,21 @@ test('áp dụng giá dầu ngày sau khi giá cũ hết hạn cho kết quả n
   assert.equal(app.price.activeRule(route, '2026-10-31').den_ngay, '2026-10-31');
   assert.equal(app.price.activeRule(route, args.ngay_ap_dung) ?? null, null);
 });
+
+test('phiên bản giá mới: chặn đơn giá gốc ≤ 0, km/định mức dầu âm và đơn giá áp dụng tính ra ≤ 0 (không tạo bảng giá ACTIVE 0 đ)', (t) => {
+  const app = setup();
+  t.after(() => app.close());
+  const dh = dhRoute(app);
+  const count = () => app.db.get('SELECT COUNT(*) n FROM bang_gia_van_chuyen').n;
+  const before = count();
+  const rej = (o, re) => assert.throws(() => app.price.createVersion({ tuyen_id: dh, tu_ngay: '2026-12-01', ...o }), (e) => e.name === 'ValidationError' && re.test(e.message), String(re));
+  rej({ don_gia_goc: 0, phuong_thuc: 'CO_DINH' }, /Đơn giá gốc phải > 0/);
+  rej({ don_gia_goc: -160000, phuong_thuc: 'CO_DINH' }, /Đơn giá gốc phải > 0/);
+  rej({ khoang_cach_km: -78 }, /Khoảng cách \(km\) không được âm/);
+  rej({ dinh_muc_dau: -35 }, /Định mức dầu không được âm/);
+  // Điều chỉnh theo dầu: giá dầu áp dụng quá thấp làm đơn giá áp dụng âm → chặn ở _insertVersion (mọi đường tạo giá)
+  rej({ don_gia_goc: 20000, gia_dau_ap_dung: 1 }, /Đơn giá áp dụng .* phải > 0/);
+  assert.equal(count(), before, 'không bảng giá nào được tạo');
+  // Giá hợp lệ vẫn tạo bình thường
+  assert.ok(app.price.createVersion({ tuyen_id: dh, tu_ngay: '2026-12-01', don_gia_goc: 100000, gia_dau_ap_dung: 30000 }) > 0);
+});
