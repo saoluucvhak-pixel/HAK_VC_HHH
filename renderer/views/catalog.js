@@ -213,7 +213,7 @@
           const o = { tuyen_id: Number(f.tuyen_id.value), don_vi_van_chuyen_id: f.don_vi_van_chuyen_id.value ? Number(f.don_vi_van_chuyen_id.value) : null, tu_ngay: f.tu_ngay.value, ghi_chu: f.ghi_chu.value || undefined };
           o.phuong_thuc = f.phuong_thuc.value;
           for (const k of [...CALC_KEYS.slice(1), 'vat_percent']) {
-            const value = readNumber(f[k]);
+            const value = readNumber(f[k], { positive: k === 'don_gia_goc' });
             if (value === null) return false;
             if (value !== undefined) o[k] = value;
           }
@@ -334,11 +334,11 @@
       }
       async function preview(k) {
         const p = await call('price.previewFuel', { id: k.id }); if (!p) return;
-        App.modal({ title: `Xem trước kỳ ${k.ma_ky} — giá dầu BQ ${fmt.money2(p.ky.gia_dau_binh_quan)} (${p.so_ngay_gia} ngày)`, wide: true,
-          body: h('div', {}, table({ columns: [{ key: 'ma_tuyen', label: 'Tuyến', mono: true }, { key: 'gia_cu', label: 'Giá cũ', fmt: 'money' }, { key: 'gia_moi', label: 'Giá mới', fmt: 'money' },
+        App.modal({ title: `Xem trước kỳ ${k.ma_ky} — giá dầu BQ ${fmt.money2(p.gia_dau_binh_quan ?? p.ky.gia_dau_binh_quan)} (${p.so_ngay_gia} ngày)`, wide: true,
+          body: h('div', {}, p.canh_bao ? h('p', { class: 'tag amber', 'data-act': 'fuelchanged' }, k.trang_thai === 'NHAP' ? `${p.canh_bao} Kỳ này không duyệt được: xóa kỳ nháp và tạo lại.` : p.canh_bao) : null, table({ columns: [{ key: 'ma_tuyen', label: 'Tuyến', mono: true }, { key: 'gia_cu', label: 'Giá cũ', fmt: 'money' }, { key: 'gia_moi', label: 'Giá mới', fmt: 'money' },
             { key: 'dong_gia_cu_den', label: 'Đóng giá cũ đến', fmt: 'date' }, { key: 'mo_gia_moi_tu', label: 'Mở giá mới từ', fmt: 'date' }, { key: 'so_phieu_tinh_lai', label: 'Phiếu tính lại', fmt: 'int', num: true },
             { key: 'b', label: 'Chi tiết tính', render: (i) => (i.skip ? h('span', { class: 'tag amber' }, i.skip) : h('span', { class: 'mono' }, `${i.breakdown.distanceKm}km × ${i.breakdown.fuelNormPer100km}L/100km = ${fmt.money2(i.breakdown.fuelLitPerTrip)}L · chênh dầu ${fmt.money2(i.breakdown.fuelDiff)} → điều chỉnh ${fmt.money(i.breakdown.adjustmentFinal)}`)) }], rows: p.items })),
-          actions: [{ label: 'Đóng', primary: false }, ...(k.trang_thai === 'NHAP' ? [{ label: 'Duyệt & tạo bảng giá mới', onClick: async () => { const n = p.items.filter((i) => !i.skip); const t = n.reduce((s, i) => s + (i.so_phieu_tinh_lai || 0), 0); if (!(await App.confirmBox('Duyệt kỳ giá dầu', `Tạo ${n.length} bảng giá mới từ ${fmt.date(p.ky.ngay_ap_dung)}, đóng giá cũ đến ngày liền trước và tính lại ${fmt.int(t)} phiếu chưa chốt. Tiếp tục?`, 'Duyệt & tạo'))) return false; const r = await call('price.approveFuel', { id: k.id }, 'Đã duyệt, bảng giá mới đã tạo và tính lại'); if (!r) return false; load(); } }] : [])] });
+          actions: [{ label: 'Đóng', primary: false }, ...(k.trang_thai === 'NHAP' && !p.gia_dau_doi ? [{ label: 'Duyệt & tạo bảng giá mới', onClick: async () => { const n = p.items.filter((i) => !i.skip); const t = n.reduce((s, i) => s + (i.so_phieu_tinh_lai || 0), 0); if (!(await App.confirmBox('Duyệt kỳ giá dầu', `Tạo ${n.length} bảng giá mới từ ${fmt.date(p.ky.ngay_ap_dung)}, đóng giá cũ đến ngày liền trước và tính lại ${fmt.int(t)} phiếu chưa chốt. Tiếp tục?`, 'Duyệt & tạo'))) return false; const r = await call('price.approveFuel', { id: k.id }, 'Đã duyệt, bảng giá mới đã tạo và tính lại'); if (!r) return false; load(); } }] : [])] });
       }
       async function newPeriod() {
         const f = {}; const mk = (k, l, el) => { f[k] = el; return h('label', { class: 'field' }, l, el); };

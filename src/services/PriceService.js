@@ -133,8 +133,22 @@ class PriceService {
     return { ngay_ap_dung, gia_dau: Number(gia_dau), items: plans.map((pl) => pl.item) };
   }
 
+  /** Thông số phiên bản giá: đơn giá gốc > 0; khoảng cách km, định mức dầu không âm (như đường danh mục chặn đơn giá ≤ 0). */
+  _assertVersionParams({ don_gia_goc, khoang_cach_km, dinh_muc_dau }) {
+    const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
+    const goc = num(don_gia_goc);
+    if (goc !== null && !(goc > 0)) throw new ValidationError('Đơn giá gốc phải > 0');
+    for (const [v, label] of [[khoang_cach_km, 'Khoảng cách (km)'], [dinh_muc_dau, 'Định mức dầu']]) {
+      const n = num(v);
+      if (n !== null && !(n >= 0)) throw new ValidationError(`${label} không được âm`);
+    }
+  }
+
   /** Đóng bảng giá cũ (nếu mở/chồng) rồi tạo bảng giá mới. Dùng trong transaction của caller. */
   _insertVersion(base, newRule) {
+    // Mọi đường tạo giá (phiên bản mới, bảng tính, kỳ giá dầu) đều qua đây: không để bảng giá ACTIVE có đơn giá ≤ 0 (phiếu ra 0 đ hoặc âm mà vẫn OK).
+    this._assertVersionParams({ don_gia_goc: newRule.don_gia_goc, khoang_cach_km: newRule.khoang_cach_km, dinh_muc_dau: newRule.dinh_muc_dau });
+    if (!(Number(newRule.don_gia_ap_dung) > 0)) throw new ValidationError(`Đơn giá áp dụng của bảng giá ${newRule.ma_bang_gia} phải > 0 (tính ra ${fromDb(newRule.don_gia_ap_dung)} đ)`);
     // Chỉ mở lại giá cũ khi xóa phiên bản đã thực sự rút ngắn hiệu lực của nó.
     newRule.bang_gia_goc_id = null;
     if (base && (base.den_ngay === null || base.den_ngay >= newRule.tu_ngay)) {
@@ -192,6 +206,7 @@ class PriceService {
         dinh_muc_dau: pick(dinh_muc_dau, base?.dinh_muc_dau ?? null),
         khoi_luong_binh_quan: pick(khoi_luong_binh_quan, base?.khoi_luong_binh_quan ?? null),
       };
+      this._assertVersionParams(p);
       let r;
       try { r = derivePrice({ ...p, rounding: base?.quy_tac_lam_tron_json ? JSON.parse(base.quy_tac_lam_tron_json) : undefined }); }
       catch (e) { throw new ValidationError(e.message); }
@@ -329,7 +344,15 @@ class PriceService {
   previewFuelPeriod(kyId, { seedTransitionRoutes = new Set() } = {}) {
     const ky = this.db.get('SELECT * FROM ky_dieu_chinh_gia_dau WHERE id=?', [kyId]);
     if (!ky) throw new ValidationError('Không tìm thấy kỳ');
-    const prices = this.db.all('SELECT gia FROM gia_dau WHERE loai_dau=? AND ngay BETWEEN ? AND ? ORDER BY ngay', [ky.loai_dau, ky.tu_ngay_tham_chieu, ky.den_ngay_tham_chieu]).map((p) => fromDb(p.gia));
+    const raw = this.db.all('SELECT gia FROM gia_dau WHERE loai_dau=? AND ngay BETWEEN ? AND ? ORDER BY ngay', [ky.loai_dau, ky.tu_ngay_tham_chieu, ky.den_ngay_tham_chieu]);
+    const prices = raw.map((p) => fromDb(p.gia));
+    // Bình quân tính lại từ giá dầu hiện có (cùng cách làm tròn như createFuelPeriod) — đây là giá thực dùng để tính các bảng giá bên dưới.
+    // Khác số đã lưu lúc tạo kỳ (giá dầu trong kỳ tham chiếu bị thêm/sửa/xóa sau đó) → báo rõ, approveFuelPeriod chặn duyệt.
+    const avgNow = raw.length ? Math.round(raw.reduce((a, p) => a + p.gia, 0) / raw.length) : null;
+    const giaDauDoi = avgNow !== ky.gia_dau_binh_quan;
+    const canhBao = !giaDauDoi ? null : avgNow === null
+      ? `Kỳ tham chiếu ${ky.tu_ngay_tham_chieu} – ${ky.den_ngay_tham_chieu} không còn giá dầu nào (lúc tạo kỳ: bình quân ${fromDb(ky.gia_dau_binh_quan)} đ/lít).`
+      : `Giá dầu trong kỳ tham chiếu đã thay đổi sau khi tạo kỳ: bình quân lúc tạo ${fromDb(ky.gia_dau_binh_quan)} đ/lít, nay ${fromDb(avgNow)} đ/lít (${raw.length} ngày).`;
     const before = dayBefore(ky.ngay_ap_dung);
     const routes = this.db.all(`SELECT t.*, dx.ten noi_xuat, dd.ten noi_den FROM tuyen_van_chuyen t JOIN dia_diem dx ON dx.id=t.noi_xuat_id JOIN dia_diem dd ON dd.id=t.noi_den_id WHERE t.trang_thai='ACTIVE' ORDER BY t.ma_tuyen`);
     const items = []; const plans = [];
@@ -365,13 +388,15 @@ class PriceService {
       }
     }
     this._impactAll(ky.ngay_ap_dung, plans);
-    return { ky: { ...ky, gia_dau_binh_quan: fromDb(ky.gia_dau_binh_quan) }, so_ngay_gia: prices.length, items };
+    return { ky: { ...ky, gia_dau_binh_quan: fromDb(ky.gia_dau_binh_quan) }, gia_dau_binh_quan: fromDb(avgNow), gia_dau_doi: giaDauDoi, canh_bao: canhBao, so_ngay_gia: prices.length, items };
   }
 
   approveFuelPeriod(kyId, options) {
     return this.db.tx(() => {
       const pv = this.previewFuelPeriod(kyId, options);
       if (pv.ky.trang_thai !== 'NHAP') throw new ValidationError('Kỳ đã duyệt/hủy');
+      // Kỳ lưu bình quân giá dầu lúc tạo (hiện ở danh sách kỳ và "Tại sao phiếu này có giá này"): không duyệt bằng một bình quân khác.
+      if (pv.gia_dau_doi) throw new ValidationError(`${pv.canh_bao} Không duyệt được kỳ ${pv.ky.ma_ky}: xóa kỳ nháp này và tạo lại kỳ để lấy bình quân giá dầu mới.`);
       const created = [];
       for (const it of pv.items.filter((i) => !i.skip)) {
         const base = this._rule(this.db.get('SELECT * FROM bang_gia_van_chuyen WHERE id=?', [it.base_rule_id]));
