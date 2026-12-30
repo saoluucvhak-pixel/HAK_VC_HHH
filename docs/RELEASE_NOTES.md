@@ -1,3 +1,12 @@
+# VC Cost 0.11.16 — Chặn đơn giá ≤ 0, kỳ giá dầu đổi bình quân
+
+- Tạo phiên bản giá báo lỗi rõ khi đơn giá gốc ≤ 0, khoảng cách km hoặc định mức dầu âm, hoặc đơn giá áp dụng tính ra ≤ 0 (cả qua bảng tính đơn giá và duyệt kỳ giá dầu).
+- Kỳ giá dầu: nếu giá dầu kỳ tham chiếu bị thêm, sửa hay ghi đè sau khi tạo kỳ, xem trước hiện bình quân thực dùng kèm cảnh báo và không cho duyệt; xóa kỳ nháp rồi tạo lại.
+
+Ứng dụng dùng SQLite schema 10 và cấp phép HAK offline. Tạo bản sao lưu, đóng ứng dụng và đối chiếu bộ cài với SHA256SUMS.txt trước khi nâng cấp.
+
+---
+
 # VC Cost 0.11.15 — Vá thư viện công cụ dựng bộ cài
 
 - semver trong công cụ dựng bộ cài (app-builder-lib) lên 7.8.6, vá lỗi ReDoS GHSA-rfgr-cjwv-66j6. Chức năng, giá và dữ liệu không đổi so với 0.11.14.

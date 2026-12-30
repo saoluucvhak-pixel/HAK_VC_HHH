@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [0.11.16] — Chặn đơn giá ≤ 0, kỳ giá dầu đổi bình quân
+
+- Tạo phiên bản giá (form "Phiên bản giá mới", bảng tính đơn giá, duyệt kỳ giá dầu) báo lỗi rõ khi đơn giá gốc ≤ 0, khoảng cách km hoặc định mức dầu âm, hoặc đơn giá áp dụng tính ra ≤ 0. Không còn bảng giá ACTIVE 0 đ hoặc âm.
+- Kỳ giá dầu: xem trước tính lại bình quân từ giá dầu hiện có và cảnh báo khi khác số lưu lúc tạo kỳ. Khi đó không duyệt được; xóa kỳ nháp rồi tạo lại. Không đổi CSDL (schema 10).
+
 ## [0.11.15] — Vá thư viện công cụ dựng bộ cài
 
 - semver trong app-builder-lib lên 7.8.6, vá lỗi ReDoS GHSA-rfgr-cjwv-66j6. `npm audit` theo package-lock: 0 lỗ hổng. Chỉ đổi công cụ dựng, chức năng và dữ liệu không đổi.
